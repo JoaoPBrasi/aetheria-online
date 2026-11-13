@@ -1,0 +1,17 @@
+{
+  "name": "Aetheria - Brumavale",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Aetheria": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "Brumavale": { "$path": "src/server.server.luau" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Brumavale": { "$path": "src/client" }
+      }
+    }
+  }
+}
