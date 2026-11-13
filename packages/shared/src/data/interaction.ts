@@ -26,6 +26,7 @@ import {
   type CropId,
 } from './farming.js';
 import { NPCS, type NPCDefinition } from './npcs.js';
+const monsterNames = new Map(MONSTERS.map(({ id, name }) => [id, name]));
 export function hasTool(
   s: Pick<GameplaySnapshot, 'inventory' | 'equipment'>,
   tool: ItemId,
@@ -142,83 +143,76 @@ export function interaction(
   const nearNpc = NPCS.some(
     (npc) => Math.hypot(npc.x - position.x, npc.y - position.y) <= 72,
   );
-  const candidates = [
-    ...[...RESOURCES, ...forage].map((r) => ({
-      id: r.id,
-      x: r.x,
-      y: r.y,
-      name: r.name,
-      node: r,
-      plot: undefined as FarmSnapshot | undefined,
-      station: undefined as
-        { id: string; name: string; type: CraftingStationType } | undefined,
-      monster: undefined as MonsterSnapshot | undefined,
-      npc: undefined as NPCDefinition | undefined,
-    })),
-    ...plots.map((p) => ({
-      id: p.id,
-      ...plotPosition(p),
-      name: 'Parcela ' + p.id.split('-').at(-1),
-      node: undefined,
-      plot: p,
-      station: undefined as
-        { id: string; name: string; type: CraftingStationType } | undefined,
-      monster: undefined as MonsterSnapshot | undefined,
-      npc: undefined as NPCDefinition | undefined,
-    })),
-    ...CRAFTING_STATIONS.filter(
-      (st) =>
-        target ||
-        st.type !== 'campfire' ||
-        (!nearNpc &&
-          Math.hypot(st.x - position.x, st.y - position.y) <=
-            craftingStationRange(st.type)),
-    ).map((st) => ({
-      id: st.id,
-      x: st.x,
-      y: st.y,
-      name: st.name,
-      node: undefined,
-      plot: undefined,
-      station: st,
-      monster: undefined as MonsterSnapshot | undefined,
-      npc: undefined as NPCDefinition | undefined,
-    })),
-    ...monsters
-      .filter((m) => m.state !== 'dead')
-      .map((m) => {
-        const def = MONSTERS.find((d) => d.id === m.id);
-        return {
-          id: m.id,
-          x: m.x,
-          y: m.y,
-          name: def?.name ?? 'Monstro',
-          node: undefined,
-          plot: undefined,
-          station: undefined,
-          monster: m,
-          npc: undefined as NPCDefinition | undefined,
-        };
-      }),
-    ...NPCS.map((npc) => ({
-      id: npc.id,
-      x: npc.x,
-      y: npc.y,
-      name: npc.name,
-      node: undefined,
-      plot: undefined,
-      station: undefined,
-      monster: undefined,
-      npc,
-    })),
-  ];
-  const chosen = candidates
-    .filter((c) => !target || c.id === target)
-    .map((c) => ({
-      ...c,
-      distance: Math.hypot(c.x - position.x, c.y - position.y),
-    }))
-    .sort((a, b) => a.distance - b.distance)[0];
+  type Candidate = {
+    id: string;
+    x: number;
+    y: number;
+    name: string;
+    node?: (typeof RESOURCES)[number] | ForageNode;
+    plot?: FarmSnapshot;
+    station?: { id: string; name: string; type: CraftingStationType };
+    monster?: MonsterSnapshot;
+    npc?: NPCDefinition;
+    distance: number;
+  };
+  // Mantém a prioridade original em empate e só materializa o candidato mais próximo.
+  const nearest: { value?: Candidate; squared: number } = { squared: Infinity };
+  function consider(
+    id: string,
+    x: number,
+    y: number,
+    describe: () => Pick<
+      Candidate,
+      'name' | 'node' | 'plot' | 'station' | 'monster' | 'npc'
+    >,
+  ) {
+    if (target && id !== target) return;
+    const squared = (x - position.x) ** 2 + (y - position.y) ** 2;
+    if (squared >= nearest.squared) return;
+    nearest.squared = squared;
+    nearest.value = {
+      id,
+      x,
+      y,
+      ...describe(),
+      distance: Math.hypot(x - position.x, y - position.y),
+    };
+  }
+  for (const node of RESOURCES)
+    consider(node.id, node.x, node.y, () => ({ name: node.name, node }));
+  for (const node of forage)
+    consider(node.id, node.x, node.y, () => ({ name: node.name, node }));
+  for (const plot of plots) {
+    const { x, y } = plotPosition(plot);
+    consider(plot.id, x, y, () => ({
+      name: 'Parcela ' + plot.id.split('-').at(-1),
+      plot,
+    }));
+  }
+  for (const station of CRAFTING_STATIONS) {
+    if (
+      !target &&
+      station.type === 'campfire' &&
+      (nearNpc ||
+        Math.hypot(station.x - position.x, station.y - position.y) >
+          craftingStationRange(station.type))
+    )
+      continue;
+    consider(station.id, station.x, station.y, () => ({
+      name: station.name,
+      station,
+    }));
+  }
+  for (const monster of monsters) {
+    if (monster.state === 'dead') continue;
+    consider(monster.id, monster.x, monster.y, () => ({
+      name: monsterNames.get(monster.id) ?? 'Monstro',
+      monster,
+    }));
+  }
+  for (const npc of NPCS)
+    consider(npc.id, npc.x, npc.y, () => ({ name: npc.name, npc }));
+  const chosen = nearest.value;
   if (!chosen) return undefined;
   const maxRange = chosen.station
     ? craftingStationRange(chosen.station.type)

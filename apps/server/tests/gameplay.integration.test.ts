@@ -38,6 +38,53 @@ async function fixture() {
   });
   return c.id;
 }
+it('preserva os slots e equipamentos que uma coleta não altera', async () => {
+  const characterId = await fixture();
+  const initial = await service.sync(characterId);
+  const tool = initial.inventory.find(({ itemId }) => itemId === 'axe')!;
+  const local = new GameplayService(repo);
+  const equipped = await local.act(
+    characterId,
+    {
+      id: randomUUID(),
+      revision: initial.revision,
+      kind: 'equip',
+      from: tool.index,
+    },
+    position,
+  );
+  const unchanged = {
+    inventory: await db.inventorySlot.findMany({
+      where: { characterId },
+      orderBy: { index: 'asc' },
+    }),
+    equipment: await db.characterEquipment.findMany({ where: { characterId } }),
+  };
+  const gathered = await local.act(
+    characterId,
+    {
+      id: randomUUID(),
+      revision: equipped.revision,
+      kind: 'gather',
+      node: stone.id,
+    },
+    at(stone),
+  );
+  expect(gathered.inventory).toContainEqual(
+    expect.objectContaining({ itemId: 'stone', quantity: 3 }),
+  );
+  expect(gathered.skills).toContainEqual({ profession: 'miner', xp: 10 });
+  expect(await service.sync(characterId)).toEqual(gathered);
+  expect(
+    await db.inventorySlot.findMany({
+      where: { characterId, itemId: { not: 'stone' } },
+      orderBy: { index: 'asc' },
+    }),
+  ).toEqual(unchanged.inventory);
+  expect(
+    await db.characterEquipment.findMany({ where: { characterId } }),
+  ).toEqual(unchanged.equipment);
+});
 it('persists talents, validates prerequisites and never spends a point twice', async () => {
   const id = await fixture();
   const before = await service.sync(id);

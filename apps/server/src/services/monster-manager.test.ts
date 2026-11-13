@@ -1,6 +1,20 @@
 import { expect, it } from 'vitest';
 import { MonsterManager, type PlayerTarget } from './monster-manager.js';
 
+it('reusa o estado ocioso e publica um novo estado após dano', () => {
+  const manager = new MonsterManager();
+  const initial = manager.snapshots();
+  manager.tick(0.05, new Map(), 10_000);
+  expect(manager.snapshots()).toBe(initial);
+  const monster = initial[0]!;
+  manager.takeDamage(monster.id, 10, 'aventureiro');
+  const updated = manager.snapshots();
+  expect(updated).not.toBe(initial);
+  expect(updated[0]?.health).toBe(monster.maxHealth - 10);
+  expect(initial[0]?.health).toBe(monster.maxHealth);
+  expect(updated[1]).toBe(initial[1]);
+});
+
 it('anuncia o golpe e aplica dano só se o jogador continuar no alcance', () => {
   const manager = new MonsterManager();
   const monster = manager.get('south-slime-1')!;

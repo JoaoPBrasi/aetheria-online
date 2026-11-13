@@ -7,6 +7,21 @@ import {
 } from '@aetheria/shared';
 import { movement } from './movement';
 beforeEach(() => movement.reset());
+it('interrompe os pacotes neutros depois que o último movimento é confirmado', () => {
+  const state = new WorldState();
+  const player = new PlayerPresence();
+  state.players.set('self', player);
+  movement.reconcile(state, 'self');
+  const sent: number[] = [];
+  movement.send = (input) => sent.push(input.seq);
+  movement.input(0, 0);
+  movement.input(1, 0);
+  movement.input(0, 0);
+  player.ack = 1;
+  movement.reconcile(state, 'self');
+  movement.input(0, 0);
+  expect(sent).toEqual([1, 2]);
+});
 it('predicts and replays movement at the agility speed published by the server', () => {
   const state = new WorldState();
   const player = new PlayerPresence();

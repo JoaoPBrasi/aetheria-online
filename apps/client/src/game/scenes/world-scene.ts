@@ -13,9 +13,7 @@ import {
   FARM_PLOTS,
   CRAFTING_STATIONS,
   cropStatus,
-  nearbyFarmTarget,
   equippedWeapon,
-  interaction,
   MONSTERS,
   NPCS,
   type WorldArtwork,
@@ -49,6 +47,7 @@ export class WorldScene extends Phaser.Scene {
   private pressed = new Set<string>();
   private active = false;
   private focusRing!: Phaser.GameObjects.Graphics;
+  private focusKey?: string;
   private walking = false;
   private lastFootstepTime = 0;
   private dangerRing!: Phaser.GameObjects.Graphics;
@@ -146,10 +145,14 @@ export class WorldScene extends Phaser.Scene {
       frameWidth: 48,
       frameHeight: 48,
     });
-    this.load.spritesheet('vfx-arcane-impact', '/sprites/vfx-arcane-impact.png', {
-      frameWidth: 64,
-      frameHeight: 64,
-    });
+    this.load.spritesheet(
+      'vfx-arcane-impact',
+      '/sprites/vfx-arcane-impact.png',
+      {
+        frameWidth: 64,
+        frameHeight: 64,
+      },
+    );
   }
   create() {
     this.focusRing = this.add.graphics().setDepth(5001);
@@ -912,28 +915,15 @@ export class WorldScene extends Phaser.Scene {
       impact.play(time);
     }
     const farmState = gameBridge.getSnapshot();
-    this.focusRing?.clear();
-    if (
-      farmState.gameplay &&
-      farmState.position &&
-      farmState.status === 'connected' &&
-      !farmState.inputBlocked
-    ) {
-      const target = interaction(
-        farmState.gameplay,
-        farmState.position,
-        farmState.plots ?? [],
-        farmState.resources ?? {},
-        Date.now(),
-        undefined,
-        nearbyFarmTarget(
-          farmState.plots ?? [],
-          farmState.farmTarget,
-          farmState.position,
-        ),
-        farmState.monsters ?? [],
-        farmState.forage,
-      );
+    const target =
+      farmState.status === 'connected' && !farmState.inputBlocked
+        ? gameBridge.getNearbyInteraction()
+        : undefined;
+    const focusKey =
+      target && `${target.id}:${target.x}:${target.y}:${target.enabled}`;
+    if (focusKey !== this.focusKey) {
+      this.focusKey = focusKey;
+      this.focusRing.clear();
       if (target) {
         this.focusRing.lineStyle(2, target.enabled ? 0xf0d783 : 0x9caa94, 0.9);
         if (target.plot)
@@ -1257,7 +1247,11 @@ export class WorldScene extends Phaser.Scene {
       let radius = 22;
 
       const monsterEntry = this.monsterSprites.get(currentTargetId);
-      if (monsterEntry && monsterEntry.container.visible && !monsterEntry.dying) {
+      if (
+        monsterEntry &&
+        monsterEntry.container.visible &&
+        !monsterEntry.dying
+      ) {
         targetX = monsterEntry.container.x;
         targetY = monsterEntry.container.y;
         radius =

@@ -36,6 +36,11 @@ export class WorldRoom extends Room<{
     { x: number; y: number; direction: string }
   >();
   private characterStats = new Map<string, CharacterAttributes>();
+  private broadcastMonsters?: ReturnType<GameplayService['monsters']>;
+  private reconnecting = new Map<
+    string,
+    ReturnType<WorldRoom['allowReconnection']>
+  >();
   constructor(
     private identities: IdentityRepository,
     private leases: PresenceRegistry,
@@ -203,7 +208,7 @@ export class WorldRoom extends Room<{
           'kind' in raw &&
           (raw.kind === 'attack' || raw.kind === 'skill')
         )
-          this.broadcast('monsters', this.gameplay.monsters());
+          this.publishMonsters();
       } catch (error) {
         const safe = [
           'Parcela fora de alcance.',
@@ -394,9 +399,15 @@ export class WorldRoom extends Room<{
       monsterBroadcastCounter++;
       if (monsterBroadcastCounter % 20 === 0) this.restoreAtCamp();
       if (monsterBroadcastCounter % 2 === 0) {
-        this.broadcast('monsters', this.gameplay.monsters());
+        this.publishMonsters();
       }
     }, 50);
+  }
+  private publishMonsters() {
+    const snapshot = this.gameplay.monsters();
+    if (snapshot === this.broadcastMonsters) return;
+    this.broadcastMonsters = snapshot;
+    this.broadcast('monsters', snapshot);
   }
   private sendCombat(event: CombatFeedback) {
     this.broadcast('combat', event);
@@ -436,26 +447,9 @@ export class WorldRoom extends Room<{
         true,
       );
       if (previousSession && previousSession !== client.sessionId) {
-        // Encerra a conexão da sessão anterior para evitar "Personagem já conectado"
-        const oldClient = this.clients.find(
-          (c) => c.sessionId === previousSession,
-        );
-        if (oldClient) {
-          try {
-            oldClient.leave(4001);
-          } catch {
-            // sessão já encerrada
-          }
-        }
-        // Se a sessão anterior estiver no mapa interno de reconexões do Colyseus, remove para desocupar
-        const reconnections = (
-          this as unknown as { _reconnections?: Map<string, unknown> }
-        )._reconnections;
-        if (reconnections && reconnections.has(previousSession)) {
-          reconnections.delete(previousSession);
-        }
         const oldPlayer = this.state.players.get(previousSession);
         if (oldPlayer) {
+          oldPlayer.connected = false;
           this.pendingSaves.set(character.id, {
             x: oldPlayer.x,
             y: oldPlayer.y,
@@ -463,17 +457,10 @@ export class WorldRoom extends Room<{
           });
           this.state.players.delete(previousSession);
         }
-        this.inputs.delete(previousSession);
-        this.lastSync.delete(previousSession);
-        this.lastCombat.delete(previousSession);
-        this.lastChat.delete(previousSession);
+        this.reconnecting.get(previousSession)?.reject(false);
+        this.clients.find((c) => c.sessionId === previousSession)?.leave(4001);
       }
-      try {
-        return await this.identities.loadCharacter(parsed.data.token);
-      } catch (error) {
-        this.leases.release(character.id, client.sessionId);
-        throw error;
-      }
+      return character;
     } catch (error) {
       if (error instanceof AppError)
         throw new ServerError(error.status, error.code);
@@ -482,17 +469,22 @@ export class WorldRoom extends Room<{
     }
   }
   async onJoin(client: Client, _options: unknown, character: CharacterSummary) {
+    if (this.leases.getActive(character.id) !== client.sessionId)
+      throw new ServerError(409, 'ALREADY_CONNECTED');
     const recovery = this.pendingSaves.get(character.id);
     let snapshot: import('@aetheria/shared').GameplaySnapshot | undefined;
     try {
       if (recovery) {
         snapshot = await this.gameplay.save(character.id, recovery);
-        this.pendingSaves.delete(character.id);
+        if (this.pendingSaves.get(character.id) === recovery)
+          this.pendingSaves.delete(character.id);
       } else snapshot = await this.gameplay.sync(character.id);
     } catch {
       this.leases.release(character.id, client.sessionId);
       throw new ServerError(503, 'PERSISTENCE_UNAVAILABLE');
     }
+    if (this.leases.getActive(character.id) !== client.sessionId)
+      throw new ServerError(409, 'ALREADY_CONNECTED');
     const player = new PlayerPresence();
     player.characterId = character.id;
     player.name = character.name;
@@ -552,9 +544,19 @@ export class WorldRoom extends Room<{
   }
   onDrop(client: Client) {
     const player = this.state.players.get(client.sessionId);
-    if (player) player.connected = false;
+    if (
+      !player ||
+      this.leases.getActive(player.characterId) !== client.sessionId
+    )
+      return;
+    player.connected = false;
     this.inputs.get(client.sessionId)?.clear();
-    void this.allowReconnection(client, 3).catch(() => undefined);
+    const lease = this.allowReconnection(client, 3);
+    this.reconnecting.set(client.sessionId, lease);
+    void lease.then(
+      () => this.reconnecting.delete(client.sessionId),
+      () => this.reconnecting.delete(client.sessionId),
+    );
   }
   onReconnect(client: Client) {
     const player = this.state.players.get(client.sessionId);

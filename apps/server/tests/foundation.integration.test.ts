@@ -230,11 +230,11 @@ describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
       ),
     ).toBe(16);
   });
-  it('reserves a dropped player for 15 seconds and releases its lease after expiry', async () => {
+  it('releases a dropped player after the reconnection window', async () => {
     const a = await identity('Janela Reconexao');
     const b = await identity('Observador Queda');
-    const ra = await join(a.token),
-      rb = await join(b.token);
+    const ra = await join(a.token);
+    const rb = await join(b.token);
     try {
       await expect.poll(() => rb.state.players.has(ra.sessionId)).toBe(true);
       ra.reconnection.enabled = false;
@@ -242,19 +242,37 @@ describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
       await expect
         .poll(() => rb.state.players.get(ra.sessionId)?.connected)
         .toBe(false);
-      const duplicate = await post('/api/world/seat', a.token);
-      // Authentication at the socket boundary still protects the held character.
-      if (duplicate.ok) {
-        const reservation = await duplicate.json();
-        await expect(
-          new Client(base).consumeSeatReservation(reservation),
-        ).rejects.toThrow('ALREADY_CONNECTED');
-      }
       await expect
-        .poll(() => rb.state.players.has(ra.sessionId), { timeout: 18000 })
+        .poll(() => rb.state.players.has(ra.sessionId), { timeout: 6000 })
         .toBe(false);
       const returned = await join(a.token);
       await returned.leave();
+    } finally {
+      await rb.leave();
+    }
+  });
+  it('replaces a dropped session and restores its last position', async () => {
+    const a = await identity('Substitui Sessao');
+    const b = await identity('Observa Sessao');
+    const ra = await join(a.token);
+    const rb = await join(b.token);
+    try {
+      ra.send('move', { seq: 1, dx: 1, dy: 0 });
+      await expect.poll(() => rb.state.players.get(ra.sessionId)?.x).toBe(1048);
+      ra.reconnection.enabled = false;
+      ra.connection.close(4010);
+      await expect
+        .poll(() => rb.state.players.get(ra.sessionId)?.connected)
+        .toBe(false);
+      const replacement = await join(a.token);
+      try {
+        await expect.poll(() => rb.state.players.has(ra.sessionId)).toBe(false);
+        await expect
+          .poll(() => rb.state.players.get(replacement.sessionId)?.x)
+          .toBe(1048);
+      } finally {
+        await replacement.leave();
+      }
     } finally {
       await rb.leave();
     }
@@ -318,20 +336,28 @@ describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
     );
     expect(skills.rowCount).toBe(5);
   });
-  it('synchronizes two presences, blocks duplicate sessions and permits return after leaving', async () => {
+  it('replaces an active session while keeping other presences connected', async () => {
     const a = await identity('Arin Presença');
     const b = await identity('Bela Presença');
     const ra = await join(a.token);
     const rb = await join(b.token);
-    await expect.poll(() => ra.state.players.size).toBe(2);
-    await expect.poll(() => rb.state.players.size).toBe(2);
-    await expect(join(a.token)).rejects.toThrow('ALREADY_CONNECTED');
-    await ra.leave();
-    await expect.poll(() => rb.state.players.size).toBe(1);
-    const again = await join(a.token);
-    await expect.poll(() => again.state.players.size).toBe(2);
-    await again.leave();
-    await rb.leave();
+    ra.reconnection.enabled = false;
+    try {
+      await expect.poll(() => rb.state.players.has(ra.sessionId)).toBe(true);
+      const again = await join(a.token);
+      try {
+        await expect.poll(() => rb.state.players.has(ra.sessionId)).toBe(false);
+        await expect
+          .poll(() => rb.state.players.has(again.sessionId))
+          .toBe(true);
+        await expect.poll(() => ra.connection.isOpen).toBe(false);
+      } finally {
+        await again.leave();
+      }
+    } finally {
+      if (ra.connection.isOpen) await ra.leave();
+      await rb.leave();
+    }
   });
   it('requires character creation before joining', async () => {
     const fresh = await (await post('/api/dev/session')).json();

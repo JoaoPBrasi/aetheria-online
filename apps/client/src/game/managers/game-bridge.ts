@@ -1,4 +1,9 @@
-import type { ChatMessage, CombatFeedback, GameSnapshot } from '@aetheria/shared';
+import type {
+  ChatMessage,
+  CombatFeedback,
+  GameSnapshot,
+} from '@aetheria/shared';
+import { interaction, nearbyFarmTarget } from '@aetheria/shared';
 
 export interface ActiveCast {
   id: string;
@@ -44,10 +49,42 @@ export class GameBridge {
     currentTargetId: null,
   };
   private listeners = new Set<() => void>();
+  private nearbySnapshot?: GameSnapshot;
+  private nearby?: ReturnType<typeof interaction>;
   private activeCast: ActiveCast | null = null;
   private castListeners = new Set<() => void>();
 
   getSnapshot = () => this.snapshot;
+  getNearbyInteraction() {
+    const snapshot = this.snapshot;
+    if (snapshot === this.nearbySnapshot) return this.nearby;
+    const {
+      gameplay,
+      position,
+      plots,
+      resources,
+      worldTime,
+      farmTarget,
+      monsters,
+      forage,
+    } = snapshot;
+    this.nearbySnapshot = snapshot;
+    this.nearby =
+      gameplay && position
+        ? interaction(
+            gameplay,
+            position,
+            plots ?? [],
+            resources ?? {},
+            worldTime ?? 0,
+            undefined,
+            nearbyFarmTarget(plots ?? [], farmTarget, position),
+            monsters,
+            forage,
+          )
+        : undefined;
+    return this.nearby;
+  }
   subscribe = (callback: () => void) => {
     this.listeners.add(callback);
     return () => {
@@ -55,6 +92,8 @@ export class GameBridge {
     };
   };
   update(patch: Partial<GameSnapshot>) {
+    const keys = Object.keys(patch) as (keyof GameSnapshot)[];
+    if (keys.every((key) => Object.is(patch[key], this.snapshot[key]))) return;
     this.snapshot = { ...this.snapshot, ...patch };
     this.listeners.forEach((fn) => fn());
   }
@@ -116,7 +155,7 @@ export class GameBridge {
         this.activeCast.id === cast.id &&
         this.activeCast.status === 'channeling'
       ) {
-        this.activeCast.status = 'completed';
+        this.activeCast = { ...cast, status: 'completed' };
         this.notifyCast();
         try {
           cast.onComplete?.();
@@ -136,8 +175,11 @@ export class GameBridge {
   cancelCast(reason: string = 'Ação interrompida!') {
     if (!this.activeCast || this.activeCast.status !== 'channeling') return;
     const cast = this.activeCast;
-    cast.status = 'interrupted';
-    cast.interruptedReason = reason;
+    this.activeCast = {
+      ...cast,
+      status: 'interrupted',
+      interruptedReason: reason,
+    };
     this.notifyCast();
     cast.onCancel?.();
     setTimeout(() => {

@@ -14,6 +14,7 @@ import {
 } from '@aetheria/shared';
 import type { Database } from '../database/client.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { persistInventory } from './inventory-persistence.js';
 
 type QuestRow = {
   questId: string;
@@ -89,7 +90,8 @@ export class QuestRepository {
         });
         if (prerequisite?.status !== 'completed') {
           const reqTitle =
-            QUESTS[definition.requires]?.title ?? 'Primeiros Passos em Brumavale';
+            QUESTS[definition.requires]?.title ??
+            'Primeiros Passos em Brumavale';
           throw new Error(`Conclua ${reqTitle} para aceitar esta missão.`);
         }
       }
@@ -165,17 +167,15 @@ export class QuestRepository {
         const inventory = await tx.inventorySlot.findMany({
           where: { characterId },
         });
-        let slots = inventory.map((s) => ({
+        const previous = inventory.map((s) => ({
           index: s.index,
           itemId: s.itemId as ItemId,
           quantity: s.quantity,
         }));
+        let slots = previous;
         for (const item of definition.rewards.items)
           slots = addItem(slots, item.itemId, item.quantity);
-        await tx.inventorySlot.deleteMany({ where: { characterId } });
-        await tx.inventorySlot.createMany({
-          data: slots.map((s) => ({ ...s, characterId })),
-        });
+        await persistInventory(tx, characterId, previous, slots);
       }
       const xp = definition.rewards.xp;
       await tx.characterSkill.upsert({

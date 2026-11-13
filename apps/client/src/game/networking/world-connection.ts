@@ -139,17 +139,13 @@ export class WorldConnection {
             )
           )
             gameBridge.animateCharacter?.(this.lastAction);
-          const gains = Object.keys(ITEMS)
-            .map((id) => {
-              const count = (snap: GameplaySnapshot) =>
-                snap.inventory
-                  .filter((i) => i.itemId === id)
-                  .reduce((a, b) => a + b.quantity, 0);
-              return {
-                id: id as keyof typeof ITEMS,
-                n: count(snapshot) - count(old),
-              };
-            })
+          const balances = new Map<keyof typeof ITEMS, number>();
+          for (const { itemId, quantity } of old.inventory)
+            balances.set(itemId, (balances.get(itemId) ?? 0) - quantity);
+          for (const { itemId, quantity } of snapshot.inventory)
+            balances.set(itemId, (balances.get(itemId) ?? 0) + quantity);
+          const gains = (Object.keys(ITEMS) as (keyof typeof ITEMS)[])
+            .map((id) => ({ id, n: balances.get(id) ?? 0 }))
             .filter(
               (g) =>
                 g.n > 0 &&

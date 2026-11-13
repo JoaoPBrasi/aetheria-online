@@ -1,5 +1,6 @@
 import type { Database } from '../database/client.js';
 import { QuestRepository, advanceQuests } from './quest-repository.js';
+import { persistInventory } from './inventory-persistence.js';
 import {
   addItem,
   attributeBonuses,
@@ -80,9 +81,13 @@ export class GameplayRepository {
       await tx.$queryRaw`SELECT "id" FROM "Character" WHERE "id"=${characterId}::uuid FOR UPDATE`;
       const c = await tx.character.findUniqueOrThrow({
         where: { id: characterId },
-        include: { inventory: true, equipment: true, skills: true },
+        include: {
+          inventory: { orderBy: { index: 'asc' } },
+          equipment: true,
+          skills: true,
+        },
       });
-      const snapshot = (): GameplaySnapshot => ({
+      const initial = {
         characterId,
         revision: c.revision,
         talents: readTalentRanks(c.talents),
@@ -98,20 +103,22 @@ export class GameplayRepository {
           itemId: s.itemId as ItemId,
         })),
         skills: c.skills.map((s) => ({ profession: s.profession, xp: s.xp })),
-      });
+      } satisfies GameplaySnapshot;
       if (
         action &&
         (await tx.gameActionReceipt.findUnique({
           where: { characterId_actionId: { characterId, actionId: action.id } },
         }))
       )
-        return snapshot();
+        return initial;
       if (action && action.revision !== c.revision)
         throw new Error('Estado desatualizado. Tente novamente.');
-      let slots: Slot[] = snapshot().inventory;
-      const talents = readTalentRanks(c.talents);
-      const attributes = readAttributeRanks(c.attributes);
-      let equipment = snapshot().equipment;
+      let slots = initial.inventory.map((slot) => ({ ...slot }));
+      const { talents, attributes } = initial;
+      const skills = new Map(
+        initial.skills.map((skill) => [skill.profession, skill.xp]),
+      );
+      let equipment = initial.equipment;
       let currentGold = c.gold;
       let changed = false;
       let kitGranted = c.farmingKitGranted;
@@ -133,7 +140,7 @@ export class GameplayRepository {
           /* A full bag can claim its kit later; never block entry. */
         }
       }
-      if (!action && !position && !changed) return snapshot();
+      if (!action && !position && !changed) return initial;
       if (action?.kind === 'allocate_talent') {
         const xp =
           c.skills.find((skill) => skill.profession === 'warrior')?.xp ?? 0;
@@ -242,12 +249,13 @@ export class GameplayRepository {
               HARVEST_YIELD.produce + Number(harvest !== slots),
             );
             slots = harvest;
-            await tx.characterSkill.update({
+            const trained = await tx.characterSkill.update({
               where: {
                 characterId_profession: { characterId, profession: 'farmer' },
               },
               data: { xp: { increment: 25 } },
             });
+            skills.set(trained.profession, trained.xp);
             await tx.farmPlot.update({
               where: { id: plot.id },
               data: {
@@ -361,7 +369,7 @@ export class GameplayRepository {
           3 + Number(collected !== slots),
         );
         slots = collected;
-        await tx.characterSkill.update({
+        const trained = await tx.characterSkill.update({
           where: {
             characterId_profession: {
               characterId,
@@ -370,6 +378,7 @@ export class GameplayRepository {
           },
           data: { xp: { increment: 10 } },
         });
+        skills.set(trained.profession, trained.xp);
         changed = true;
       }
       if (action?.kind === 'craft') {
@@ -414,7 +423,7 @@ export class GameplayRepository {
           recipe.output.itemId,
           recipe.output.quantity,
         );
-        await tx.characterSkill.upsert({
+        const trained = await tx.characterSkill.upsert({
           where: {
             characterId_profession: {
               characterId,
@@ -428,6 +437,7 @@ export class GameplayRepository {
             xp: recipe.xp,
           },
         });
+        skills.set(trained.profession, trained.xp);
         changed = true;
       }
       if (action?.kind === 'attack' || action?.kind === 'skill') {
@@ -447,7 +457,7 @@ export class GameplayRepository {
             1,
             { monsterId: action.targetId ?? '', weapon: reward.weapon },
           );
-          await tx.characterSkill.update({
+          const trained = await tx.characterSkill.update({
             where: {
               characterId_profession: {
                 characterId,
@@ -456,6 +466,7 @@ export class GameplayRepository {
             },
             data: { xp: { increment: reward.xp ?? 30 } },
           });
+          skills.set(trained.profession, trained.xp);
           changed = true;
         }
       }
@@ -484,25 +495,38 @@ export class GameplayRepository {
         currentGold += revenue;
         changed = true;
       }
-      if (changed) {
-        await tx.inventorySlot.deleteMany({ where: { characterId } });
-        if (slots.length)
-          await tx.inventorySlot.createMany({
-            data: slots.map((s) => ({ ...s, characterId })),
+      if (changed)
+        await persistInventory(tx, characterId, initial.inventory, slots);
+      if (equipment !== initial.equipment) {
+        for (const previous of initial.equipment) {
+          if (!equipment.some((item) => item.slot === previous.slot))
+            await tx.characterEquipment.delete({
+              where: { characterId_slot: { characterId, slot: previous.slot } },
+            });
+        }
+        for (const item of equipment) {
+          if (
+            initial.equipment.some(
+              (previous) =>
+                previous.slot === item.slot && previous.itemId === item.itemId,
+            )
+          )
+            continue;
+          await tx.characterEquipment.upsert({
+            where: { characterId_slot: { characterId, slot: item.slot } },
+            create: { ...item, characterId },
+            update: { itemId: item.itemId },
           });
-        await tx.characterEquipment.deleteMany({ where: { characterId } });
-        if (equipment.length)
-          await tx.characterEquipment.createMany({
-            data: equipment.map((s) => ({ ...s, characterId })),
-          });
+        }
       }
+      let revision = c.revision;
       if (
         changed ||
         position ||
         action?.kind === 'allocate_talent' ||
         action?.kind === 'allocate_attribute'
-      )
-        await tx.character.update({
+      ) {
+        const updated = await tx.character.update({
           where: { id: characterId },
           data: {
             x: position?.x,
@@ -516,34 +540,23 @@ export class GameplayRepository {
               action?.kind === 'allocate_attribute' ? attributes : undefined,
             revision: { increment: 1 },
           },
+          select: { revision: true },
         });
+        revision = updated.revision;
+      }
       if (action)
         await tx.gameActionReceipt.create({
           data: { characterId, actionId: action.id },
         });
-      const updated = await tx.character.findUniqueOrThrow({
-        where: { id: characterId },
-        include: { inventory: true, equipment: true, skills: true },
-      });
       return {
         characterId,
-        revision: updated.revision,
-        talents: readTalentRanks(updated.talents),
-        attributes: readAttributeRanks(updated.attributes),
-        gold: updated.gold,
-        inventory: updated.inventory.map((s) => ({
-          index: s.index,
-          itemId: s.itemId as ItemId,
-          quantity: s.quantity,
-        })),
-        equipment: updated.equipment.map((s) => ({
-          slot: s.slot,
-          itemId: s.itemId as ItemId,
-        })),
-        skills: updated.skills.map((s) => ({
-          profession: s.profession,
-          xp: s.xp,
-        })),
+        revision,
+        talents,
+        attributes,
+        gold: currentGold,
+        inventory: slots.sort((a, b) => a.index - b.index),
+        equipment,
+        skills: Array.from(skills, ([profession, xp]) => ({ profession, xp })),
       };
     });
     if (consumed) onConsumed?.();

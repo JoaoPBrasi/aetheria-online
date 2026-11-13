@@ -26,10 +26,26 @@ import {
   CharacterCustomizer,
   CharacterPortrait,
 } from '../components/character-customizer';
-export function App() {
-  const snapshot = useSyncExternalStore(
+function PreviewPosition() {
+  const position = useSyncExternalStore(
     gameBridge.subscribe,
-    gameBridge.getSnapshot,
+    () => gameBridge.getSnapshot().position,
+  );
+  return (
+    <>
+      {position?.x ?? 1040}, {position?.y ?? 1040} · Parado
+    </>
+  );
+}
+
+export function App() {
+  const status = useSyncExternalStore(
+    gameBridge.subscribe,
+    () => gameBridge.getSnapshot().status,
+  );
+  const connectionError = useSyncExternalStore(
+    gameBridge.subscribe,
+    () => gameBridge.getSnapshot().error,
   );
   const [session, setSession] = useState<SessionResponse | null>(null),
     [busy, setBusy] = useState(false),
@@ -117,8 +133,7 @@ export function App() {
     void next.connect(session.token);
   };
   const playing =
-    !!session?.character &&
-    (snapshot.status === 'connected' || snapshot.status === 'connecting');
+    !!session?.character && (status === 'connected' || status === 'connecting');
   return (
     <main className={`app-shell ${playing ? 'playing' : 'lobby'}`}>
       <div className="layout">
@@ -261,9 +276,9 @@ export function App() {
                       </button>
                     </div>
                   )}
-                  {(error || snapshot.error) && (
+                  {(error || connectionError) && (
                     <p className="error-message" role="alert">
-                      {error ?? snapshot.error}
+                      {error ?? connectionError}
                     </p>
                   )}
                   <footer className="lobby-status">
@@ -277,8 +292,7 @@ export function App() {
                     <span data-testid="connection-status">Desconectado</span>
                     <span data-testid="player-count">00 / 16</span>
                     <span data-testid="world-position">
-                      {snapshot.position?.x ?? 1040},{' '}
-                      {snapshot.position?.y ?? 1040} · Parado
+                      <PreviewPosition />
                     </span>
                   </footer>
                 </section>

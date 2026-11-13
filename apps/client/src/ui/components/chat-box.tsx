@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   type ChatMessage,
   formatChatTimestamp,
@@ -7,13 +7,16 @@ import {
 import { gameBridge } from '../../game/managers/game-bridge';
 import type { WorldConnection } from '../../game/networking/world-connection';
 
-export function ChatBox({
+export const ChatBox = memo(function ChatBox({
   connection,
 }: {
   connection: WorldConnection | null;
 }) {
-  const s = useSyncExternalStore(gameBridge.subscribe, gameBridge.getSnapshot);
-  const messages: ChatMessage[] = s.chatMessages ?? [];
+  const messages: ChatMessage[] =
+    useSyncExternalStore(
+      gameBridge.subscribe,
+      () => gameBridge.getSnapshot().chatMessages,
+    ) ?? [];
 
   const [channel, setChannel] = useState<'local' | 'global'>('local');
   const [filter, setFilter] = useState<'all' | 'local' | 'global'>('all');
@@ -62,7 +65,8 @@ export function ChatBox({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [inputText, channel, connection]);
 
-  const effectiveChannel = filter === 'global' ? 'global' : filter === 'local' ? 'local' : channel;
+  const effectiveChannel =
+    filter === 'global' ? 'global' : filter === 'local' ? 'local' : channel;
 
   const handleSend = () => {
     let text = inputText.trim();
@@ -98,8 +102,10 @@ export function ChatBox({
 
   const filteredMessages = messages.filter((msg) => {
     if (filter === 'all') return true;
-    if (filter === 'local') return msg.channel === 'local' || msg.channel === 'system';
-    if (filter === 'global') return msg.channel === 'global' || msg.channel === 'system';
+    if (filter === 'local')
+      return msg.channel === 'local' || msg.channel === 'system';
+    if (filter === 'global')
+      return msg.channel === 'global' || msg.channel === 'system';
     return true;
   });
 
@@ -232,4 +238,4 @@ export function ChatBox({
       </form>
     </div>
   );
-}
+});

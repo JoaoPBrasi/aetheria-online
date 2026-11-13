@@ -211,20 +211,7 @@ export function GameHud({
         Math.hypot(position.x - monster.x, position.y - monster.y) <=
           monster.attackRange + 8,
     );
-  const nearby =
-    s.gameplay && s.position
-      ? interaction(
-          s.gameplay,
-          s.position,
-          s.plots ?? [],
-          s.resources ?? {},
-          s.worldTime ?? 0,
-          undefined,
-          nearbyFarmTarget(s.plots ?? [], s.farmTarget, s.position),
-          s.monsters ?? [],
-          s.forage,
-        )
-      : undefined;
+  const nearby = gameBridge.getNearbyInteraction();
   useEffect(() => {
     gameBridge.update({ inputBlocked: !!panel });
     if (panel) close.current?.focus();

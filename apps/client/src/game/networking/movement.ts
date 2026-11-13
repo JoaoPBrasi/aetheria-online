@@ -49,6 +49,9 @@ export const movement = {
   },
   input(dx: number, dy: number) {
     if (!this.send || this.pending.length >= 8) return;
+    // Um pulso neutro ainda permite confirmar os últimos passos após soltar a tecla.
+    if (!dx && !dy && !this.pending.some((input) => input.dx || input.dy))
+      return;
     const input = { seq: ++this.seq, dx: Math.sign(dx), dy: Math.sign(dy) };
     this.pending.push(input);
     this.direction = facingFromInput(input.dx, input.dy, this.direction);

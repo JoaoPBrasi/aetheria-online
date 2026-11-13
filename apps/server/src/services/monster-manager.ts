@@ -44,6 +44,7 @@ export interface PlayerTarget {
 
 export class MonsterManager {
   private monsters = new Map<string, RuntimeMonster>();
+  private published: MonsterSnapshot[] = [];
 
   constructor() {
     for (const def of MONSTERS) {
@@ -72,17 +73,39 @@ export class MonsterManager {
   }
 
   snapshots(): MonsterSnapshot[] {
-    return Array.from(this.monsters.values()).map((m) => ({
-      id: m.id,
-      x: Math.round(m.x),
-      y: Math.round(m.y),
-      health: m.health,
-      maxHealth: m.maxHealth,
-      state: m.state,
-      targetId: m.targetCharacterId,
-      strikeAt: m.strikeAt,
-      attackRange: m.attackRange,
-    }));
+    let snapshots = this.published;
+    let index = 0;
+    for (const monster of this.monsters.values()) {
+      const old = snapshots[index];
+      const x = Math.round(monster.x);
+      const y = Math.round(monster.y);
+      if (
+        !old ||
+        old.x !== x ||
+        old.y !== y ||
+        old.health !== monster.health ||
+        old.maxHealth !== monster.maxHealth ||
+        old.state !== monster.state ||
+        old.targetId !== monster.targetCharacterId ||
+        old.strikeAt !== monster.strikeAt ||
+        old.attackRange !== monster.attackRange
+      ) {
+        if (snapshots === this.published) snapshots = snapshots.slice();
+        snapshots[index] = {
+          id: monster.id,
+          x,
+          y,
+          health: monster.health,
+          maxHealth: monster.maxHealth,
+          state: monster.state,
+          targetId: monster.targetCharacterId,
+          strikeAt: monster.strikeAt,
+          attackRange: monster.attackRange,
+        };
+      }
+      index++;
+    }
+    return (this.published = snapshots);
   }
 
   get(id: string): RuntimeMonster | undefined {
