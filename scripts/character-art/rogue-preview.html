@@ -1,108 +1,180 @@
 <!doctype html>
 <html lang="pt-BR">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ladino · Aetheria</title>
-<style>
-  :root { color-scheme: dark; font: 1rem Georgia, serif; background: #161d19; color: #f1e4cd; }
-  body { margin: 0; }
-  main { max-width: 50rem; margin: auto; padding: 1.5rem; }
-  h1 { margin: 0 0 1rem; font-size: 1.7rem; }
-  .controls { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; }
-  label { display: grid; gap: .25rem; }
-  select, button { font: inherit; padding: .55rem .75rem; border: 1px solid #788c7c; border-radius: .3rem; background: #26342d; color: inherit; }
-  button { cursor: pointer; }
-  .stage { margin-top: 1rem; display: grid; place-content: center; border: 1px solid #59685e; border-radius: .35rem; padding: 1rem; background: #384a39; }
-  canvas { width: min(18rem, 70vw); height: auto; image-rendering: pixelated; }
-  output { display: block; margin-top: .7rem; }
-</style>
-<main>
-  <h1>Ladino · prévia das animações</h1>
-  <div class="controls">
-    <label>Animação <select id="action"></select></label>
-    <label>Direção
-      <select id="facing">
-        <option value="down">Frente</option>
-        <option value="right">Direita</option>
-        <option value="up">Costas</option>
-        <option value="left">Esquerda</option>
-      </select>
-    </label>
-    <button id="play" type="button">Pausar</button>
-    <button id="step" type="button">Avançar quadro</button>
-  </div>
-  <div class="stage"><canvas width="64" height="64" aria-label="Prévia do sprite do Ladino"></canvas></div>
-  <output id="info"></output>
-</main>
-<script>
-  const atlas = /*ATLAS*/ null;
-  const labels = {
-    idle: 'Parado', walk: 'Caminhar', run: 'Correr', attack: 'Ataque básico',
-    quick_slash: 'Talho Rápido', precise_thrust: 'Estocada Precisa',
-    sidestep: 'Passo Lateral', smoke_bomb: 'Bomba de Fumaça',
-    hit: 'Receber dano', death: 'Derrota', respawn: 'Renascer',
-  };
-  const select = document.querySelector('#action');
-  const facing = document.querySelector('#facing');
-  const play = document.querySelector('#play');
-  const info = document.querySelector('#info');
-  const ctx = document.querySelector('canvas').getContext('2d');
-  for (const [id, label] of Object.entries(labels)) select.add(new Option(label, id));
-  const image = new Image();
-  image.src = '/*IMAGE*/';
-  let frame = 0;
-  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let last = 0;
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ladino · Aetheria</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font:
+        1rem Georgia,
+        serif;
+      background: #161d19;
+      color: #f1e4cd;
+    }
+    body {
+      margin: 0;
+    }
+    main {
+      max-width: 50rem;
+      margin: auto;
+      padding: 1.5rem;
+    }
+    h1 {
+      margin: 0 0 1rem;
+      font-size: 1.7rem;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: end;
+    }
+    label {
+      display: grid;
+      gap: 0.25rem;
+    }
+    select,
+    button {
+      font: inherit;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid #788c7c;
+      border-radius: 0.3rem;
+      background: #26342d;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+    }
+    .stage {
+      margin-top: 1rem;
+      display: grid;
+      place-content: center;
+      border: 1px solid #59685e;
+      border-radius: 0.35rem;
+      padding: 1rem;
+      background: #384a39;
+    }
+    canvas {
+      width: min(18rem, 70vw);
+      height: auto;
+      image-rendering: pixelated;
+    }
+    output {
+      display: block;
+      margin-top: 0.7rem;
+    }
+  </style>
+  <main>
+    <h1>Ladino · prévia das animações</h1>
+    <div class="controls">
+      <label
+        >Animação
+        <select id="action"></select
+      ></label>
+      <label
+        >Direção
+        <select id="facing">
+          <option value="down">Frente</option>
+          <option value="right">Direita</option>
+          <option value="up">Costas</option>
+          <option value="left">Esquerda</option>
+        </select>
+      </label>
+      <button id="play" type="button">Pausar</button>
+      <button id="step" type="button">Avançar quadro</button>
+    </div>
+    <div class="stage">
+      <canvas
+        width="64"
+        height="64"
+        aria-label="Prévia do sprite do Ladino"
+      ></canvas>
+    </div>
+    <output id="info"></output>
+  </main>
+  <script>
+    const atlas = /*ATLAS*/ null;
+    const labels = {
+      idle: 'Parado',
+      walk: 'Caminhar',
+      run: 'Correr',
+      attack: 'Ataque básico',
+      quick_slash: 'Talho Rápido',
+      precise_thrust: 'Estocada Precisa',
+      sidestep: 'Passo Lateral',
+      smoke_bomb: 'Bomba de Fumaça',
+      hit: 'Receber dano',
+      death: 'Derrota',
+      respawn: 'Renascer',
+    };
+    const select = document.querySelector('#action');
+    const facing = document.querySelector('#facing');
+    const play = document.querySelector('#play');
+    const info = document.querySelector('#info');
+    const ctx = document.querySelector('canvas').getContext('2d');
+    for (const [id, label] of Object.entries(labels))
+      select.add(new Option(label, id));
+    const image = new Image();
+    image.src = '/*IMAGE*/';
+    let frame = 0;
+    let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let last = 0;
 
-  function animation() {
-    return atlas.animations[select.value + '-' + facing.value];
-  }
+    function animation() {
+      return atlas.animations[select.value + '-' + facing.value];
+    }
 
-  function render() {
-    if (!image.complete || !image.naturalWidth) return;
-    const { frames, frameRate, contactFrame } = animation();
-    const { frame: { x, y, w, h } } = atlas.frames[frames[frame]];
-    ctx.clearRect(0, 0, 64, 64);
-    ctx.drawImage(image, x, y, w, h, 0, 0, w, h);
-    info.textContent = `Quadro ${frame + 1} de ${frames.length} · ${frameRate} FPS` +
-      (contactFrame === frame ? ' · Contato' : '');
-  }
+    function render() {
+      if (!image.complete || !image.naturalWidth) return;
+      const { frames, frameRate, contactFrame } = animation();
+      const {
+        frame: { x, y, w, h },
+      } = atlas.frames[frames[frame]];
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.drawImage(image, x, y, w, h, 0, 0, w, h);
+      info.textContent =
+        `Quadro ${frame + 1} de ${frames.length} · ${frameRate} FPS` +
+        (contactFrame === frame ? ' · Contato' : '');
+    }
 
-  function reset() {
-    frame = 0;
-    last = performance.now();
-    render();
-  }
+    function reset() {
+      frame = 0;
+      last = performance.now();
+      render();
+    }
 
-  function setPlaying(value) {
-    playing = value;
-    play.textContent = playing ? 'Pausar' : 'Reproduzir';
-    last = performance.now();
-  }
+    function setPlaying(value) {
+      playing = value;
+      play.textContent = playing ? 'Pausar' : 'Reproduzir';
+      last = performance.now();
+    }
 
-  select.addEventListener('change', reset);
-  facing.addEventListener('change', reset);
-  play.addEventListener('click', () => setPlaying(!playing));
-  document.querySelector('#step').addEventListener('click', () => {
-    setPlaying(false);
-    frame = (frame + 1) % animation().frames.length;
-    render();
-  });
-  setPlaying(playing);
-  image.decode().then(() => {
-    reset();
-    document.documentElement.dataset.ready = 'true';
-    function tick(now) {
-      const { frames, frameRate, repeat } = animation();
-      const delay = 1000 / frameRate + (repeat === 0 && frame === frames.length - 1 ? 500 : 0);
-      if (playing && now - last >= delay) {
-        frame = (frame + 1) % frames.length;
-        last = now;
-        render();
+    select.addEventListener('change', reset);
+    facing.addEventListener('change', reset);
+    play.addEventListener('click', () => setPlaying(!playing));
+    document.querySelector('#step').addEventListener('click', () => {
+      setPlaying(false);
+      frame = (frame + 1) % animation().frames.length;
+      render();
+    });
+    setPlaying(playing);
+    image.decode().then(() => {
+      reset();
+      document.documentElement.dataset.ready = 'true';
+      function tick(now) {
+        const { frames, frameRate, repeat } = animation();
+        const delay =
+          1000 / frameRate +
+          (repeat === 0 && frame === frames.length - 1 ? 500 : 0);
+        if (playing && now - last >= delay) {
+          frame = (frame + 1) % frames.length;
+          last = now;
+          render();
+        }
+        requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  });
-</script>
+    });
+  </script>
 </html>

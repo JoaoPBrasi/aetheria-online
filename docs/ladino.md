@@ -41,12 +41,12 @@ experimentar uma combinação por vez, preservando os atalhos do jogo.
   A troca de posição do Passo Lateral usa a colisão do mapa e o último
   ponto caminhável do segmento, sem atravessar portões, paredes ou água.
 
-| Desbloqueio | Habilidade | Energia / recarga | Efeito inicial |
-|---|---|---|---|
-| Nível 1 · **1** | Talho Rápido | 18 / 1,6 s | Causa 90% do ataque físico num inimigo até 56 px. Gera 1 ponto de combo mesmo num crítico. |
-| Nível 2 · **2** | Passo Lateral | 20 / 8 s | Avança até 64 px na direção do movimento ou na direção em que o personagem olha. Dá 350 ms de esquiva contra ataques de monstros. |
-| Nível 3 · **3** | Estocada Precisa | 22 / 5 s | Atinge um alvo até 56 px. Exige e gasta todos os pontos dele. Causa 90% + 45% por ponto, chegando a 225% com três pontos. |
-| Nível 5 · **4** | Bomba de Fumaça | 35 / 18 s | Cria uma área de 64 px de raio ao redor do Ladino por 2 s. Enquanto ele permanecer dentro, monstros a mais de 32 px deixam de persegui-lo após o próximo ciclo da IA. Monstros próximos continuam atacando. |
+| Desbloqueio     | Habilidade       | Energia / recarga | Efeito inicial                                                                                                                                                                                              |
+| --------------- | ---------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nível 1 · **1** | Talho Rápido     | 18 / 1,6 s        | Causa 90% do ataque físico num inimigo até 56 px. Gera 1 ponto de combo mesmo num crítico.                                                                                                                  |
+| Nível 2 · **2** | Passo Lateral    | 20 / 8 s          | Avança até 64 px na direção do movimento ou na direção em que o personagem olha. Dá 350 ms de esquiva contra ataques de monstros.                                                                           |
+| Nível 3 · **3** | Estocada Precisa | 22 / 5 s          | Atinge um alvo até 56 px. Exige e gasta todos os pontos dele. Causa 90% + 45% por ponto, chegando a 225% com três pontos.                                                                                   |
+| Nível 5 · **4** | Bomba de Fumaça  | 35 / 18 s         | Cria uma área de 64 px de raio ao redor do Ladino por 2 s. Enquanto ele permanecer dentro, monstros a mais de 32 px deixam de persegui-lo após o próximo ciclo da IA. Monstros próximos continuam atacando. |
 
 Passo Lateral preserva o alvo. Fumaça não cancela golpes que já entraram em
 preparação, não dá invulnerabilidade e não interfere no ataque de outros
@@ -62,13 +62,13 @@ pode usar menos pontos para finalizar cedo quando o inimigo já estiver ferido.
 
 ## Combos
 
-| Situação | Sequência | Decisão |
-|---|---|---|
-| Alvo comum | Talho → básico → Talho → Estocada de 2 pontos | Finaliza cedo e evita gastar mais tempo em um terceiro Talho. |
-| Batedor orc | Talho → básicos entre recargas → Talho → Talho → Estocada de 3 pontos | Guarda a finalização para quando o alvo estiver ao alcance e o jogador puder completar o golpe. |
-| Ataque anunciado | Talho → Passo Lateral para fora do círculo → reaproximar → Estocada | Troca energia por segurança e mantém os pontos se voltar dentro da janela. |
-| Dois monstros | Fumaça → sair do alcance dos monstros próximos na direção do corredor livre | Cria espaço para recuar. Use Passo Lateral somente se sobrar energia e o destino estiver livre. |
-| Monstro quase derrotado | Estocada de 1 ponto ou básico | Gasta o finalizador se a resposta rápida compensar. Guarda a energia se o ataque básico já for suficiente. |
+| Situação                | Sequência                                                                            | Decisão                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Alvo comum              | Talho → básico → Talho → Estocada de 2 pontos                                        | Finaliza cedo e evita gastar mais tempo em um terceiro Talho.                                              |
+| Batedor orc             | Talho → básicos entre recargas → Talho → Talho → Estocada de 3 pontos                | Guarda a finalização para quando o alvo estiver ao alcance e o jogador puder completar o golpe.            |
+| Ataque anunciado        | Talho → Passo Lateral para fora do círculo → reaproximar → Estocada                  | Troca energia por segurança e mantém os pontos se voltar dentro da janela.                                 |
+| Dois monstros           | Fumaça → afastar-se dos inimigos próximos dentro da nuvem → sair pelo corredor livre | Cria espaço para recuar. Use Passo Lateral ao sair se sobrar energia e o destino estiver livre.            |
+| Monstro quase derrotado | Estocada de 1 ponto ou básico                                                        | Gasta o finalizador se a resposta rápida compensar. Guarda a energia se o ataque básico já for suficiente. |
 
 Três Talhos e uma Estocada custam 76 de energia antes da regeneração.
 Passo Lateral somado à Fumaça custa 55. O teste deve observar se esses
@@ -82,15 +82,16 @@ talento exige nível 1 e aceita até 3 pontos. O segundo exige nível 4 e
 no segundo, com máximo de 1. Os ramos aceitam combinações, e as decisões
 do nível 1 ao 10 devem mudar quais recursos o jogador privilegia.
 
-| Ramo | 1º talento · 3 pontos | 2º talento · 2 pontos | 3º talento · 1 ponto |
-|---|---|---|---|
-| **Assassino** | Fio Treinado: +4 pontos percentuais no multiplicador de Talho por grau | Ponto Fraco: +8 pontos percentuais no multiplicador total da Estocada quando gastar 3 pontos, por grau | Execução: devolve 10 de energia se a Estocada derrotar o alvo, com 8 s de recarga interna |
-| **Duelista** | Passo Leve: −0,35 s na recarga do Passo por grau | Contra-Ataque: esquivar com Passo dá +10 pontos percentuais ao multiplicador do próximo Talho nos 3 s seguintes, por grau | Fôlego de Duelo: devolve 8 de energia ao evitar um golpe com Passo, uma vez por uso |
-| **Batedor** | Pulmão de Ferro: +5 de energia máxima por grau | Pavio Curto: −1 s na recarga da Fumaça por grau | Rastro Frio: +0,5 s de duração da Fumaça ao estar dentro dela quando a duração base terminar |
+| Ramo          | 1º talento · 3 pontos                                                  | 2º talento · 2 pontos                                                                                                     | 3º talento · 1 ponto                                                                         |
+| ------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Assassino** | Fio Treinado: +4 pontos percentuais no multiplicador de Talho por grau | Ponto Fraco: +8 pontos percentuais no multiplicador total da Estocada quando gastar 3 pontos, por grau                    | Execução: devolve 10 de energia se a Estocada derrotar o alvo, com 8 s de recarga interna    |
+| **Duelista**  | Passo Leve: −0,35 s na recarga do Passo por grau                       | Contra-Ataque: esquivar com Passo dá +10 pontos percentuais ao multiplicador do próximo Talho nos 3 s seguintes, por grau | Fôlego de Duelo: devolve 8 de energia ao evitar um golpe com Passo, uma vez por uso          |
+| **Batedor**   | Pulmão de Ferro: +5 de energia máxima por grau                         | Pavio Curto: −1 s na recarga da Fumaça por grau                                                                           | Rastro Frio: +0,5 s de duração da Fumaça ao estar dentro dela quando a duração base terminar |
 
-Exemplos até nível 10: Assassino 6 + Duelista 4 para finalizar alvos únicos;
-Duelista 6 + Assassino 4 para lutas com golpes anunciados; Batedor 6 +
-Duelista 4 para deslocamento e segurança em áreas com mais monstros.
+Exemplos com 10 pontos de talento. Assassino 6 + Duelista 4 para finalizar
+alvos únicos. Duelista 6 + Assassino 4 para lutas com golpes anunciados.
+Batedor 6 + Duelista 4 para deslocamento e segurança em áreas com mais
+monstros.
 Talentos do Ladino só podem afetar os efeitos descritos para a classe.
 
 ## Equipamentos e progressão
@@ -99,15 +100,15 @@ O protótipo estreia com adaga na mão principal. A mão secundária aceita
 o espaço vazio na primeira entrega. Os bônus abaixo são propostos, e os
 itens com nomes existentes reaproveitam seus slots e regras do jogo.
 
-| Etapa | Item | Aquisição e efeito |
-|---|---|---|
-| Inicial | Adaga de Treino | Uma por personagem. 18 de ataque base. Cabo de madeira e lâmina estreita. |
-| Inicial | Túnica de couro e botas de couro | Reaproveitar os itens leves existentes como opções iniciais. |
-| Níveis 3–5 | Adaga de Ferro | Forja. 1 lingote de ferro, 1 madeira e 1 fibra. 26 de ataque base. Preserva o papel da pedreira e da fornalha. |
-| Níveis 4–6 | Capuz do Batedor | Recompensa do treino no prado. 1 defesa e +1 ponto percentual de esquiva. |
-| Níveis 6–8 | Braçadeiras do Duelista | Receita de couro e fibra a validar quando esses materiais estiverem disponíveis. 1 defesa e +1 ponto percentual de velocidade de ataque básico. |
-| Níveis 7–10 | Adaga do Batedor | Recompensa de missão de reconhecimento. 31 de ataque base. O passo de progressão é menor que o da adaga de treino para a de ferro. |
-| Níveis 8–10 | Pingente de Mirra | Recompensa de reconhecimento ou troca com Mira. +5 de energia máxima. |
+| Etapa       | Item                             | Aquisição e efeito                                                                                                                              |
+| ----------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inicial     | Adaga de Treino                  | Uma por personagem. 18 de ataque base. Cabo de madeira e lâmina estreita.                                                                       |
+| Inicial     | Túnica de couro e botas de couro | Reaproveitar os itens leves existentes como opções iniciais.                                                                                    |
+| Níveis 3–5  | Adaga de Ferro                   | Forja. 1 lingote de ferro, 1 madeira e 1 fibra. 26 de ataque base. Preserva o papel da pedreira e da fornalha.                                  |
+| Níveis 4–6  | Capuz do Batedor                 | Recompensa do treino no prado. 1 defesa e +1 ponto percentual de esquiva.                                                                       |
+| Níveis 6–8  | Braçadeiras do Duelista          | Receita de couro e fibra a validar quando esses materiais estiverem disponíveis. 1 defesa e +1 ponto percentual de velocidade de ataque básico. |
+| Níveis 7–10 | Adaga do Batedor                 | Recompensa de missão de reconhecimento. 31 de ataque base. O passo de progressão é menor que o da adaga de treino para a de ferro.              |
+| Níveis 8–10 | Pingente de Mirra                | Recompensa de reconhecimento ou troca com Mira. +5 de energia máxima.                                                                           |
 
 Primeiros marcos: teste o Talho na praça, aprenda a esquivar de um círculo
 com Passo Lateral, finalize um slime com Estocada e depois escape de dois
@@ -136,23 +137,27 @@ partículas cinza-violeta em expansão com som de frasco.
   durante a geração. A adaga e os efeitos estão compostos no PNG para o
   protótipo. Variedade de armas ou itens cosméticos em tempo real requer
   camadas separadas no atlas de produção.
+- O atlas tem 1.024×1.088 px, com 268 quadros e 44 sequências direcionais.
+  Em Phaser, use o PNG e o JSON como atlas. Os nomes em `animations`
+  fornecem a lista de quadros, a velocidade em FPS e o índice de contato.
 
-| Animação | Quadros por direção | FPS | Quadro de contato, a partir de 0 |
-|---|---:|---:|---:|
-| Parado | 4 | 5 | — |
-| Caminhar | 6 | 10 | — |
-| Correr | 6 | 14 | — |
-| Ataque básico | 5 | 18 | 2 |
-| Talho Rápido | 6 | 20 | 2 |
-| Estocada Precisa | 8 | 24 | 3 |
-| Passo Lateral | 6 | 24 | 1 |
-| Bomba de Fumaça | 8 | 16 | 3 |
-| Receber dano | 4 | 14 | — |
-| Derrota | 8 | 12 | — |
-| Renascer | 6 | 12 | — |
+| Animação         | Quadros por direção | FPS | Quadro de contato, a partir de 0 |
+| ---------------- | ------------------: | --: | -------------------------------: |
+| Parado           |                   4 |   5 |                                — |
+| Caminhar         |                   6 |  10 |                                — |
+| Correr           |                   6 |  14 |                                — |
+| Ataque básico    |                   5 |  18 |                                2 |
+| Talho Rápido     |                   6 |  20 |                                2 |
+| Estocada Precisa |                   8 |  24 |                                3 |
+| Passo Lateral    |                   6 |  24 |                                1 |
+| Bomba de Fumaça  |                   8 |  16 |                                3 |
+| Receber dano     |                   4 |  14 |                                — |
+| Derrota          |                   8 |  12 |                                — |
+| Renascer         |                   6 |  12 |                                — |
 
-O caminho reprodutível do atlas usa as poses existentes da família
-`Body_A` e o compositor em `scripts/character-art/rogue.js`. Para
+O atlas usa as poses existentes da família `Body_A`. As folhas de corrida
+e derrota usadas na composição estão em `art/sprites/rogue/source/`,
+com os termos em `art/sprites/Terms.txt`. Para
 regenerar, rode `node scripts/build-rogue-art.mjs` na raiz do repositório.
 O PNG de conceito é uma referência independente gerada pelo ImageGen
 integrado. O [prompt](ladino-imagegen.txt) registra a direção usada.
