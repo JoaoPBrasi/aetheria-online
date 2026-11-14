@@ -8,7 +8,9 @@ import {
   CreateCharacterSchema,
   CharacterSummarySchema,
   DEFAULT_COSMETICS,
+  CLASSES,
   cosmeticsOf,
+  type CharacterClass,
   type Cosmetics,
   type SessionResponse,
 } from '@aetheria/shared';
@@ -17,6 +19,9 @@ import {
   createCharacter,
   resumeSession,
   newLocalIdentity,
+  registerAccount,
+  loginAccount,
+  logoutSession,
   request,
 } from '../../game/networking/api';
 import { WorldConnection } from '../../game/networking/world-connection';
@@ -51,10 +56,16 @@ export function App() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState<string | null>(null),
     [ready, setReady] = useState<boolean | null>(null),
+    [authMode, setAuthMode] = useState<'login' | 'register'>('login'),
+    [username, setUsername] = useState(''),
+    [password, setPassword] = useState(''),
+    [showPassword, setShowPassword] = useState(false),
+    [selectedClass, setSelectedClass] = useState<CharacterClass>('warrior'),
     [name, setName] = useState(''),
     [look, setLook] = useState<Cosmetics>(DEFAULT_COSMETICS),
     [editing, setEditing] = useState(false),
     [connection, setConnection] = useState<WorldConnection | null>(null);
+
   useEffect(() => {
     let active = true;
     void fetch('/health/ready')
@@ -68,6 +79,29 @@ export function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    // Tenta restaurar sessão existente automaticamente
+    let active = true;
+    void resumeSession()
+      .then((s) => {
+        if (!active) return;
+        setSession(s);
+        if (s.character) {
+          setLook(cosmeticsOf(s.character));
+          if (s.character.class && s.character.class in CLASSES) {
+            setSelectedClass(s.character.class as CharacterClass);
+          }
+        }
+      })
+      .catch(() => {
+        // Sem sessão prévia ativa, exibe a tela de login
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     const onBeforeUnload = () => {
       connection?.dispose();
@@ -78,7 +112,43 @@ export function App() {
       connection?.dispose();
     };
   }, [connection]);
-  const load = async (fresh = false) => {
+
+  const handleAuthSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const s =
+        authMode === 'login'
+          ? await loginAccount(username, password)
+          : await registerAccount(username, password);
+      setSession(s);
+      setPassword('');
+      if (s.character) {
+        setLook(cosmeticsOf(s.character));
+        if (s.character.class && s.character.class in CLASSES) {
+          setSelectedClass(s.character.class as CharacterClass);
+        }
+      }
+      setEditing(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Falha na autenticação.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLogout = () => {
+    connection?.dispose();
+    setConnection(null);
+    logoutSession();
+    setSession(null);
+    setEditing(false);
+    setUsername('');
+    setPassword('');
+  };
+
+  const loadGuest = async (fresh = false) => {
     setBusy(true);
     setError(null);
     try {
@@ -92,6 +162,7 @@ export function App() {
       setBusy(false);
     }
   };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!session) return;
@@ -108,11 +179,13 @@ export function App() {
         const parsed = CreateCharacterSchema.safeParse({
           name,
           appearance: 'sage',
+          class: selectedClass,
           ...look,
         });
         if (!parsed.success)
           throw new Error(
-            'Use um nome de 3 a 20 caracteres: letras, números, espaços, _ ou -.',
+            parsed.error.issues[0]?.message ??
+              'Use um nome de 3 a 20 caracteres: letras, números, espaços, _ ou -.',
           );
         setSession({
           ...session,
@@ -125,6 +198,7 @@ export function App() {
       setBusy(false);
     }
   };
+
   const enter = () => {
     if (!session) return;
     connection?.dispose();
@@ -132,8 +206,10 @@ export function App() {
     setConnection(next);
     void next.connect(session.token);
   };
+
   const playing =
     !!session?.character && (status === 'connected' || status === 'connecting');
+
   return (
     <main className={`app-shell ${playing ? 'playing' : 'lobby'}`}>
       <div className="layout">
@@ -166,38 +242,127 @@ export function App() {
                         ? 'Sua jornada começa aqui.'
                         : editing
                           ? 'Um novo visual. A mesma história.'
-                          : 'Encontre seu lugar em Aetheria.'}
+                          : session?.character
+                            ? `Bem-vindo de volta, ${session.character.name}.`
+                            : 'Encontre seu lugar em Aetheria.'}
                     </h1>
                     <p>
-                      Explore, cultive e construa sua história com outros
-                      jogadores.
+                      {session?.character && !editing
+                        ? 'Explore, forje equipamentos e batalhe ao lado de outros heróis.'
+                        : 'Explore, cultive e construa sua história com outros jogadores.'}
                     </p>
                   </div>
+
                   {!session && (
                     <div className="lobby-welcome">
-                      <div className="welcome-emblem">✦</div>
-                      <h2>Bem-vindo a Brumavale</h2>
-                      <p>
-                        Seu personagem e progresso são salvos neste computador.
-                      </p>
+                      <div className="auth-tabs" role="tablist" aria-label="Acesso à conta">
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={authMode === 'login'}
+                          className={`auth-tab ${authMode === 'login' ? 'active' : ''}`}
+                          onClick={() => {
+                            setAuthMode('login');
+                            setError(null);
+                          }}
+                        >
+                          Entrar
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={authMode === 'register'}
+                          className={`auth-tab ${authMode === 'register' ? 'active' : ''}`}
+                          onClick={() => {
+                            setAuthMode('register');
+                            setError(null);
+                          }}
+                        >
+                          Criar Conta
+                        </button>
+                      </div>
+
+                      <form className="auth-form" onSubmit={(e) => void handleAuthSubmit(e)}>
+                        <div className="auth-field">
+                          <label htmlFor="auth-username">Nome de Usuário</label>
+                          <input
+                            id="auth-username"
+                            name="username"
+                            type="text"
+                            required
+                            autoFocus
+                            autoComplete="username"
+                            spellCheck={false}
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            minLength={3}
+                            maxLength={30}
+                            placeholder="Seu usuário"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            disabled={busy}
+                          />
+                        </div>
+
+                        <div className="auth-field">
+                          <label htmlFor="auth-password">Senha</label>
+                          <div className="password-input-wrapper">
+                            <input
+                              id="auth-password"
+                              name="password"
+                              type={showPassword ? 'text' : 'password'}
+                              required
+                              autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                              spellCheck={false}
+                              minLength={6}
+                              maxLength={100}
+                              placeholder="••••••••"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              disabled={busy}
+                            />
+                            <button
+                              type="button"
+                              className="password-toggle-btn"
+                              aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}
+                              aria-pressed={showPassword}
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              tabIndex={-1}
+                            >
+                              {showPassword ? '👁️' : '🔒'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="primary-button"
+                          disabled={busy || !username.trim() || !password}
+                        >
+                          {busy
+                            ? 'Aguarde…'
+                            : authMode === 'login'
+                              ? 'Entrar no Mundo'
+                              : 'Concluir Cadastro'}{' '}
+                          <span>→</span>
+                        </button>
+                      </form>
+
+                      <div className="guest-divider">
+                        <span>ou</span>
+                      </div>
+
                       <button
-                        className="primary-button"
-                        onClick={() => void load()}
+                        type="button"
+                        className="text-button"
+                        onClick={() => void loadGuest(false)}
                         disabled={busy}
                       >
-                        {busy ? 'Preparando…' : 'Começar jornada'}{' '}
-                        <span>→</span>
+                        Entrar como Visitante Local
                       </button>
-                      {error && (
-                        <button
-                          className="text-button"
-                          onClick={() => void load(true)}
-                        >
-                          Criar nova identidade local
-                        </button>
-                      )}
                     </div>
                   )}
+
                   {session && (!session.character || editing) && (
                     <form onSubmit={(e) => void submit(e)}>
                       <fieldset disabled={busy} className="creator-fields">
@@ -218,7 +383,13 @@ export function App() {
                             />
                           </label>
                         )}
-                        <CharacterCustomizer look={look} onChange={setLook} />
+                        <CharacterCustomizer
+                          look={look}
+                          onChange={setLook}
+                          selectedClass={selectedClass}
+                          onClassChange={setSelectedClass}
+                          isCreating={!session.character}
+                        />
                         <div className="creator-actions">
                           {editing && (
                             <button
@@ -244,13 +415,19 @@ export function App() {
                       </fieldset>
                     </form>
                   )}
+
                   {session?.character && !editing && (
                     <div className="returning-player">
                       <div className="portrait-stage">
                         <CharacterPortrait look={session.character} />
                       </div>
-                      <h2>Bem-vindo, {session.character.name}</h2>
-                      <p>Seu mundo está à sua espera.</p>
+                      <h2>{session.character.name}</h2>
+                      <div className="character-class-badge">
+                        {session.character.class && session.character.class in CLASSES
+                          ? CLASSES[session.character.class as CharacterClass].name
+                          : 'Aventureiro'}
+                      </div>
+                      <p>Seu mundo e sua fazenda estão à sua espera em Brumavale.</p>
                       <button
                         className="primary-button"
                         onClick={enter}
@@ -265,22 +442,24 @@ export function App() {
                           setEditing(true);
                         }}
                       >
-                        Personalizar personagem
+                        Personalizar aparência
                       </button>
                       <button
                         className="text-button"
                         disabled={busy}
-                        onClick={() => void load(true)}
+                        onClick={handleLogout}
                       >
-                        Usar outra identidade local
+                        Desconectar / Trocar de conta
                       </button>
                     </div>
                   )}
+
                   {(error || connectionError) && (
                     <p className="error-message" role="alert">
                       {error ?? connectionError}
                     </p>
                   )}
+
                   <footer className="lobby-status">
                     <span data-testid="database-status">
                       {ready === null

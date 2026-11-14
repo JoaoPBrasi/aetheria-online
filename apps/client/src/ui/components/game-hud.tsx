@@ -8,6 +8,8 @@ import {
   PROFESSION_NAMES,
   levelForXp,
   WORLD_REGIONS,
+  SIGNPOSTS,
+  type Signpost,
   TILE_SIZE,
   isNearRestCampfire,
   CRAFTING_STATIONS,
@@ -38,6 +40,8 @@ import { CharacterSheet } from './character-sheet';
 import { TalentPanel } from './talent-panel';
 import { CharacterPortrait } from './character-portrait';
 import { ShopModal } from './shop-modal';
+import { ZoneBanner } from './zone-banner';
+import { SignpostModal } from './signpost-modal';
 import { soloGuide } from '../solo-guide';
 import {
   activeQuests,
@@ -102,6 +106,7 @@ export function GameHud({
   const [craftStation, setCraftStation] =
     useState<CraftingStationId>('workbench-plaza');
   const [dialogueNpc, setDialogueNpc] = useState<string | null>(null);
+  const [activeSignpost, setActiveSignpost] = useState<Signpost | null>(null);
   const [seedPlotId, setSeedPlotId] = useState<string>();
   const [skillCooldowns, setSkillCooldowns] = useState<
     Partial<Record<SkillId, number>>
@@ -277,6 +282,29 @@ export function GameHud({
         }
       }
 
+      if (typeof target === 'string' && target.startsWith('signpost-')) {
+        const post = SIGNPOSTS.find((p) => p.id === target);
+        if (post && now.position) {
+          const dist = Math.hypot(
+            post.x - now.position.x,
+            post.y - now.position.y,
+          );
+          if (dist <= 140) {
+            audioManager.unlockAudio();
+            audioManager.playSfx('ui_open');
+            setActiveSignpost(post);
+            return;
+          } else {
+            audioManager.playSfx('ui_click');
+            gameBridge.update({
+              feedback: `Aproxime-se de ${post.name} para lê-la (${Math.round(dist)}px / 140px).`,
+              feedbackAt: Date.now(),
+            });
+            return;
+          }
+        }
+      }
+
       if (!item && target && CRAFTING_STATIONS.some((st) => st.id === target)) {
         const station = CRAFTING_STATIONS.find((st) => st.id === target);
         if (station && now.position) {
@@ -400,6 +428,12 @@ export function GameHud({
           audioManager.playSfx('ui_open');
           setDialogueNpc(item.payload.npcId as string);
           setPanel('dialogue');
+        } else if (item.payload.kind === 'read_signpost') {
+          audioManager.playSfx('ui_open');
+          const post = SIGNPOSTS.find(
+            (p) => p.id === (item.payload as { signpostId: string }).signpostId,
+          );
+          if (post) setActiveSignpost(post);
         } else {
           connection?.action(item.payload);
         }
@@ -408,6 +442,10 @@ export function GameHud({
     gameBridge.interact = act;
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (activeSignpost) {
+          setActiveSignpost(null);
+          return;
+        }
         setPanel(null);
         return;
       }
@@ -951,6 +989,13 @@ export function GameHud({
       )}
       {panel === 'shop' && (
         <ShopModal connection={connection} onClose={() => setPanel(null)} />
+      )}
+      <ZoneBanner region={region} />
+      {activeSignpost && (
+        <SignpostModal
+          signpost={activeSignpost}
+          onClose={() => setActiveSignpost(null)}
+        />
       )}
     </div>
   );

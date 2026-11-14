@@ -492,6 +492,7 @@ export class WorldRoom extends Room<{
     player.clothingColor = character.clothingColor;
     player.hairColor = character.hairColor;
     player.skinColor = character.skinColor;
+    player.eyeColor = character.eyeColor ?? '#2b4d59';
     player.hairStyle = character.hairStyle;
     const stats = calculateCharacterStats(
       snapshot?.equipment ?? [],

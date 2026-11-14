@@ -10,6 +10,8 @@ datasource db {
 
 model Account {
   id           String     @id @default(uuid()) @db.Uuid
+  username     String?    @unique @db.VarChar(30)
+  passwordHash String?    @db.Text
   devTokenHash String     @unique @db.Char(64)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -22,10 +24,12 @@ model Character {
   account           Account              @relation(fields: [accountId], references: [id], onDelete: Cascade)
   name              String               @db.VarChar(20)
   appearance        String
-  clothingColor String @default("#c4d597") @db.VarChar(7)
-  hairColor String @default("#59422f") @db.VarChar(7)
-  skinColor String @default("#e1b68c") @db.VarChar(7)
-  hairStyle String @default("short")
+  class             String               @default("warrior") @db.VarChar(20)
+  clothingColor     String               @default("#c4d597") @db.VarChar(7)
+  hairColor         String               @default("#59422f") @db.VarChar(7)
+  skinColor         String               @default("#e1b68c") @db.VarChar(7)
+  eyeColor          String               @default("#2b4d59") @db.VarChar(7)
+  hairStyle         String               @default("short")
   mapId             String               @default("brumavale")
   x                 Float                @default(1040)
   y                 Float                @default(1040)

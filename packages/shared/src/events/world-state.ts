@@ -13,6 +13,7 @@ export class PlayerPresence extends Schema {
   declare clothingColor: string;
   declare hairColor: string;
   declare skinColor: string;
+  declare eyeColor: string;
   declare hairStyle: string;
   declare health: number;
   declare maxHealth: number;
@@ -31,6 +32,7 @@ export class PlayerPresence extends Schema {
     this.clothingColor = '#c4d597';
     this.hairColor = '#59422f';
     this.skinColor = '#e1b68c';
+    this.eyeColor = '#2b4d59';
     this.hairStyle = 'short';
     this.health = 100;
     this.maxHealth = 100;
@@ -50,6 +52,7 @@ defineTypes(PlayerPresence, {
   clothingColor: 'string',
   hairColor: 'string',
   skinColor: 'string',
+  eyeColor: 'string',
   hairStyle: 'string',
   health: 'int32',
   maxHealth: 'int32',

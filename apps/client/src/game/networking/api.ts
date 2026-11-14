@@ -40,6 +40,27 @@ export async function request(path: string, token?: string, body?: unknown) {
   return data;
 }
 const SESSION_KEY = 'aetheria.dev-session.v1';
+
+export async function registerAccount(username: string, password: string) {
+  const session = SessionResponseSchema.parse(
+    await request('/api/auth/register', undefined, { username, password }),
+  );
+  localStorage.setItem(SESSION_KEY, session.token);
+  return session;
+}
+
+export async function loginAccount(username: string, password: string) {
+  const session = SessionResponseSchema.parse(
+    await request('/api/auth/login', undefined, { username, password }),
+  );
+  localStorage.setItem(SESSION_KEY, session.token);
+  return session;
+}
+
+export function logoutSession() {
+  localStorage.removeItem(SESSION_KEY);
+}
+
 export async function resumeSession() {
   const token = localStorage.getItem(SESSION_KEY) ?? undefined;
   const session = SessionResponseSchema.parse(

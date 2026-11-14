@@ -7,7 +7,12 @@ export const IRON_BLADE_QUEST_ID = 'first_iron_blade';
 export const FARM_HARVEST_QUEST_ID = 'farm_first_harvest';
 export const CEMETERY_WATCHERS_QUEST_ID = 'cemetery_watchers';
 export const IRON_BLADE_SCOUTS = ['orc-1', 'orc-3'] as const;
-export const CEMETERY_SKELETONS = ['skeleton-1', 'skeleton-2'] as const;
+export const CEMETERY_SKELETONS = [
+  'skeleton-1',
+  'skeleton-2',
+  'skeleton-3',
+  'skeleton-4',
+] as const;
 
 export const QUEST_STATUSES = [
   'not_started',

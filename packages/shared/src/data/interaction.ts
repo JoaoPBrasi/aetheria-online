@@ -26,6 +26,7 @@ import {
   type CropId,
 } from './farming.js';
 import { NPCS, type NPCDefinition } from './npcs.js';
+import { SIGNPOSTS, type Signpost } from './world.js';
 const monsterNames = new Map(MONSTERS.map(({ id, name }) => [id, name]));
 export function hasTool(
   s: Pick<GameplaySnapshot, 'inventory' | 'equipment'>,
@@ -153,6 +154,7 @@ export function interaction(
     station?: { id: string; name: string; type: CraftingStationType };
     monster?: MonsterSnapshot;
     npc?: NPCDefinition;
+    signpost?: Signpost;
     distance: number;
   };
   // Mantém a prioridade original em empate e só materializa o candidato mais próximo.
@@ -163,7 +165,7 @@ export function interaction(
     y: number,
     describe: () => Pick<
       Candidate,
-      'name' | 'node' | 'plot' | 'station' | 'monster' | 'npc'
+      'name' | 'node' | 'plot' | 'station' | 'monster' | 'npc' | 'signpost'
     >,
   ) {
     if (target && id !== target) return;
@@ -212,6 +214,11 @@ export function interaction(
   }
   for (const npc of NPCS)
     consider(npc.id, npc.x, npc.y, () => ({ name: npc.name, npc }));
+  for (const signpost of SIGNPOSTS)
+    consider(signpost.id, signpost.x, signpost.y, () => ({
+      name: signpost.name,
+      signpost,
+    }));
   const chosen = nearest.value;
   if (!chosen) return undefined;
   const maxRange = chosen.station
@@ -265,6 +272,12 @@ export function interaction(
     payload = {
       kind: 'open_dialogue',
       npcId: chosen.npc.id,
+    };
+  } else if (chosen.signpost) {
+    label = 'Ler ' + chosen.signpost.name;
+    payload = {
+      kind: 'read_signpost',
+      signpostId: chosen.signpost.id,
     };
   }
   if (enabled && tool && !hasTool(s, tool)) {

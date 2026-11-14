@@ -31,6 +31,7 @@ export const movement = {
       clothingColor: string;
       hairColor: string;
       skinColor: string;
+      eyeColor: string;
       hairStyle: string;
       direction: Facing;
       weapon?: WeaponId;
@@ -72,6 +73,7 @@ export const movement = {
         clothingColor: player.clothingColor,
         hairColor: player.hairColor,
         skinColor: player.skinColor,
+        eyeColor: player.eyeColor || '#2b4d59',
         hairStyle: player.hairStyle as Cosmetics['hairStyle'],
       };
       this.seq = Math.max(this.seq, player.ack);
@@ -106,6 +108,7 @@ export const movement = {
         clothingColor: p.clothingColor,
         hairColor: p.hairColor,
         skinColor: p.skinColor,
+        eyeColor: p.eyeColor || '#2b4d59',
         hairStyle: p.hairStyle,
         direction: validFacing(p.direction),
         weapon: p.weapon || undefined,

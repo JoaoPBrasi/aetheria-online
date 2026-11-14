@@ -39,7 +39,7 @@ export function portraitFrames(
   const layerCanvas = document.createElement('canvas');
   layerCanvas.width = layerCanvas.height = 64;
   const layerContext = layerCanvas.getContext('2d')!;
-  for (const [n, key] of keys.entries())
+  for (const [n, key] of keys.entries()) {
     for (const { layer, color } of appearanceLayers(look)) {
       const f = frames[`${key}:${layer}`]?.frame;
       if (!f) throw new Error('Quadro do personagem ausente.');
@@ -57,7 +57,31 @@ export function portraitFrames(
             );
         layerContext.putImageData(pixels, 0, 0);
       }
+      if (layer === 'base' && look.eyeColor) {
+        const eyeRgb = [1, 3, 5].map((offset) =>
+          parseInt(look.eyeColor.slice(offset, offset + 2), 16),
+        );
+        const pixels = layerContext.getImageData(0, 0, 64, 64);
+        let modified = false;
+        for (let i = 0; i < pixels.data.length; i += 4) {
+          // Detecta exatamente a cor original da íris verde (#4CB528 -> RGB: 76, 181, 40)
+          if (
+            pixels.data[i] === 76 &&
+            pixels.data[i + 1] === 181 &&
+            pixels.data[i + 2] === 40
+          ) {
+            pixels.data[i] = eyeRgb[0]!;
+            pixels.data[i + 1] = eyeRgb[1]!;
+            pixels.data[i + 2] = eyeRgb[2]!;
+            modified = true;
+          }
+        }
+        if (modified) {
+          layerContext.putImageData(pixels, 0, 0);
+        }
+      }
       context.drawImage(layerCanvas, n * 64, 0);
     }
+  }
   return output;
 }

@@ -13,6 +13,8 @@ import {
   CAMPFIRE_REST_RANGE,
   PLAZA_CAMPFIRE,
   isNearRestCampfire,
+  SIGNPOSTS,
+  WORLD_REGIONS,
 } from './world.js';
 import {
   MONSTERS,
@@ -128,5 +130,28 @@ describe('world movement', () => {
     for (let i = 0; i < 100; i++) p = moveInWorld(p.x, p.y, 1, 0, 0.05);
     expect(p.x).toBeLessThan(23 * 32);
     expect(canStand(p.x, p.y)).toBe(true);
+  });
+
+  it('possui placas de sinalização com direções claras e terreno acessível ao redor', () => {
+    expect(SIGNPOSTS.length).toBe(3);
+    for (const post of SIGNPOSTS) {
+      expect(post.id).toBeTruthy();
+      expect(post.name).toBeTruthy();
+      expect(post.directions.length).toBeGreaterThanOrEqual(3);
+      for (const dir of post.directions) {
+        expect(dir.label).toBeTruthy();
+        expect(dir.destination).toBeTruthy();
+        expect(dir.distance).toBeTruthy();
+      }
+      expect(canStand(post.x, post.y)).toBe(true);
+    }
+
+    expect(WORLD_REGIONS.length).toBe(9);
+    for (const reg of WORLD_REGIONS) {
+      expect(reg.name).toBeTruthy();
+      expect(reg.subtitle).toBeTruthy();
+      expect(reg.icon).toBeTruthy();
+      expect(['safe', 'low', 'medium']).toContain(reg.danger);
+    }
   });
 });

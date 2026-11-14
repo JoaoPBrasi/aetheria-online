@@ -12,6 +12,12 @@ it('keeps legacy creation compatible and validates colors and styles', () => {
     }).success,
   ).toBe(false);
   expect(
+    CosmeticsSchema.safeParse({
+      ...DEFAULT_COSMETICS,
+      eyeColor: '#invalid',
+    }).success,
+  ).toBe(false);
+  expect(
     CosmeticsSchema.safeParse({ ...DEFAULT_COSMETICS, hairStyle: 'script' })
       .success,
   ).toBe(false);

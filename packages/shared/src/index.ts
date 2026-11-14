@@ -19,3 +19,4 @@ export * from './data/targeting.js';
 export * from './data/market.js';
 export * from './data/skills.js';
 export * from './data/equipment.js';
+export * from './data/classes.js';

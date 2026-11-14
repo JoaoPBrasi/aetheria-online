@@ -1,17 +1,89 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import {
   CreateCharacterSchema,
   CharacterSummarySchema,
   CosmeticsSchema,
+  RegisterSchema,
+  LoginSchema,
+  CLASSES,
   INITIAL_SKILLS,
+  type CharacterClass,
   type CharacterSummary,
 } from '@aetheria/shared';
 import type { Database } from '../database/client.js';
 import { AppError } from '../services/errors.js';
+
 const hash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
+
+function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  const derived = scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, combinedHash: string): boolean {
+  const [salt, storedHex] = combinedHash.split(':');
+  if (!salt || !storedHex) return false;
+  const derived = scryptSync(password, salt, 64);
+  const hashBuf = Buffer.from(storedHex, 'hex');
+  return derived.length === hashBuf.length && timingSafeEqual(derived, hashBuf);
+}
+
 export class IdentityRepository {
   constructor(private db: Database) {}
+
+  async register(input: unknown) {
+    const parsed = RegisterSchema.safeParse(input);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]?.message ?? 'Dados de cadastro inválidos.';
+      throw new AppError(400, 'INVALID_REGISTRATION', issue);
+    }
+    const { username, password } = parsed.data;
+    const existing = await this.db.account.findUnique({
+      where: { username },
+    });
+    if (existing) {
+      throw new AppError(409, 'USERNAME_TAKEN', 'Este nome de usuário já está em uso.');
+    }
+    const token = randomBytes(32).toString('hex');
+    await this.db.account.create({
+      data: {
+        username,
+        passwordHash: hashPassword(password),
+        devTokenHash: hash(token),
+      },
+    });
+    return { token, character: null };
+  }
+
+  async login(input: unknown) {
+    const parsed = LoginSchema.safeParse(input);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]?.message ?? 'Dados de login inválidos.';
+      throw new AppError(400, 'INVALID_LOGIN', issue);
+    }
+    const { username, password } = parsed.data;
+    const account = await this.db.account.findUnique({
+      where: { username },
+      include: { character: true },
+    });
+    if (!account || !account.passwordHash || !verifyPassword(password, account.passwordHash)) {
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Usuário ou senha incorretos.');
+    }
+    const token = randomBytes(32).toString('hex');
+    await this.db.account.update({
+      where: { id: account.id },
+      data: { devTokenHash: hash(token) },
+    });
+    return {
+      token,
+      character: account.character
+        ? CharacterSummarySchema.parse(account.character)
+        : null,
+    };
+  }
+
   async customize(token: string, input: unknown) {
     const parsed = CosmeticsSchema.safeParse(input);
     if (!parsed.success)
@@ -64,7 +136,7 @@ export class IdentityRepository {
       throw new AppError(
         400,
         'INVALID_CHARACTER',
-        'Nome ou aparência inválidos.',
+        'Nome, classe ou aparência inválidos.',
       );
     const account = await this.authenticate(token);
     if (account.character)
@@ -73,12 +145,39 @@ export class IdentityRepository {
         'CHARACTER_EXISTS',
         'Esta conta já possui um personagem.',
       );
+
+    const charClass = (parsed.data.class ?? 'warrior') as CharacterClass;
+    const classDef = CLASSES[charClass] ?? CLASSES.warrior;
+    const initialAttributes = classDef.initialAttributes;
+
+    const initialEquipment: { slot: string; itemId: string }[] = [];
+    if (charClass === 'warrior') {
+      initialEquipment.push({ slot: 'tool', itemId: 'iron_sword' });
+    } else if (charClass === 'mage') {
+      initialEquipment.push({ slot: 'accessory', itemId: 'forest_amulet' });
+      initialEquipment.push({ slot: 'head', itemId: 'cloth_hood' });
+    } else if (charClass === 'rogue') {
+      initialEquipment.push({ slot: 'feet', itemId: 'leather_boots' });
+      initialEquipment.push({ slot: 'tool', itemId: 'iron_sword' });
+    }
+
     try {
       const character = await this.db.character.create({
         data: {
           accountId: account.id,
-          ...parsed.data,
+          name: parsed.data.name,
+          appearance: parsed.data.appearance,
+          class: charClass,
+          clothingColor: parsed.data.clothingColor,
+          hairColor: parsed.data.hairColor,
+          skinColor: parsed.data.skinColor,
+          eyeColor: parsed.data.eyeColor,
+          hairStyle: parsed.data.hairStyle,
+          attributes: initialAttributes,
           skills: { create: INITIAL_SKILLS },
+          equipment: {
+            create: initialEquipment,
+          },
         },
       });
       return CharacterSummarySchema.parse(character);

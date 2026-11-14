@@ -44,16 +44,157 @@ export const landmarks = [
   { name: 'Casa da Horta', model: 'timber', x: 22, y: 39, w: 6, h: 4 },
   { name: 'Cabana do Caminho', model: 'lodge', x: 35, y: 57, w: 6, h: 4 },
 ] as const;
-export const WORLD_REGIONS = [
+export interface WorldRegion {
+  id: string;
+  name: string;
+  subtitle: string;
+  icon: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  danger: 'safe' | 'low' | 'medium';
+}
+
+export interface SignpostDirection {
+  dir: 'left' | 'right' | 'up' | 'down' | 'upleft' | 'upright' | 'downleft' | 'downright';
+  icon: string;
+  label: string;
+  destination: string;
+  distance: string;
+}
+
+export interface Signpost {
+  id: string;
+  name: string;
+  tileX: number;
+  tileY: number;
+  x: number;
+  y: number;
+  description: string;
+  directions: SignpostDirection[];
+}
+
+export const SIGNPOSTS: readonly Signpost[] = [
+  {
+    id: 'signpost-plaza',
+    name: 'Encruzilhada da Praça Central',
+    tileX: 30,
+    tileY: 34,
+    x: 30 * TILE_SIZE + 16,
+    y: 34 * TILE_SIZE + 16,
+    description: 'Poste entalhado em carvalho com marcas de ferro apontando os quatro quadrantes de Brumavale.',
+    directions: [
+      {
+        dir: 'left',
+        icon: '🌾',
+        label: 'Oeste',
+        destination: 'Hortas Comunitárias & Estufa',
+        distance: '120m',
+      },
+      {
+        dir: 'right',
+        icon: '🔨',
+        label: 'Leste',
+        destination: 'Distrito dos Artesãos, Balcão da Mira & Lago',
+        distance: '100m',
+      },
+      {
+        dir: 'down',
+        icon: '⚔️',
+        label: 'Sul',
+        destination: 'Prado dos Slimes & Bosque',
+        distance: '240m',
+      },
+      {
+        dir: 'up',
+        icon: '🍺',
+        label: 'Norte',
+        destination: 'Estalagem de Brumavale & Lago dos Junços',
+        distance: '160m',
+      },
+    ],
+  },
+  {
+    id: 'signpost-east',
+    name: 'Bifurcação da Ponte Leste',
+    tileX: 54,
+    tileY: 31,
+    x: 54 * TILE_SIZE + 16,
+    y: 31 * TILE_SIZE + 16,
+    description: 'Placa de madeira próxima à travessia do rio indicando os acessos ao lago e às terras orientais.',
+    directions: [
+      {
+        dir: 'left',
+        icon: '🏰',
+        label: 'Oeste',
+        destination: 'Vila de Brumavale & Praça Central',
+        distance: '180m',
+      },
+      {
+        dir: 'up',
+        icon: '⛏️',
+        label: 'Norte',
+        destination: 'Pedreira do Lago & Casa do Pescador',
+        distance: '150m',
+      },
+      {
+        dir: 'down',
+        icon: '🏕️',
+        label: 'Sul',
+        destination: 'Acampamento do Bosque & Território Selvagem',
+        distance: '220m',
+      },
+    ],
+  },
+  {
+    id: 'signpost-farm',
+    name: 'Entrada das Hortas',
+    tileX: 20,
+    tileY: 35,
+    x: 20 * TILE_SIZE + 16,
+    y: 35 * TILE_SIZE + 16,
+    description: 'Placa rústica de pinho fincada ao lado da porteira da horta comunitária.',
+    directions: [
+      {
+        dir: 'right',
+        icon: '🏰',
+        label: 'Leste',
+        destination: 'Praça Central & Núcleo da Vila',
+        distance: '120m',
+      },
+      {
+        dir: 'down',
+        icon: '🥕',
+        label: 'Sul',
+        destination: 'Canteiros de Nabo e Abóbora',
+        distance: '30m',
+      },
+      {
+        dir: 'left',
+        icon: '🏡',
+        label: 'Oeste',
+        destination: 'Estufa Comunitária & Casa da Horta',
+        distance: '80m',
+      },
+    ],
+  },
+];
+
+export const WORLD_REGIONS: readonly WorldRegion[] = [
   {
     id: 'quarry',
     name: 'Pedreira do Lago',
+    subtitle: 'Jazidas de Rocha e Ferro Mineral',
+    icon: '⛏️',
     ...QUARRY,
     danger: 'safe',
   },
   {
     id: 'professions',
     name: 'Zona de Profissões',
+    subtitle: 'Distrito dos Artesãos · Forja, Fornalha e Balcão da Mira',
+    icon: '🔨',
     x: 43,
     y: 23,
     w: 11,
@@ -63,12 +204,16 @@ export const WORLD_REGIONS = [
   {
     id: 'woodland-camp',
     name: 'Acampamento do Bosque',
+    subtitle: 'Refúgio de Descanso entre Carvalhos Antigos',
+    icon: '⛺',
     ...WOODLAND_CAMP,
     danger: 'safe',
   },
   {
     id: 'village',
     name: 'Vila de Brumavale',
+    subtitle: 'Santuário Protegido · Praça Central e Fogueira Acolhedora',
+    icon: '🏰',
     x: 18,
     y: 16,
     w: 28,
@@ -78,6 +223,8 @@ export const WORLD_REGIONS = [
   {
     id: 'gardens',
     name: 'Hortas de Brumavale',
+    subtitle: 'Agricultura Comunitária e Solo Fértil',
+    icon: '🌾',
     x: 8,
     y: 35,
     w: 22,
@@ -87,6 +234,8 @@ export const WORLD_REGIONS = [
   {
     id: 'slimes',
     name: 'Prado dos Slimes',
+    subtitle: 'Campos Periféricos Selvagens · Habitat dos Slimes',
+    icon: '⚔️',
     x: 44,
     y: 49,
     w: 14,
@@ -96,6 +245,8 @@ export const WORLD_REGIONS = [
   {
     id: 'south',
     name: 'Campos do Sul',
+    subtitle: 'Planícies Abertas e Pastos da Fronteira',
+    icon: '🌿',
     x: 34,
     y: 73,
     w: 17,
@@ -105,6 +256,8 @@ export const WORLD_REGIONS = [
   {
     id: 'orcs',
     name: 'Acampamento dos Orcs',
+    subtitle: 'Território Hostil · Posto Avançado dos Saqueadores',
+    icon: '🛡️',
     x: 74,
     y: 39,
     w: 16,
@@ -114,13 +267,15 @@ export const WORLD_REGIONS = [
   {
     id: 'cemetery',
     name: 'Cemitério da Vigia',
+    subtitle: 'Solo Antigo e Solene dos Guardiões Esquecidos',
+    icon: '🪦',
     x: CEMETERY.x,
     y: CEMETERY.y,
     w: 17,
     h: 17,
     danger: 'medium',
   },
-] as const;
+];
 export const WORLD_PATHS = [
   [
     [32, 22],

@@ -44,6 +44,20 @@ export function createHttpApp(
       );
     }
   });
+  app.post('/api/auth/register', async (req, res, next) => {
+    try {
+      res.status(201).json(await identities.register(req.body));
+    } catch (error) {
+      next(error);
+    }
+  });
+  app.post('/api/auth/login', async (req, res, next) => {
+    try {
+      res.json(await identities.login(req.body));
+    } catch (error) {
+      next(error);
+    }
+  });
   app.post('/api/dev/session', async (req, res, next) => {
     try {
       if (!devIdentity)

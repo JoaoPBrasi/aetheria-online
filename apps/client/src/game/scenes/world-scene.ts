@@ -16,6 +16,7 @@ import {
   equippedWeapon,
   MONSTERS,
   NPCS,
+  SIGNPOSTS,
   type WorldArtwork,
   type ResourceStates,
   type ResourceDefinition,
@@ -106,11 +107,13 @@ export class WorldScene extends Phaser.Scene {
       '/sprites/player-atlas.png',
       '/maps/player-atlas.json',
     );
+    this.load.json('player-atlas-data', '/maps/player-atlas.json');
     this.load.atlas(
       'player-combat-art',
       '/sprites/player-combat-atlas.png',
       '/maps/player-combat-atlas.json',
     );
+    this.load.json('player-combat-atlas-data', '/maps/player-combat-atlas.json');
     this.load.image('world-ground', '/sprites/brumavale-ground.png');
     this.load.atlas(
       'world-props',
@@ -133,6 +136,7 @@ export class WorldScene extends Phaser.Scene {
     this.load.image('station-workbench', '/sprites/station-workbench.png');
     this.load.image('station-anvil', '/sprites/station-anvil.png');
     this.load.image('furnace-stone', '/sprites/furnace-stone.png');
+    this.load.image('signpost', '/sprites/signpost.png');
     this.load.image('resource-rock', '/sprites/resource-rock.png');
     this.load.image('resource-bush', '/sprites/resource-bush.png');
     this.load.image('tree-young', '/sprites/tree-medium.png');
@@ -445,6 +449,22 @@ export class WorldScene extends Phaser.Scene {
           gameBridge.selectTarget(npc.id);
           gameBridge.interact?.(npc.id);
         });
+    }
+
+    for (const post of SIGNPOSTS) {
+      this.add
+        .ellipse(post.x, post.y + 12, 28, 10, 0x132b24, 0.45)
+        .setDepth(post.y - 1);
+
+      this.add
+        .image(post.x, post.y, 'signpost')
+        .setScale(1.5)
+        .setOrigin(0.5, 29 / 32)
+        .setDepth(post.y)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => gameBridge.interact?.(post.id));
+
+      makeNameplate(this, '🪧 Placa de Direções', 'object', post.x, post.y - 48);
     }
     for (const b of landmarks)
       this.label(
@@ -1151,7 +1171,19 @@ export class WorldScene extends Phaser.Scene {
               });
             });
           } else {
-            entry.container.setVisible(false);
+            if (entry.body instanceof Phaser.GameObjects.Sprite) {
+              entry.body.setTint(0xff5555);
+            }
+            this.tweens.add({
+              targets: entry.container,
+              alpha: 0,
+              y: entry.container.y + 12,
+              duration: 500,
+              ease: 'Sine.easeOut',
+              onComplete: () => {
+                entry.container.setVisible(false);
+              },
+            });
           }
         }
         entry.holdUntil = undefined;
@@ -1186,24 +1218,26 @@ export class WorldScene extends Phaser.Scene {
             if (entry.body.anims.currentAnim?.key !== targetAnim) {
               entry.body.play(targetAnim, true);
             }
-            if (movingLeft) {
-              entry.body.setFlipX(true);
-            } else if (movingRight) {
-              entry.body.setFlipX(false);
-            }
           }
-          if (hurt || charging) {
-            entry.body.setTint(hurt ? 0xff8888 : 0xffa570);
+          if (movingLeft) {
+            entry.body.setFlipX(true);
+          } else if (movingRight) {
+            entry.body.setFlipX(false);
+          }
+          if (hurt) {
+            entry.body.setTint(0xff8888);
+          } else if (charging) {
+            entry.body.setTint(0xff5533);
           } else {
             entry.body.clearTint();
           }
         }
         if (charging) {
           this.dangerRing
-            .fillStyle(0xf6513d, 0.2)
+            .fillStyle(0xf6513d, 0.25)
             .fillCircle(m.x, m.y, m.attackRange);
           this.dangerRing
-            .lineStyle(2, 0xff8758, 0.95)
+            .lineStyle(2, 0xff5533, 0.95)
             .strokeCircle(m.x, m.y, m.attackRange);
         }
 

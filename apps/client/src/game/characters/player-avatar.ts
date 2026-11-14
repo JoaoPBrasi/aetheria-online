@@ -14,6 +14,73 @@ import {
   type PlayerAnimation,
 } from './animation';
 
+function getOrRecolorPlayerAtlas(
+  scene: Phaser.Scene,
+  atlasKey: 'player-art' | 'player-combat-art',
+  eyeColor?: string,
+): string {
+  if (!eyeColor || eyeColor.toLowerCase() === '#4cb528') {
+    return atlasKey;
+  }
+  const cleanColor = eyeColor.replace('#', '').toLowerCase();
+  const dynamicKey = `${atlasKey}:eye:${cleanColor}`;
+  if (scene.textures.exists(dynamicKey)) {
+    return dynamicKey;
+  }
+
+  const baseTexture = scene.textures.get(atlasKey);
+  if (!baseTexture) return atlasKey;
+  const sourceImage = baseTexture.getSourceImage() as
+    | HTMLImageElement
+    | HTMLCanvasElement;
+  if (!sourceImage || !sourceImage.width) {
+    return atlasKey;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = sourceImage.width;
+  canvas.height = sourceImage.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return atlasKey;
+
+  ctx.drawImage(sourceImage, 0, 0);
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = imgData.data;
+  const eyeRgb = [1, 3, 5].map((offset) =>
+    parseInt(eyeColor.slice(offset, offset + 2), 16),
+  );
+
+  let recolored = false;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] === 76 && data[i + 1] === 181 && data[i + 2] === 40) {
+      data[i] = eyeRgb[0]!;
+      data[i + 1] = eyeRgb[1]!;
+      data[i + 2] = eyeRgb[2]!;
+      recolored = true;
+    }
+  }
+
+  if (!recolored) return atlasKey;
+
+  ctx.putImageData(imgData, 0, 0);
+
+  const jsonKey =
+    atlasKey === 'player-combat-art'
+      ? 'player-combat-atlas-data'
+      : 'player-atlas-data';
+  const atlasJson = scene.cache.json.get(jsonKey);
+  if (atlasJson) {
+    scene.textures.addAtlas(
+      dynamicKey,
+      canvas as unknown as HTMLImageElement,
+      atlasJson,
+    );
+    return dynamicKey;
+  }
+
+  return atlasKey;
+}
+
 /** All layers use the original 64px frame and the same foot pivot, including actions. */
 export class PlayerAvatar extends Phaser.GameObjects.Container {
   private layers = new Map<string, Phaser.GameObjects.Sprite>();
@@ -140,6 +207,7 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       look.clothingColor,
       look.hairColor,
       look.skinColor,
+      look.eyeColor,
       look.hairStyle,
     ].join('|');
     if (key !== this.lookKey) {
@@ -161,12 +229,18 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       melee =
         state === 'cleave' || state === 'attack' || state === 'iron_thrust',
       weapon = melee && action?.weapon !== undefined ? action.weapon : equipped,
-      frameKey = `${state}:${pose.key}:${facing}:${weapon ?? ''}`;
+      frameKey = `${state}:${pose.key}:${facing}:${weapon ?? ''}:${look.eyeColor ?? ''}`;
     if (frameKey !== this.frameKey) {
+      const baseAtlas = melee ? 'player-combat-art' : 'player-art';
+      const recoloredBaseAtlas = getOrRecolorPlayerAtlas(
+        this.scene,
+        baseAtlas,
+        look.eyeColor,
+      );
       for (const [layer, sprite] of this.layers) {
         sprite
           .setTexture(
-            melee ? 'player-combat-art' : 'player-art',
+            layer === 'base' ? recoloredBaseAtlas : baseAtlas,
             `${pose.key}:${layer}`,
           )
           .setFlipX(pose.flip);

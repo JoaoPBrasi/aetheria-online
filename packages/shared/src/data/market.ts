@@ -24,6 +24,8 @@ export const MARKET_BUY_PRICES: Partial<Record<ItemId, number>> = {
   wooden_shield: 30,
   iron_shield: 75,
   forest_amulet: 80,
+  bone_fragment: 12,
+  orc_leather: 18,
 };
 
 /**
@@ -51,6 +53,8 @@ export const MARKET_SELL_PRICES: Partial<Record<ItemId, number>> = {
   wooden_shield: 15,
   iron_shield: 37,
   forest_amulet: 40,
+  bone_fragment: 6,
+  orc_leather: 9,
 };
 
 export interface MarketItemEntry {
