@@ -3,11 +3,11 @@ import {
   ITEMS,
   NPCS,
   PROFESSION_NAMES,
-  QUESTS,
   type CharacterQuestState,
 } from '@aetheria/shared';
 import { activeQuests } from '../quest-tracking';
 import { QuestObjectives } from './quest-objectives';
+import { useClassQuests } from '../use-class-quests';
 
 export function QuestJournal({
   quests,
@@ -19,6 +19,7 @@ export function QuestJournal({
   onToggle: (questId: string) => void;
 }) {
   const [tab, setTab] = useState<'active' | 'completed'>('active');
+  const QUESTS = useClassQuests();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const active = activeQuests(quests);

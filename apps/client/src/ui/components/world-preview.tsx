@@ -15,7 +15,11 @@ export function WorldPreview() {
       game.events.once('ready', resize);
       const observer = new ResizeObserver(resize);
       observer.observe(element);
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', resize);
       destroy = () => {
+        window.removeEventListener('resize', resize);
+        window.removeEventListener('orientationchange', resize);
         observer.disconnect();
         game.destroy(true);
       };

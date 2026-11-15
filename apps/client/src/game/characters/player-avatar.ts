@@ -1,4 +1,8 @@
 import Phaser from 'phaser';
+import { RoguePlayer } from './RoguePlayer';
+import { MagePlayer } from './MagePlayer';
+import { WarriorPlayer } from './WarriorPlayer';
+import type { RogueAbilityEvent } from '@aetheria/shared';
 import { makeNameplate } from '../ui/nameplate';
 import { makeSpeechBubble } from '../ui/speech-bubble';
 import type { Cosmetics, WeaponId } from '@aetheria/shared';
@@ -83,6 +87,51 @@ function getOrRecolorPlayerAtlas(
 
 /** All layers use the original 64px frame and the same foot pivot, including actions. */
 export class PlayerAvatar extends Phaser.GameObjects.Container {
+  rogue?: RoguePlayer;
+  mage?: MagePlayer;
+  warrior?: WarriorPlayer;
+  setWarriorPresence(enabled: boolean, health = 120, speed = 160) {
+    if (!enabled) {
+      if (this.warrior) {
+        this.warrior.sprite.setVisible(false);
+      }
+      return;
+    }
+    if (!this.warrior) {
+      this.warrior = new WarriorPlayer(this.scene, this);
+      for (const sprite of this.layers.values()) sprite.setVisible(false);
+      this.weapon.setVisible(false);
+      this.trail.setVisible(false);
+    }
+    this.warrior.sprite.setVisible(true);
+    Object.assign(this.warrior, { health, speed });
+  }
+  setMagePresence(enabled: boolean, health = 100, speed = 160) {
+    if (!enabled) {
+      if (this.mage) {
+        this.mage.sprite.setVisible(false);
+      }
+      return;
+    }
+    if (!this.mage) {
+      this.mage = new MagePlayer(this.scene, this);
+      for (const sprite of this.layers.values()) sprite.setVisible(false);
+      this.weapon.setVisible(false);
+      this.trail.setVisible(false);
+    }
+    this.mage.sprite.setVisible(true);
+    Object.assign(this.mage, { health, speed });
+  }
+  setRoguePresence(enabled: boolean, stealthUntil = 0, poisonUntil = 0, health = 100, speed = 160) {
+    if (!enabled) return;
+    if (!this.rogue) {
+      this.rogue = new RoguePlayer(this.scene, this);
+      for (const sprite of this.layers.values()) sprite.setVisible(false);
+      this.weapon.setVisible(false); this.trail.setVisible(false);
+    }
+    Object.assign(this.rogue, { stealthUntil, poisonUntil, health, speed });
+  }
+  playRogueEvent(event: RogueAbilityEvent, time: number) { this.rogue?.event(event, time); }
   private layers = new Map<string, Phaser.GameObjects.Sprite>();
   private weapon: Phaser.GameObjects.Sprite;
   private trail: Phaser.GameObjects.Sprite;
@@ -109,6 +158,17 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       .setOrigin(0.5, 0.75)
       .setVisible(false);
     this.add(this.weapon);
+    if (!scene.textures.exists('oak-staff-art')) {
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#332821'; ctx.fillRect(29, 18, 5, 31);
+      ctx.fillStyle = '#79502f'; ctx.fillRect(30, 20, 3, 28);
+      ctx.fillStyle = '#b68a4a'; ctx.fillRect(30, 22, 1, 24);
+      ctx.fillStyle = '#485653'; ctx.fillRect(27, 15, 9, 9);
+      ctx.fillStyle = '#79b6a8'; ctx.fillRect(29, 16, 5, 6);
+      ctx.fillStyle = '#c1d8bf'; ctx.fillRect(29, 16, 2, 3);
+      scene.textures.addCanvas('oak-staff-art', canvas);
+    }
     for (const layer of PLAYER_LAYERS) {
       const sprite = scene.add
         .sprite(0, 0, 'player-art', `idle-down-0:${layer}`)
@@ -140,6 +200,18 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       time < this.action.until
     )
       return;
+    if (this.rogue) {
+      const mapped = state === 'hit' ? 'hit' : state === 'attack' || state === 'cleave' || state === 'iron_thrust' ? 'attack_01' : state === 'chop' || state === 'mine' ? 'gather' : 'interact';
+      this.rogue.gesture(mapped, time, durationMs, facing); return;
+    }
+    if (this.mage) {
+      const mapped = state === 'hit' ? 'hit' : state === 'attack' || state === 'cleave' || state === 'iron_thrust' ? 'cast' : 'idle';
+      this.mage.gesture(mapped, time, durationMs, facing); return;
+    }
+    if (this.warrior) {
+      const mapped = state === 'hit' ? 'hit' : state === 'cleave' ? 'crush' : state === 'attack' || state === 'iron_thrust' ? 'slice' : 'idle';
+      this.warrior.gesture(mapped, time, durationMs, facing); return;
+    }
     const animation = PLAYER_ANIMATIONS[state];
     const dur =
       state === 'cleave'
@@ -180,6 +252,24 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
     equipped?: WeaponId,
   ) {
     const distance = Math.hypot(x - this.x, y - this.y);
+    if (this.rogue) {
+      this.setPosition(x, y).setDepth(y); this.facing = facing;
+      const pose = this.rogue.update(time, distance, facing);
+      this.state = ['walk', 'run', 'stealth_walk'].includes(this.rogue.state) ? 'walk' : 'idle';
+      return pose;
+    }
+    if (this.mage) {
+      this.setPosition(x, y).setDepth(y); this.facing = facing;
+      const pose = this.mage.update(time, distance, facing);
+      this.state = ['walk', 'run'].includes(this.mage.state) ? 'walk' : 'idle';
+      return pose;
+    }
+    if (this.warrior) {
+      this.setPosition(x, y).setDepth(y); this.facing = facing;
+      const pose = this.warrior.update(time, distance, facing);
+      this.state = ['walk', 'run'].includes(this.warrior.state) ? 'walk' : 'idle';
+      return pose;
+    }
     if (distance > 0.02 && distance < 80) {
       this.movingUntil = time + 120;
       if (
@@ -249,7 +339,7 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       this.weapon.setVisible(!!grip);
       if (grip && weapon) {
         this.weapon
-          .setFrame(`weapon:${weapon}`)
+          .setTexture(weapon === 'oak_staff' ? 'oak-staff-art' : 'player-art', weapon === 'oak_staff' ? undefined : `weapon:${weapon}`)
           .setFlipX(grip.flip)
           .setPosition(grip.x, grip.y)
           .setAngle(grip.angle);
@@ -257,6 +347,7 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       }
       const trail =
         !!weapon &&
+        weapon !== 'oak_staff' &&
         (state === 'attack' || state === 'cleave') &&
         (pose.frame === 3 || (state === 'cleave' && pose.frame === 4));
       this.trail.setVisible(trail);

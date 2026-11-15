@@ -15,11 +15,13 @@ export function CharacterPortrait({
   direction = 'down',
   walking = false,
   animated = true,
+  characterClass,
 }: {
   look: Cosmetics;
   direction?: Facing;
   walking?: boolean;
   animated?: boolean;
+  characterClass?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
@@ -28,22 +30,24 @@ export function CharacterPortrait({
       request = 0;
     const target = canvas.current!;
     target.dataset.ready = 'false';
-    void loadPortraitArt()
+    const isDirectAtlas = characterClass === 'rogue' || characterClass === 'mage' || characterClass === 'warrior';
+    const prefix = characterClass === 'mage' ? 'mage' : characterClass === 'warrior' ? 'warrior' : 'rogue';
+    void loadPortraitArt(characterClass)
       .then(({ image, frames }) => {
         if (disposed) return;
         setError(false);
         const state = walking ? 'walk' : 'idle',
-          count = animated ? PLAYER_ANIMATIONS[state].frames : 1;
+          count = animated ? (isDirectAtlas ? (walking ? 6 : 4) : PLAYER_ANIMATIONS[state].frames) : 1;
         const keys = Array.from(
           { length: count },
-          (_, i) =>
+          (_, i) => isDirectAtlas ? `${prefix}-${state}-${direction}-${i}` :
             poseAt(
               state,
               direction,
               (i * 1000) / PLAYER_ANIMATIONS[state].fps + 1,
             ).key,
         );
-        const sheet = portraitFrames(image, frames, look, keys);
+        const sheet = portraitFrames(image, frames, look, keys, characterClass);
         const ctx = target.getContext('2d')!;
         ctx.imageSmoothingEnabled = false;
         const start = performance.now(),
@@ -61,7 +65,7 @@ export function CharacterPortrait({
             ctx.ellipse(64, 171, 19, 5, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.save();
-            if (pose.flip) {
+            if (pose.flip && characterClass !== 'rogue') {
               ctx.translate(128, 0);
               ctx.scale(-1, 1);
             }
@@ -92,7 +96,7 @@ export function CharacterPortrait({
       disposed = true;
       cancelAnimationFrame(request);
     };
-  }, [look, direction, walking, animated]);
+  }, [look, direction, walking, animated, characterClass]);
   return (
     <>
       <canvas

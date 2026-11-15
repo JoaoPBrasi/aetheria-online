@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mago Arcano · Aetheria Online</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0f0d17;
+      color: #f7e6c4;
+    }
+    body {
+      margin: 0;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      color: #f2c374;
+      font-size: 1.8rem;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    }
+    p.desc {
+      color: #cbb08b;
+      margin-top: 0;
+      margin-bottom: 1.5rem;
+    }
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      max-width: 900px;
+      justify-content: center;
+    }
+    .card {
+      background: linear-gradient(145deg, #241b30, #130f1c);
+      border: 2px solid #5a4175;
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+    }
+    .card h3 {
+      margin: 0 0 0.75rem;
+      font-size: 1rem;
+      color: #99b2e8;
+    }
+    .sprite-view {
+      width: 128px;
+      height: 128px;
+      background: #1e1728;
+      border: 1px solid #3c2a4f;
+      border-radius: 6px;
+      display: grid;
+      place-content: center;
+      image-rendering: pixelated;
+    }
+    .sprite-view img {
+      width: 128px;
+      height: 128px;
+      image-rendering: pixelated;
+    }
+    .rotations-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+    }
+    .controls {
+      margin-top: 0.75rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+    button {
+      background: #3d2856;
+      color: #f7e6c4;
+      border: 1px solid #76479e;
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button:hover {
+      background: #563878;
+    }
+    .vfx-card img {
+      max-width: 140px;
+      max-height: 140px;
+      image-rendering: pixelated;
+    }
+  </style>
+</head>
+<body>
+  <h1>✨ Mago Arcano de Brumavale</h1>
+  <p class="desc">Assets e Habilidades em 16-bit Pixel Art gerados pelo PixelLab MCP</p>
+
+  <div class="grid">
+    <!-- Card de Rotações 8 Direções -->
+    <div class="card" style="width: 100%;">
+      <h3>🧭 Rotações de Personagem (8 Direções · 64x64px)</h3>
+      <div class="rotations-row">
+        <div><div class="sprite-view"><img src="rotations/south.png" alt="Sul" /></div><center><small>Sul (Frente)</small></center></div>
+        <div><div class="sprite-view"><img src="rotations/east.png" alt="Leste" /></div><center><small>Leste (Direita)</small></center></div>
+        <div><div class="sprite-view"><img src="rotations/north.png" alt="Norte" /></div><center><small>Norte (Costas)</small></center></div>
+        <div><div class="sprite-view"><img src="rotations/west.png" alt="Oeste" /></div><center><small>Oeste (Esquerda)</small></center></div>
+        <div><div class="sprite-view"><img src="rotations/south-east.png" alt="Sudeste" /></div><center><small>Sudeste</small></center></div>
+        <div><div class="sprite-view"><img src="rotations/north-east.png" alt="Nordeste" /></div><center><small>Nordeste</small></center></div>
+        <div><div class="sprite-view"><img src="rotations/north-west.png" alt="Noroeste" /></div><center><small>Noroeste</small></center></div>
+        <div><div class="sprite-view"><img src="rotations/south-west.png" alt="Sudoeste" /></div><center><small>Sudoeste</small></center></div>
+      </div>
+    </div>
+
+    <!-- Animação de Conjuração -->
+    <div class="card">
+      <h3>🔥 Animação: Conjuração (cast_fireball)</h3>
+      <div class="sprite-view">
+        <img id="castImg" src="animations/cast/south/0.png" alt="Conjuração" />
+      </div>
+      <div class="controls">
+        <button id="prevBtn">◀ Anterior</button>
+        <span id="frameNum" style="align-self: center; font-size: 0.85rem;">Quadro 0</span>
+        <button id="nextBtn">Próximo ▶</button>
+        <button id="playBtn">▶ Animar</button>
+      </div>
+      <div style="margin-top: 0.5rem;">
+        <select id="dirSelect" style="background: #2b1f3c; color: #fff; border: 1px solid #6b4491; padding: 0.2rem 0.5rem; border-radius: 4px;">
+          <option value="south">Direção: Sul</option>
+          <option value="east">Direção: Leste</option>
+          <option value="north">Direção: Norte</option>
+          <option value="west">Direção: Oeste</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- VFX 1: Dardo Arcano -->
+    <div class="card vfx-card">
+      <h3>⚡ Dardo Arcano (arcane-orb)</h3>
+      <div class="sprite-view">
+        <img src="vfx/arcane-orb.gif" alt="Dardo Arcano" />
+      </div>
+      <small style="margin-top: 0.5rem; color: #a4b8ed;">8 quadros · loop contínuo</small>
+    </div>
+
+    <!-- VFX 2: Impacto Arcano -->
+    <div class="card vfx-card">
+      <h3>💥 Impacto no Alvo (impact-burst)</h3>
+      <div class="sprite-view">
+        <img src="vfx/impact-burst.gif" alt="Impacto" />
+      </div>
+      <small style="margin-top: 0.5rem; color: #a4b8ed;">7 quadros · disparo único</small>
+    </div>
+
+    <!-- VFX 3: Explosão de Fogo -->
+    <div class="card vfx-card">
+      <h3>🔥 Bola de Fogo (fireball-explosion)</h3>
+      <div class="sprite-view">
+        <img src="vfx/fireball-explosion.gif" alt="Explosão" />
+      </div>
+      <small style="margin-top: 0.5rem; color: #a4b8ed;">12 quadros · detonação ígnea</small>
+    </div>
+
+    <!-- VFX 4: Barreira Arcana -->
+    <div class="card vfx-card">
+      <h3>🛡️ Barreira Arcana (hex-shield)</h3>
+      <div class="sprite-view">
+        <img src="vfx/hex-shield.gif" alt="Barreira" />
+      </div>
+      <small style="margin-top: 0.5rem; color: #a4b8ed;">16 quadros · domo protetor</small>
+    </div>
+
+    <!-- VFX 5: Pilar de Cura -->
+    <div class="card vfx-card">
+      <h3>✨ Pilar Celestial (heal-pillar)</h3>
+      <div class="sprite-view">
+        <img src="vfx/heal-pillar.gif" alt="Pilar de Cura" />
+      </div>
+      <small style="margin-top: 0.5rem; color: #a4b8ed;">12 quadros · luz restauradora</small>
+    </div>
+  </div>
+
+  <script>
+    let frame = 0;
+    let playing = true;
+    let interval = null;
+    const img = document.getElementById('castImg');
+    const label = document.getElementById('frameNum');
+    const dirSel = document.getElementById('dirSelect');
+    const playBtn = document.getElementById('playBtn');
+
+    function update() {
+      img.src = `animations/cast/${dirSel.value}/${frame}.png`;
+      label.textContent = `Quadro ${frame}`;
+    }
+
+    function startLoop() {
+      if (interval) clearInterval(interval);
+      interval = setInterval(() => {
+        frame = (frame + 1) % 6;
+        update();
+      }, 100);
+      playBtn.textContent = '⏸ Pausar';
+      playing = true;
+    }
+
+    function stopLoop() {
+      if (interval) clearInterval(interval);
+      interval = null;
+      playBtn.textContent = '▶ Animar';
+      playing = false;
+    }
+
+    document.getElementById('prevBtn').onclick = () => {
+      stopLoop();
+      frame = (frame - 1 + 6) % 6;
+      update();
+    };
+
+    document.getElementById('nextBtn').onclick = () => {
+      stopLoop();
+      frame = (frame + 1) % 6;
+      update();
+    };
+
+    playBtn.onclick = () => {
+      if (playing) stopLoop();
+      else startLoop();
+    };
+
+    dirSel.onchange = update;
+    startLoop();
+  </script>
+</body>
+</html>

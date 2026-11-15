@@ -19,6 +19,8 @@ window.buildRogueAtlas = async function (sources, moves) {
   const frameCanvas = document.createElement('canvas');
   frameCanvas.width = frameCanvas.height = size;
   const ctx = frameCanvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  output.imageSmoothingEnabled = false;
   const outline = '#211e27';
   const hood = '#243a32';
   const hoodLight = '#42604b';
@@ -142,6 +144,7 @@ window.buildRogueAtlas = async function (sources, moves) {
       rect(hoodEdge, x + 5, y + 4, 2, 1);
       rect(skin[2], x + 6, y + 9, 1, 2);
       rect(outline, x + 6, y + 8, 1, 1);
+      rect('#38313a', x + 3, y + 10, 5, 3);
     } else {
       polygon(outline, [
         [x - 6, y + 8],
@@ -169,6 +172,7 @@ window.buildRogueAtlas = async function (sources, moves) {
       rect(skin[2], x - 1, y + 9, 3, 1);
       rect(outline, x - 3, y + 8, 2, 1);
       rect(outline, x + 2, y + 8, 2, 1);
+      rect('#38313a', x - 4, y + 10, 9, 3);
     }
   }
   const holds = {
@@ -393,16 +397,42 @@ window.buildRogueAtlas = async function (sources, moves) {
                   : core
                     ? leather[shade]
                     : y >= waist - 2
-                      ? skin[shade]
+                      ? leather[shade]
                       : hoodLight;
         rect(color, x, y, 1, 1);
       }
     hoodFor(head, direction);
+    // Bolsas e fivela mantêm a silhueta na grade original.
+    rect('#af7d53', cx - 1, waist, 2, 2);
+    rect('#513b30', cx - 6, waist, 3, 4);
+    rect('#513b30', cx + 4, waist, 3, 4);
+    rect('#af7d53', cx - 5, waist + 1, 1, 1);
+    rect('#af7d53', cx + 5, waist + 1, 1, 1);
   }
   function effects(move, n, direction, grip) {
     const side = direction === 'side';
     const faceX = side ? 1 : 0;
     const faceY = side ? 0 : direction === 'up' ? -1 : 1;
+    if (move.id.startsWith('attack') || move.id === 'shadow_strike' || move.id === 'backstab') {
+      if (n === 2 || n === 3) for (let j = -7; j <= 7; j++) {
+        const x = Math.round(32 + faceX * (12 + n) + faceY * j);
+        const y = Math.round(35 + faceY * (12 + n) + faceX * j);
+        rect(j % 3 ? '#718a91' : '#d3eaeb', x, y, 2, 1);
+        if (move.id === 'shadow_strike') rect('#38313a', x - faceX * 4, y - faceY * 4, 2, 2);
+      }
+    }
+    if (move.id === 'shadow_step' || move.id.startsWith('stealth')) {
+      for (let j = 0; j < 6; j++) rect(j % 2 ? '#38313a' : '#652c46', 21 + (j * 7 + n * 3) % 24, 42 - (j * 3 + n) % 19, 1, 2);
+    }
+    if (move.id === 'poisoned_blades' && n >= 2) {
+      for (let j = 0; j < 6; j++) rect(j % 2 ? '#91c95c' : '#42604b', 22 + j * 4, 36 - (n + j) % 8, 1, 2);
+    }
+    if ((move.id === 'heal' || move.id === 'potion') && n >= 2) {
+      rect('#91c95c', 32, 21 - n, 2, 6); rect('#91c95c', 30, 23 - n, 6, 2);
+    }
+    if (move.id === 'stunned') {
+      rect('#cfb271', 26 + n * 3, 13, 2, 2); rect('#cfb271', 38 - n * 3, 16, 2, 2);
+    }
     if (
       (move.id === 'quick_slash' || move.id === 'attack') &&
       (n === 2 || n === 3)
@@ -478,15 +508,27 @@ window.buildRogueAtlas = async function (sources, moves) {
       for (const [n, frame] of move.frames.entries()) {
         const pose = readPose(images[move.source + '-' + direction], frame);
         dress(pose, direction, move.source, frame);
-        const grip = holds[move.source]?.[direction][frame];
+        const grip = holds[move.source]?.[direction][frame] ?? holds.walk[direction][frame % 6];
         if (move.weapon && grip) {
           const [x, y, angle] = grip;
           const pixel = ctx.getImageData(x, y, 1, 1).data;
           dagger(x, y, angle);
           if (pixel[3])
             rect(`rgb(${pixel[0]},${pixel[1]},${pixel[2]})`, x, y, 1, 1);
+          // A segunda adaga acompanha a mão oposta; nas costas inverte a leitura.
+          if (!(move.source === 'death' && frame >= 4)) {
+            const secondX = direction === 'side' ? x + 5 : 64 - x;
+            const secondY = direction === 'side' ? y - 3 : y;
+            dagger(secondX, secondY, -angle);
+            rect(leather[0], secondX - 1, secondY, 2, 2);
+          }
         }
         effects(move, n, direction, grip);
+        if (move.source === 'death' && frame >= 4 && direction === 'down') {
+          const fallen = ctx.getImageData(0, 0, size, size);
+          ctx.clearRect(0, 0, size, size);
+          ctx.putImageData(fallen, 0, -Math.ceil((frame - 3) / 2));
+        }
         const x = (index % cols) * size;
         const y = Math.floor(index / cols) * size;
         output.save();
@@ -507,6 +549,10 @@ window.buildRogueAtlas = async function (sources, moves) {
         index++;
       }
       animations[`${move.id}-${facing}`] = {
+        name: move.id, direction: facing, frameCount: keys.length,
+        durationMs: Math.round(keys.length * 1000 / move.fps),
+        loop: !!move.loop, dimensions: [64, 64], footPivot: [32, 48],
+        source: 'rogue-atlas-v2.png',
         frames: keys,
         frameRate: move.fps,
         repeat: move.loop ? -1 : 0,
@@ -519,7 +565,7 @@ window.buildRogueAtlas = async function (sources, moves) {
       frames,
       animations,
       meta: {
-        image: 'ladino-atlas.png',
+        image: 'rogue-atlas-v2.png',
         size: { w: atlas.width, h: atlas.height },
         scale: '1',
       },

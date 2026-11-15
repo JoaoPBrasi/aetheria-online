@@ -24,6 +24,8 @@ import {
   DEFAULT_TREE_GROWTH_MS,
   MARKET_BUY_PRICES,
   MARKET_SELL_PRICES,
+  TREASURE_CHESTS,
+  CHEST_INTERACTION_RANGE,
   getEquipmentSlot,
   type CropId,
   type FarmSnapshot,
@@ -34,6 +36,10 @@ import {
   type MonsterKind,
   type ResourceStates,
   type ResourceDefinition,
+  readRogueState,
+  rogueEnergy,
+  type RogueState,
+  type CharacterClass,
 } from '@aetheria/shared';
 type Position = { x: number; y: number; direction: string };
 const RARE_MONSTER_LOOT = {
@@ -75,6 +81,7 @@ export class GameplayRepository {
     position?: Position,
     gatherNode?: ResourceDefinition,
     onConsumed?: () => void,
+    rogueCommit?: RogueState,
   ): Promise<GameplaySnapshot> {
     let consumed = false;
     const result = await this.db.$transaction(async (tx) => {
@@ -88,6 +95,9 @@ export class GameplayRepository {
         },
       });
       const initial = {
+        class: c.class as CharacterClass,
+        energy: c.energy,
+        rogueState: c.class === 'rogue' ? readRogueState(c.rogueState, c.energy) : undefined,
         characterId,
         revision: c.revision,
         talents: readTalentRanks(c.talents),
@@ -122,6 +132,16 @@ export class GameplayRepository {
       let currentGold = c.gold;
       let changed = false;
       let kitGranted = c.farmingKitGranted;
+      if (c.class === 'rogue' && !initial.rogueState?.kitGranted) {
+        const state = initial.rogueState!;
+        if (!equipment.some((piece) => piece.itemId === 'daggers' || piece.itemId === 'iron_daggers') && !slots.some((slot) => slot.itemId === 'daggers' || slot.itemId === 'iron_daggers')) {
+          const previous = equipment.find((piece) => piece.slot === 'tool');
+          if (previous) slots = addItem(slots, previous.itemId, 1);
+          equipment = [...equipment.filter((piece) => piece.slot !== 'tool'), { slot: 'tool', itemId: 'daggers' as const }];
+        }
+        rogueCommit = { ...state, kitGranted: true };
+        changed = true;
+      }
       if (!c.starterGranted) {
         for (const tool of ['axe', 'pickaxe', 'sickle'] as const)
           slots = addItem(slots, tool, 1);
@@ -140,7 +160,7 @@ export class GameplayRepository {
           /* A full bag can claim its kit later; never block entry. */
         }
       }
-      if (!action && !position && !changed) return initial;
+      if (!action && !position && !changed && !rogueCommit) return initial;
       if (action?.kind === 'allocate_talent') {
         const xp =
           c.skills.find((skill) => skill.profession === 'warrior')?.xp ?? 0;
@@ -495,6 +515,43 @@ export class GameplayRepository {
         currentGold += revenue;
         changed = true;
       }
+      if (action?.kind === 'open_chest') {
+        const chest = TREASURE_CHESTS.find((c) => c.id === action.chestId);
+        if (!chest) throw new Error('Baú não encontrado.');
+        if (
+          !position ||
+          Math.hypot(chest.x - position.x, chest.y - position.y) >
+            CHEST_INTERACTION_RANGE + 30
+        ) {
+          throw new Error('Aproxime-se para abrir o baú.');
+        }
+        const alreadyOpened = await tx.characterQuest.findUnique({
+          where: {
+            characterId_questId: {
+              characterId,
+              questId: 'chest:' + chest.id,
+            },
+          },
+        });
+        if (alreadyOpened) {
+          throw new Error('Este baú de tesouro já foi saqueado.');
+        }
+
+        currentGold += chest.gold;
+        for (const it of chest.items) {
+          slots = addItem(slots, it.itemId, it.quantity);
+        }
+        await tx.characterQuest.create({
+          data: {
+            characterId,
+            questId: 'chest:' + chest.id,
+            status: 'completed',
+            progress: {},
+            completedAt: new Date(),
+          },
+        });
+        changed = true;
+      }
       if (changed)
         await persistInventory(tx, characterId, initial.inventory, slots);
       if (equipment !== initial.equipment) {
@@ -522,6 +579,7 @@ export class GameplayRepository {
       let revision = c.revision;
       if (
         changed ||
+        rogueCommit ||
         position ||
         action?.kind === 'allocate_talent' ||
         action?.kind === 'allocate_attribute'
@@ -529,6 +587,7 @@ export class GameplayRepository {
         const updated = await tx.character.update({
           where: { id: characterId },
           data: {
+            ...(rogueCommit ? { rogueState: JSON.parse(JSON.stringify(rogueCommit)), energy: Math.floor(rogueEnergy(rogueCommit, Date.now())) } : {}),
             x: position?.x,
             y: position?.y,
             direction: position?.direction,
@@ -549,6 +608,9 @@ export class GameplayRepository {
           data: { characterId, actionId: action.id },
         });
       return {
+        class: c.class as CharacterClass,
+        energy: rogueCommit ? Math.floor(rogueEnergy(rogueCommit, Date.now())) : c.energy,
+        rogueState: rogueCommit ?? initial.rogueState,
         characterId,
         revision,
         talents,

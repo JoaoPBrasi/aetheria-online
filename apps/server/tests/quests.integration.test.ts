@@ -38,6 +38,9 @@ async function fixture() {
     appearance: 'sage',
   });
   const s = service();
+  // A progressão abaixo começa desarmada; a criação atual já concede uma espada.
+  await db.characterEquipment.deleteMany({ where: { characterId: c.id } });
+  await db.character.update({ where: { id: c.id }, data: { attributes: {} } });
   await s.sync(c.id);
   return { id: c.id, s };
 }
@@ -186,12 +189,12 @@ it('grants orc loot and XP without advancing the slime objective', async () => {
     },
     () => ({ x: monster.x, y: monster.y, direction: 'down' }),
   );
-  expect(xp(after) - xp(before)).toBe(40);
-  expect(quantity(after, 'fiber') - quantity(before, 'fiber')).toBe(2);
+  expect(xp(after) - xp(before)).toBe(55);
+  expect(quantity(after, 'orc_leather') - quantity(before, 'orc_leather')).toBe(1);
   expect((await service().quests(id))[0]?.progress.defeat_slimes).toBe(0);
 });
 
-it('unlocks the iron blade after the tutorial and completes mining, forging and the two-hit scout fight', async () => {
+it('unlocks the iron blade after the tutorial and completes mining, forging and the scout fight', async () => {
   const { id, s } = await fixture();
   const ironQuest = { questId: IRON_BLADE_QUEST_ID };
   await expect(s.acceptQuest(id, ironQuest, near)).rejects.toThrow(
@@ -251,14 +254,18 @@ it('unlocks the iron blade after the tutorial and completes mining, forging and 
   );
   expect(quantity(state, 'iron_sword')).toBe(1);
   expect((await quest())?.progress.forge_blade).toBe(1);
+  await act({ kind: 'equip', from: state.inventory.find((slot) => slot.itemId === 'iron_sword')!.index }, forge);
   await expect(s.turnInQuest(id, ironQuest, near)).rejects.toThrow('objetivos');
   await cooldown();
 
   const scout = s.monstersManager.get('orc-1')!;
-  expect(scout.health).toBe(90);
+  expect(scout.health).toBe(110);
   await act({ kind: 'attack', targetId: scout.id }, scout);
-  expect(scout.health).toBe(45);
+  expect(scout.health).toBe(65);
   expect((await quest())?.status).toBe('in_progress');
+  await cooldown();
+  await act({ kind: 'attack', targetId: scout.id }, scout);
+  expect(scout.health).toBe(20);
   await cooldown();
   await act({ kind: 'attack', targetId: scout.id }, scout);
   expect(scout.health).toBe(0);

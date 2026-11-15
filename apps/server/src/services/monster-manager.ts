@@ -31,6 +31,9 @@ export interface RuntimeMonster {
   strikeAt?: number;
   lastAttackTime: number;
   respawnTime: number;
+  slowUntil?: number;
+  slowMultiplier?: number;
+  rootUntil?: number;
 }
 
 export interface PlayerTarget {
@@ -40,6 +43,7 @@ export interface PlayerTarget {
   y: number;
   health: number;
   connected: boolean;
+  perceptionRange?: number;
 }
 
 export class MonsterManager {
@@ -148,10 +152,12 @@ export class MonsterManager {
     seconds: number,
     players: Map<string, PlayerTarget>,
     now = Date.now(),
+    smokeClouds: { x: number; y: number; radius: number }[] = [],
   ): { playerDamages: { sessionId: string; damage: number }[] } {
     const playerDamages: { sessionId: string; damage: number }[] = [];
 
     for (const m of this.monsters.values()) {
+      const smokeRange = smokeClouds.some((cloud) => Math.hypot(m.x - cloud.x, m.y - cloud.y) <= cloud.radius) ? 24 : Infinity;
       if (m.state === 'dead') {
         if (now >= m.respawnTime) {
           m.state = 'idle';
@@ -166,7 +172,7 @@ export class MonsterManager {
       let target = m.targetCharacterId
         ? players.get(m.targetCharacterId)
         : undefined;
-      if (!target || !target.connected || target.health <= 0) {
+      if (!target || !target.connected || target.health <= 0 || Math.hypot(target.x - m.x, target.y - m.y) > Math.min(target.perceptionRange ?? Infinity, smokeRange)) {
         m.targetCharacterId = undefined;
         m.strikeAt = undefined;
         target = undefined;
@@ -204,7 +210,13 @@ export class MonsterManager {
           }
         } else {
           m.state = 'chase';
-          const distance = m.speed * seconds;
+          let effectiveSpeed = m.speed;
+          if (m.rootUntil && now < m.rootUntil) {
+            effectiveSpeed = 0;
+          } else if (m.slowUntil && now < m.slowUntil) {
+            effectiveSpeed *= m.slowMultiplier ?? 0.5;
+          }
+          const distance = effectiveSpeed * seconds;
           const nx = m.x + (dx / dist) * distance;
           const ny = m.y + (dy / dist) * distance;
           if (canStand(nx, ny)) {
@@ -243,7 +255,7 @@ export class MonsterManager {
         for (const player of players.values()) {
           if (!player.connected || player.health <= 0) continue;
           const dist = Math.hypot(player.x - m.x, player.y - m.y);
-          if (dist <= m.aggroRange) {
+          if (dist <= Math.min(m.aggroRange, player.perceptionRange ?? m.aggroRange, smokeRange)) {
             m.targetCharacterId = player.characterId;
             m.state = 'chase';
             break;
@@ -253,5 +265,18 @@ export class MonsterManager {
     }
 
     return { playerDamages };
+  }
+
+  applySlow(id: string, multiplier: number, durationMs: number): void {
+    const monster = this.monsters.get(id);
+    if (!monster) return;
+    monster.slowMultiplier = multiplier;
+    monster.slowUntil = Date.now() + durationMs;
+  }
+
+  applyRoot(id: string, durationMs: number): void {
+    const monster = this.monsters.get(id);
+    if (!monster) return;
+    monster.rootUntil = Date.now() + durationMs;
   }
 }

@@ -4,6 +4,7 @@ import {
   PLAZA_CAMPFIRE,
   TILE_SIZE,
   WORLD_SPAWN,
+  TREASURE_CHESTS,
   worldTiles,
 } from '@aetheria/shared';
 import {
@@ -112,6 +113,7 @@ export function Minimap({
   const [isExpanded, setIsExpanded] = useState(false);
 
   const playerPos = position ?? WORLD_SPAWN;
+  const canvasSize = isExpanded ? 190 : 136;
 
   // Pré-renderiza a matriz do mapa de Brumavale (96×96) em um canvas auxiliar cacheado
   useEffect(() => {
@@ -143,7 +145,7 @@ export function Minimap({
     const height = canvas.height;
     const centerX = width / 2;
     const centerY = height / 2;
-    const radius = width / 2 - 4;
+    const radius = width / 2 - 5;
 
     ctx.clearRect(0, 0, width, height);
 
@@ -153,8 +155,8 @@ export function Minimap({
     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     ctx.clip();
 
-    // Fundo escuro padrão
-    ctx.fillStyle = '#182b23';
+    // Fundo escuro de cartografia
+    ctx.fillStyle = '#14241d';
     ctx.fillRect(0, 0, width, height);
 
     // 2. Renderiza o terreno de fundo escalado
@@ -178,14 +180,50 @@ export function Minimap({
       );
     }
 
-    // Grade sutil do radar
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    // Anéis concêntricos graduados do radar náutico
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(centerX, centerY, radius * 0.5, 0, Math.PI * 2);
+    ctx.arc(centerX, centerY, radius * 0.35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius * 0.7, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 3. Marcadores de Marcos / NPCs
+    // Linhas cardeais cruzadas suaves
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY - radius);
+    ctx.lineTo(centerX, centerY + radius);
+    ctx.moveTo(centerX - radius, centerY);
+    ctx.lineTo(centerX + radius, centerY);
+    ctx.stroke();
+
+    // 3. Marcadores de Baús de Tesouro (🎁)
+    TREASURE_CHESTS.forEach((chest) => {
+      const proj = projectToRadar(chest, playerPos, zoom, radius);
+      const px = centerX + proj.x;
+      const py = centerY + proj.y;
+
+      // Ponto dourado com aura
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(px, py, proj.isClamped ? 3 : 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fffbeb';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (!proj.isClamped) {
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🎁', px, py - 9);
+      }
+    });
+
+    // 4. Marcadores de Marcos Fixos / NPCs
     STATIC_LANDMARKS.forEach((m) => {
       const proj = projectToRadar(m, playerPos, zoom, radius);
       const px = centerX + proj.x;
@@ -195,6 +233,7 @@ export function Minimap({
       ctx.beginPath();
       ctx.arc(px, py, proj.isClamped ? 3 : 4, 0, Math.PI * 2);
       ctx.fill();
+
       if (m.id === objective) {
         ctx.beginPath();
         ctx.arc(px, py, 7, 0, Math.PI * 2);
@@ -211,25 +250,28 @@ export function Minimap({
       }
     });
 
-    // 4. Marcadores de Monstros (pontos vermelhos)
+    // 5. Marcadores de Monstros (pontos vermelhos)
     monsters.forEach((mob) => {
       const proj = projectToRadar(mob, playerPos, zoom, radius);
       if (!proj.isClamped) {
         const px = centerX + proj.x;
         const py = centerY + proj.y;
-        ctx.fillStyle = '#e84545';
+        ctx.fillStyle = '#ef4444';
         ctx.beginPath();
         ctx.arc(px, py, 2.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
       }
     });
 
-    // 5. Marcadores de Outros Jogadores Conectados (pontos verdes)
+    // 6. Marcadores de Outros Jogadores Conectados (pontos verdes)
     nearby.forEach((other) => {
       const proj = projectToRadar(other, playerPos, zoom, radius);
       const px = centerX + proj.x;
       const py = centerY + proj.y;
-      ctx.fillStyle = '#65d677';
+      ctx.fillStyle = '#4ade80';
       ctx.beginPath();
       ctx.arc(px, py, 3.5, 0, Math.PI * 2);
       ctx.fill();
@@ -238,7 +280,7 @@ export function Minimap({
       ctx.stroke();
     });
 
-    // 6. Marcador do Jogador Local (Centro)
+    // 7. Marcador do Jogador Local (Centro)
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
     ctx.arc(centerX, centerY, 4.5, 0, Math.PI * 2);
@@ -247,7 +289,7 @@ export function Minimap({
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Pulso do jogador
+    // Pulso sutil do jogador
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -256,20 +298,35 @@ export function Minimap({
 
     ctx.restore();
 
-    // 7. Borda Ornamental Medieval e Rosa dos Ventos
-    ctx.strokeStyle = '#c2ad79';
-    ctx.lineWidth = 2.5;
+    // 8. Borda Ornamental Medieval de Latão & Rosa dos Ventos
+    ctx.strokeStyle = '#c29352';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Indicador do Norte (N)
-    ctx.fillStyle = '#eed69b';
-    ctx.font = 'bold 10px Georgia, serif';
+    // Anel externo de acabamento
+    ctx.strokeStyle = '#4a2d18';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius + 2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 4 Pontos Cardeais da Rosa dos Ventos: Norte (N), Sul (S), Leste (L), Oeste (O)
+    ctx.fillStyle = '#ffe099';
+    ctx.font = 'bold 9px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('N', centerX, 11);
-  }, [playerPos, zoom, nearby, monsters, objective]);
+
+    // Norte
+    ctx.fillText('N', centerX, 12);
+    // Sul
+    ctx.fillText('S', centerX, height - 12);
+    // Leste
+    ctx.fillText('L', width - 12, centerY);
+    // Oeste
+    ctx.fillText('O', 12, centerY);
+  }, [playerPos, zoom, nearby, monsters, objective, canvasSize]);
 
   return (
     <div className={`minimap-shell ${isExpanded ? 'expanded' : ''}`}>
@@ -283,14 +340,16 @@ export function Minimap({
         <div className="minimap-actions">
           <button
             className="minimap-btn"
-            title="Aproximar Zoom"
+            title="Aproximar Zoom (+)"
+            aria-label="Aproximar Zoom"
             onClick={() => setZoom((z) => clampZoom(z + 0.03))}
           >
             +
           </button>
           <button
             className="minimap-btn"
-            title="Afastar Zoom"
+            title="Afastar Zoom (-)"
+            aria-label="Afastar Zoom"
             onClick={() => setZoom((z) => clampZoom(z - 0.03))}
           >
             −
@@ -298,6 +357,7 @@ export function Minimap({
           <button
             className="minimap-btn"
             title={isExpanded ? 'Recolher mapa' : 'Expandir mapa'}
+            aria-label={isExpanded ? 'Recolher mapa' : 'Expandir mapa'}
             onClick={() => setIsExpanded((v) => !v)}
           >
             {isExpanded ? '⤡' : '⤢'}
@@ -308,8 +368,8 @@ export function Minimap({
       <div className="minimap-body">
         <canvas
           ref={canvasRef}
-          width={136}
-          height={136}
+          width={canvasSize}
+          height={canvasSize}
           className="minimap-canvas"
         />
         <div className="minimap-coords">

@@ -24,6 +24,7 @@ export class WorldConnection {
   private room?: Room<WorldState>;
   private disposed = false;
   private lastAction?: Record<string, unknown>;
+  private actionTimeout?: ReturnType<typeof setTimeout>;
   refresh() {
     if (gameBridge.getSnapshot().status === 'connected')
       this.room?.send('sync');
@@ -54,6 +55,12 @@ export class WorldConnection {
     if (!this.lastAction || gameBridge.getSnapshot().status !== 'connected')
       return;
     gameBridge.update({ actionPending: true, gameplayError: null });
+    if (this.actionTimeout) clearTimeout(this.actionTimeout);
+    this.actionTimeout = setTimeout(() => {
+      if (gameBridge.getSnapshot().actionPending) {
+        gameBridge.update({ actionPending: false });
+      }
+    }, 1500);
     this.room?.send('action', this.lastAction);
   }
   async connect(token: string) {
@@ -90,6 +97,15 @@ export class WorldConnection {
       room.reconnection.maxRetries = 12;
       room.reconnection.maxDelay = 2000;
       this.room = room;
+      room.onMessage('rogueAbility', (event: import('@aetheria/shared').RogueAbilityEvent) => {
+        if (this.disposed) return;
+        const session = [...room.state.players].find(([, player]) => player.characterId === event.actorId)?.[0];
+        const local = session === room.sessionId;
+        if (local && event.phase === 'start' && (event.origin.x !== event.destination.x || event.origin.y !== event.destination.y)) {
+          movement.pending = []; movement.position = { ...event.destination };
+        }
+        gameBridge.rogueFeedback?.(event, local, session);
+      });
       room.onMessage(
         'plots',
         (plots: import('@aetheria/shared').FarmSnapshot[]) => {
@@ -268,6 +284,10 @@ export class WorldConnection {
             players: state.players.size,
             health: self?.health ?? 100,
             maxHealth: self?.maxHealth ?? 100,
+            energy: self?.energy ?? 100,
+            stealthUntil: self?.stealthUntil ?? 0,
+            poisonUntil: self?.poisonUntil ?? 0,
+            deadUntil: self?.deadUntil ?? 0,
           });
       });
       room.onLeave(() => {
@@ -306,6 +326,7 @@ export class WorldConnection {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.actionTimeout) clearTimeout(this.actionTimeout);
     movement.send = undefined;
     movement.pending = [];
     movement.remotes.clear();

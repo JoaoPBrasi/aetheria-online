@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { QUESTS, type CharacterQuestState } from '@aetheria/shared';
+import { type CharacterQuestState } from '@aetheria/shared';
+import { useClassQuests } from '../use-class-quests';
 import { activeQuests } from '../quest-tracking';
 import { QuestObjectives } from './quest-objectives';
 
@@ -13,6 +14,7 @@ export function QuestTracker({
   onUntrack: (questId: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const QUESTS = useClassQuests();
   const tracked = activeQuests(quests);
   if (!tracked.length) return null;
 

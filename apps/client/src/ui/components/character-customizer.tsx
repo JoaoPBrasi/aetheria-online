@@ -74,7 +74,7 @@ export function CharacterCustomizer({
         <fieldset className="class-selection-section">
           <legend>Escolha sua Classe Inicial</legend>
           <div className="class-cards-grid" role="radiogroup" aria-label="Classe inicial">
-            {CHARACTER_CLASSES.map((classId) => {
+            {CHARACTER_CLASSES.filter((c) => c !== 'rogue').map((classId) => {
               const def = CLASSES[classId];
               const isSelected = (selectedClass ?? 'warrior') === classId;
               return (
@@ -108,6 +108,7 @@ export function CharacterCustomizer({
         <div className="portrait-stage">
           <span>SEU EXPLORADOR</span>
           <CharacterPortrait
+            characterClass={selectedClass}
             look={look}
             direction={direction}
             walking={walking}

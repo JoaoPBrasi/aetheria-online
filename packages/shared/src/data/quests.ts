@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { classQuestWeapon } from './class-weapons.js';
 import type { GameplaySnapshot, ItemId } from './gameplay.js';
 import type { NpcId } from './npcs.js';
 
@@ -262,6 +263,41 @@ export const QUESTS: Record<string, QuestDefinition> = {
   [CEMETERY_WATCHERS_QUEST.id]: CEMETERY_WATCHERS_QUEST,
 };
 
+/** Mantém IDs e progresso persistido; altera apenas os requisitos futuros da classe. */
+export function questsForClass(
+  characterClass?: string,
+): Record<string, QuestDefinition> {
+  const weapon = classQuestWeapon(characterClass);
+  const quest = IRON_BLADE_QUEST;
+  return {
+    ...QUESTS,
+    [quest.id]: {
+      ...quest,
+      description: `Minere ferro, funda 2 lingotes e fabrique ${weapon.name}. Equipe na mão principal para derrotar um Orc Batedor.`,
+      dialogues: {
+        ...quest.dialogues,
+        offer: `Prepare seu equipamento de classe: ${weapon.name}. Minere 4 minérios de ferro, funda 2 lingotes na Fornalha e leve ${weapon.materials} à Forja. Depois equipe a arma e derrote um Orc Batedor.`,
+        inProgress: `Na Forja, fabrique ${weapon.name} com ${weapon.materials}. A arma precisa estar equipada na mão principal durante o golpe que derrota o Orc Batedor; carregá-la na mochila não basta.`,
+      },
+      objectives: quest.objectives.map((objective) =>
+        objective.id === 'forge_blade'
+          ? {
+              ...objective,
+              targetId: weapon.itemId,
+              description: `Obter ${weapon.name} na Forja`,
+            }
+          : objective.id === 'defeat_scout'
+            ? {
+                ...objective,
+                weapon: weapon.itemId,
+                description: `Derrotar um Orc Batedor com ${weapon.name} na mão principal`,
+              }
+            : objective,
+      ),
+    },
+  };
+}
+
 export type QuestId = keyof typeof QUESTS;
 
 export const QuestCommandSchema = z
@@ -314,7 +350,7 @@ export function isQuestObjectivesMet(
 }
 
 export function ironBladeStartingProgress(
-  s: Pick<GameplaySnapshot, 'inventory' | 'equipment'>,
+  s: Pick<GameplaySnapshot, 'inventory' | 'equipment' | 'class'>,
 ) {
   const quantity = (id: ItemId) =>
     s.inventory.reduce(
@@ -322,8 +358,8 @@ export function ironBladeStartingProgress(
       0,
     );
   if (
-    quantity('iron_sword') > 0 ||
-    s.equipment.some((slot) => slot.itemId === 'iron_sword')
+    quantity(classQuestWeapon(s.class).itemId) > 0 ||
+    s.equipment.some((slot) => slot.itemId === classQuestWeapon(s.class).itemId)
   )
     return { gather_iron: 4, smelt_iron: 2, forge_blade: 1, defeat_scout: 0 };
   const ingots = Math.min(2, quantity('iron_ingot'));

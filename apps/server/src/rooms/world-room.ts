@@ -17,7 +17,9 @@ import {
   calculateCharacterStats,
   equippedWeapon,
   type CharacterAttributes,
+  ROGUE_CONFIG,
 } from '@aetheria/shared';
+import { RogueActionError } from '../services/RogueAbilitySystem.js';
 import type { IdentityRepository } from '../repositories/identity-repository.js';
 import type { PresenceRegistry } from '../services/presence-registry.js';
 import { AppError } from '../services/errors.js';
@@ -50,6 +52,16 @@ export class WorldRoom extends Room<{
     super();
   }
   onCreate() {
+    this.gameplay.rogueFeedback = (event) => {
+      if (event.phase === 'start') {
+        for (const [sessionId, player] of this.state.players) if (player.characterId === event.actorId) {
+          player.x = event.destination.x; player.y = event.destination.y;
+          if (event.origin.x !== event.destination.x || event.origin.y !== event.destination.y) this.inputs.get(sessionId)?.clear();
+          break;
+        }
+      }
+      this.broadcast('rogueAbility', event);
+    };
     this.maxClients = MAX_PLAYERS;
     this.autoDispose = false;
     this.setState(new WorldState());
@@ -132,7 +144,7 @@ export class WorldRoom extends Room<{
           () => {
             if (!p.connected || !this.state.players.has(client.sessionId))
               return undefined;
-            return { x: p.x, y: p.y, direction: p.direction };
+            return { x: p.x, y: p.y, direction: p.direction, health: p.health };
           },
           (event) => {
             if (this.state.players.has(client.sessionId))
@@ -255,7 +267,7 @@ export class WorldRoom extends Room<{
         ];
         client.send(
           'gameplayError',
-          error instanceof Error && safe.includes(error.message)
+          error instanceof RogueActionError || (error instanceof Error && safe.includes(error.message))
             ? error.message
             : 'Banco indisponível. A operação não foi confirmada.',
         );
@@ -320,10 +332,25 @@ export class WorldRoom extends Room<{
     }
     let monsterBroadcastCounter = 0;
     this.setSimulationInterval(() => {
+      const now = Date.now();
       if (this.gameplay.forage.tick(Date.now()))
         this.broadcast('forage', this.gameplay.forage.nodes());
       for (const [id, player] of this.state.players) {
         if (!player.connected) continue;
+        if (player.health <= 0) {
+          this.inputs.get(id)?.clear();
+          if (now < player.deadUntil) continue;
+          player.health = player.maxHealth; player.deadUntil = 0;
+          player.x = WORLD_SPAWN.x; player.y = WORLD_SPAWN.y;
+          this.broadcast('rogueAbility', { phase: 'start', actorId: player.characterId, actionId: crypto.randomUUID(), animation: 'respawn', serverTime: now, durationMs: 500, direction: player.direction, origin: { x: player.x, y: player.y }, destination: { x: player.x, y: player.y } });
+        }
+        const rogue = this.gameplay.rogue.states.get(player.characterId);
+        if (rogue && player.class === 'rogue') {
+          player.energy = Math.floor(this.gameplay.rogue.energy(player.characterId, now));
+          player.stealthUntil = rogue.stealthUntil;
+          player.poisonUntil = rogue.poisonUntil;
+          player.movementSpeed = (this.characterStats.get(player.characterId)?.movementSpeed ?? 160) * (rogue.stealthUntil > now ? ROGUE_CONFIG.stealthSpeed : 1);
+        }
         const next = this.inputs
           .get(id)
           ?.step(player.x, player.y, player.movementSpeed);
@@ -348,19 +375,30 @@ export class WorldRoom extends Room<{
           y: p.y,
           health: p.health,
           connected: p.connected,
+          perceptionRange: p.stealthUntil > now ? ROGUE_CONFIG.detectionRadius : undefined,
         });
       }
 
       const { playerDamages } = this.gameplay.monstersManager.tick(
         0.05,
         playerTargets,
+        now,
+        [...this.gameplay.rogue.states.values()].flatMap((state) => state.smoke && state.smoke.until > now ? [{ ...state.smoke, radius: ROGUE_CONFIG.smokeRadius }] : []),
       );
+      void this.gameplay.tickRogue(now, (characterId) => {
+        const p = [...this.state.players.values()].find((player) => player.characterId === characterId && player.connected);
+        return p ? { x: p.x, y: p.y, direction: p.direction, health: p.health } : undefined;
+      }, (event) => this.sendCombat(event), (snapshot) => {
+        const session = [...this.state.players].find(([, player]) => player.characterId === snapshot.characterId)?.[0];
+        this.clients.find((client) => client.sessionId === session)?.send('gameplay', snapshot);
+        this.publishMonsters();
+      }).catch((error: unknown) => { console.error('rogue_tick_failed', error instanceof Error ? error.message : 'unknown'); });
       for (const hit of playerDamages) {
         const player = this.state.players.get(hit.sessionId);
         if (player && player.connected) {
           const stats = this.characterStats.get(player.characterId);
           this.lastCombat.set(hit.sessionId, Date.now());
-          if (stats?.dodgeChance && Math.random() < stats.dodgeChance) {
+          if ((this.gameplay.rogue.states.get(player.characterId)?.dodgeUntil ?? 0) > now || (stats?.dodgeChance && Math.random() < stats.dodgeChance)) {
             this.sendCombat({
               kind: 'dodge',
               playerId: player.characterId,
@@ -372,6 +410,7 @@ export class WorldRoom extends Room<{
           }
           const defense = stats?.defense ?? 0;
           const finalDamage = Math.max(1, hit.damage - defense);
+          this.gameplay.rogue.breakStealth(player.characterId);
           this.sendCombat({
             kind: 'hurt',
             playerId: player.characterId,
@@ -381,9 +420,9 @@ export class WorldRoom extends Room<{
           });
           player.health = Math.max(0, player.health - finalDamage);
           if (player.health <= 0) {
-            player.health = player.maxHealth;
-            player.x = WORLD_SPAWN.x;
-            player.y = WORLD_SPAWN.y;
+            this.gameplay.cancelRogue(player.characterId, 'Personagem derrotado.');
+            player.deadUntil = now + ROGUE_CONFIG.respawnDelayMs;
+            this.broadcast('rogueAbility', { phase: 'start', actorId: player.characterId, actionId: crypto.randomUUID(), animation: 'death', serverTime: now, durationMs: ROGUE_CONFIG.respawnDelayMs, direction: player.direction, origin: { x: player.x, y: player.y }, destination: { x: player.x, y: player.y } });
             this.inputs.get(hit.sessionId)?.clear();
             const client = this.clients.find(
               (c) => c.sessionId === hit.sessionId,
@@ -417,6 +456,7 @@ export class WorldRoom extends Room<{
     for (const [sessionId, player] of this.state.players) {
       if (
         !player.connected ||
+        player.health <= 0 ||
         this.eating.has(sessionId) ||
         player.health >= player.maxHealth ||
         now - (this.lastCombat.get(sessionId) ?? 0) < 4_000 ||
@@ -487,6 +527,10 @@ export class WorldRoom extends Room<{
       throw new ServerError(409, 'ALREADY_CONNECTED');
     const player = new PlayerPresence();
     player.characterId = character.id;
+    player.class = character.class;
+    player.energy = snapshot?.energy ?? 100;
+    player.stealthUntil = snapshot?.rogueState?.stealthUntil ?? 0;
+    player.poisonUntil = snapshot?.rogueState?.poisonUntil ?? 0;
     player.name = character.name;
     player.appearance = character.appearance;
     player.clothingColor = character.clothingColor;
@@ -531,6 +575,7 @@ export class WorldRoom extends Room<{
     this.inputs.delete(client.sessionId);
     const player = this.state.players.get(client.sessionId);
     if (player) {
+      this.gameplay.cancelRogue(player.characterId, 'Saiu da vila.');
       player.connected = false;
       this.characterStats.delete(player.characterId);
       this.pendingSaves.set(player.characterId, {
@@ -539,6 +584,7 @@ export class WorldRoom extends Room<{
         direction: player.direction,
       });
       await this.flushPositions(player.characterId);
+      this.gameplay.rogue.states.delete(player.characterId);
       this.leases.release(player.characterId, client.sessionId);
     }
     this.state.players.delete(client.sessionId);

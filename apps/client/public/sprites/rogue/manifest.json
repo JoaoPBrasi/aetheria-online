@@ -1,0 +1,3279 @@
+{
+  "frameSize": [
+    64,
+    64
+  ],
+  "footPivot": [
+    32,
+    48
+  ],
+  "directions": [
+    "down",
+    "right",
+    "up",
+    "left"
+  ],
+  "palette": [
+    "#211e27",
+    "#243a32",
+    "#42604b",
+    "#38313a",
+    "#652c46",
+    "#af7d53",
+    "#d3eaeb"
+  ],
+  "animations": {
+    "idle-down": {
+      "name": "idle",
+      "direction": "down",
+      "frameCount": 4,
+      "durationMs": 667,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-idle-down-0",
+        "rogue-idle-down-1",
+        "rogue-idle-down-2",
+        "rogue-idle-down-3"
+      ],
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "idle-right": {
+      "name": "idle",
+      "direction": "right",
+      "frameCount": 4,
+      "durationMs": 667,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-idle-right-0",
+        "rogue-idle-right-1",
+        "rogue-idle-right-2",
+        "rogue-idle-right-3"
+      ],
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "idle-up": {
+      "name": "idle",
+      "direction": "up",
+      "frameCount": 4,
+      "durationMs": 667,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-idle-up-0",
+        "rogue-idle-up-1",
+        "rogue-idle-up-2",
+        "rogue-idle-up-3"
+      ],
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "idle-left": {
+      "name": "idle",
+      "direction": "left",
+      "frameCount": 4,
+      "durationMs": 667,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-idle-left-0",
+        "rogue-idle-left-1",
+        "rogue-idle-left-2",
+        "rogue-idle-left-3"
+      ],
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "walk-down": {
+      "name": "walk",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 600,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-walk-down-0",
+        "rogue-walk-down-1",
+        "rogue-walk-down-2",
+        "rogue-walk-down-3",
+        "rogue-walk-down-4",
+        "rogue-walk-down-5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "walk-right": {
+      "name": "walk",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 600,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-walk-right-0",
+        "rogue-walk-right-1",
+        "rogue-walk-right-2",
+        "rogue-walk-right-3",
+        "rogue-walk-right-4",
+        "rogue-walk-right-5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "walk-up": {
+      "name": "walk",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 600,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-walk-up-0",
+        "rogue-walk-up-1",
+        "rogue-walk-up-2",
+        "rogue-walk-up-3",
+        "rogue-walk-up-4",
+        "rogue-walk-up-5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "walk-left": {
+      "name": "walk",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 600,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-walk-left-0",
+        "rogue-walk-left-1",
+        "rogue-walk-left-2",
+        "rogue-walk-left-3",
+        "rogue-walk-left-4",
+        "rogue-walk-left-5"
+      ],
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "run-down": {
+      "name": "run",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-run-down-0",
+        "rogue-run-down-1",
+        "rogue-run-down-2",
+        "rogue-run-down-3",
+        "rogue-run-down-4",
+        "rogue-run-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": -1
+    },
+    "run-right": {
+      "name": "run",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-run-right-0",
+        "rogue-run-right-1",
+        "rogue-run-right-2",
+        "rogue-run-right-3",
+        "rogue-run-right-4",
+        "rogue-run-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": -1
+    },
+    "run-up": {
+      "name": "run",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-run-up-0",
+        "rogue-run-up-1",
+        "rogue-run-up-2",
+        "rogue-run-up-3",
+        "rogue-run-up-4",
+        "rogue-run-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": -1
+    },
+    "run-left": {
+      "name": "run",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-run-left-0",
+        "rogue-run-left-1",
+        "rogue-run-left-2",
+        "rogue-run-left-3",
+        "rogue-run-left-4",
+        "rogue-run-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": -1
+    },
+    "dodge-down": {
+      "name": "dodge",
+      "direction": "down",
+      "frameCount": 7,
+      "durationMs": 389,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-dodge-down-0",
+        "rogue-dodge-down-1",
+        "rogue-dodge-down-2",
+        "rogue-dodge-down-3",
+        "rogue-dodge-down-4",
+        "rogue-dodge-down-5",
+        "rogue-dodge-down-6"
+      ],
+      "frameRate": 18,
+      "repeat": 0
+    },
+    "dodge-right": {
+      "name": "dodge",
+      "direction": "right",
+      "frameCount": 7,
+      "durationMs": 389,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-dodge-right-0",
+        "rogue-dodge-right-1",
+        "rogue-dodge-right-2",
+        "rogue-dodge-right-3",
+        "rogue-dodge-right-4",
+        "rogue-dodge-right-5",
+        "rogue-dodge-right-6"
+      ],
+      "frameRate": 18,
+      "repeat": 0
+    },
+    "dodge-up": {
+      "name": "dodge",
+      "direction": "up",
+      "frameCount": 7,
+      "durationMs": 389,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-dodge-up-0",
+        "rogue-dodge-up-1",
+        "rogue-dodge-up-2",
+        "rogue-dodge-up-3",
+        "rogue-dodge-up-4",
+        "rogue-dodge-up-5",
+        "rogue-dodge-up-6"
+      ],
+      "frameRate": 18,
+      "repeat": 0
+    },
+    "dodge-left": {
+      "name": "dodge",
+      "direction": "left",
+      "frameCount": 7,
+      "durationMs": 389,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-dodge-left-0",
+        "rogue-dodge-left-1",
+        "rogue-dodge-left-2",
+        "rogue-dodge-left-3",
+        "rogue-dodge-left-4",
+        "rogue-dodge-left-5",
+        "rogue-dodge-left-6"
+      ],
+      "frameRate": 18,
+      "repeat": 0
+    },
+    "attack_01-down": {
+      "name": "attack_01",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_01-down-0",
+        "rogue-attack_01-down-1",
+        "rogue-attack_01-down-2",
+        "rogue-attack_01-down-3",
+        "rogue-attack_01-down-4",
+        "rogue-attack_01-down-5"
+      ],
+      "frameRate": 18,
+      "repeat": 0,
+      "contactFrame": 2
+    },
+    "attack_01-right": {
+      "name": "attack_01",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_01-right-0",
+        "rogue-attack_01-right-1",
+        "rogue-attack_01-right-2",
+        "rogue-attack_01-right-3",
+        "rogue-attack_01-right-4",
+        "rogue-attack_01-right-5"
+      ],
+      "frameRate": 18,
+      "repeat": 0,
+      "contactFrame": 2
+    },
+    "attack_01-up": {
+      "name": "attack_01",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_01-up-0",
+        "rogue-attack_01-up-1",
+        "rogue-attack_01-up-2",
+        "rogue-attack_01-up-3",
+        "rogue-attack_01-up-4",
+        "rogue-attack_01-up-5"
+      ],
+      "frameRate": 18,
+      "repeat": 0,
+      "contactFrame": 2
+    },
+    "attack_01-left": {
+      "name": "attack_01",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_01-left-0",
+        "rogue-attack_01-left-1",
+        "rogue-attack_01-left-2",
+        "rogue-attack_01-left-3",
+        "rogue-attack_01-left-4",
+        "rogue-attack_01-left-5"
+      ],
+      "frameRate": 18,
+      "repeat": 0,
+      "contactFrame": 2
+    },
+    "attack_02-down": {
+      "name": "attack_02",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_02-down-0",
+        "rogue-attack_02-down-1",
+        "rogue-attack_02-down-2",
+        "rogue-attack_02-down-3",
+        "rogue-attack_02-down-4",
+        "rogue-attack_02-down-5"
+      ],
+      "frameRate": 18,
+      "repeat": 0,
+      "contactFrame": 2
+    },
+    "attack_02-right": {
+      "name": "attack_02",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_02-right-0",
+        "rogue-attack_02-right-1",
+        "rogue-attack_02-right-2",
+        "rogue-attack_02-right-3",
+        "rogue-attack_02-right-4",
+        "rogue-attack_02-right-5"
+      ],
+      "frameRate": 18,
+      "repeat": 0,
+      "contactFrame": 2
+    },
+    "attack_02-up": {
+      "name": "attack_02",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_02-up-0",
+        "rogue-attack_02-up-1",
+        "rogue-attack_02-up-2",
+        "rogue-attack_02-up-3",
+        "rogue-attack_02-up-4",
+        "rogue-attack_02-up-5"
+      ],
+      "frameRate": 18,
+      "repeat": 0,
+      "contactFrame": 2
+    },
+    "attack_02-left": {
+      "name": "attack_02",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_02-left-0",
+        "rogue-attack_02-left-1",
+        "rogue-attack_02-left-2",
+        "rogue-attack_02-left-3",
+        "rogue-attack_02-left-4",
+        "rogue-attack_02-left-5"
+      ],
+      "frameRate": 18,
+      "repeat": 0,
+      "contactFrame": 2
+    },
+    "attack_03-down": {
+      "name": "attack_03",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 400,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_03-down-0",
+        "rogue-attack_03-down-1",
+        "rogue-attack_03-down-2",
+        "rogue-attack_03-down-3",
+        "rogue-attack_03-down-4",
+        "rogue-attack_03-down-5",
+        "rogue-attack_03-down-6",
+        "rogue-attack_03-down-7"
+      ],
+      "frameRate": 20,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "attack_03-right": {
+      "name": "attack_03",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 400,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_03-right-0",
+        "rogue-attack_03-right-1",
+        "rogue-attack_03-right-2",
+        "rogue-attack_03-right-3",
+        "rogue-attack_03-right-4",
+        "rogue-attack_03-right-5",
+        "rogue-attack_03-right-6",
+        "rogue-attack_03-right-7"
+      ],
+      "frameRate": 20,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "attack_03-up": {
+      "name": "attack_03",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 400,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_03-up-0",
+        "rogue-attack_03-up-1",
+        "rogue-attack_03-up-2",
+        "rogue-attack_03-up-3",
+        "rogue-attack_03-up-4",
+        "rogue-attack_03-up-5",
+        "rogue-attack_03-up-6",
+        "rogue-attack_03-up-7"
+      ],
+      "frameRate": 20,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "attack_03-left": {
+      "name": "attack_03",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 400,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_03-left-0",
+        "rogue-attack_03-left-1",
+        "rogue-attack_03-left-2",
+        "rogue-attack_03-left-3",
+        "rogue-attack_03-left-4",
+        "rogue-attack_03-left-5",
+        "rogue-attack_03-left-6",
+        "rogue-attack_03-left-7"
+      ],
+      "frameRate": 20,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "attack_combo-down": {
+      "name": "attack_combo",
+      "direction": "down",
+      "frameCount": 16,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_combo-down-0",
+        "rogue-attack_combo-down-1",
+        "rogue-attack_combo-down-2",
+        "rogue-attack_combo-down-3",
+        "rogue-attack_combo-down-4",
+        "rogue-attack_combo-down-5",
+        "rogue-attack_combo-down-6",
+        "rogue-attack_combo-down-7",
+        "rogue-attack_combo-down-8",
+        "rogue-attack_combo-down-9",
+        "rogue-attack_combo-down-10",
+        "rogue-attack_combo-down-11",
+        "rogue-attack_combo-down-12",
+        "rogue-attack_combo-down-13",
+        "rogue-attack_combo-down-14",
+        "rogue-attack_combo-down-15"
+      ],
+      "frameRate": 24,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "attack_combo-right": {
+      "name": "attack_combo",
+      "direction": "right",
+      "frameCount": 16,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_combo-right-0",
+        "rogue-attack_combo-right-1",
+        "rogue-attack_combo-right-2",
+        "rogue-attack_combo-right-3",
+        "rogue-attack_combo-right-4",
+        "rogue-attack_combo-right-5",
+        "rogue-attack_combo-right-6",
+        "rogue-attack_combo-right-7",
+        "rogue-attack_combo-right-8",
+        "rogue-attack_combo-right-9",
+        "rogue-attack_combo-right-10",
+        "rogue-attack_combo-right-11",
+        "rogue-attack_combo-right-12",
+        "rogue-attack_combo-right-13",
+        "rogue-attack_combo-right-14",
+        "rogue-attack_combo-right-15"
+      ],
+      "frameRate": 24,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "attack_combo-up": {
+      "name": "attack_combo",
+      "direction": "up",
+      "frameCount": 16,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_combo-up-0",
+        "rogue-attack_combo-up-1",
+        "rogue-attack_combo-up-2",
+        "rogue-attack_combo-up-3",
+        "rogue-attack_combo-up-4",
+        "rogue-attack_combo-up-5",
+        "rogue-attack_combo-up-6",
+        "rogue-attack_combo-up-7",
+        "rogue-attack_combo-up-8",
+        "rogue-attack_combo-up-9",
+        "rogue-attack_combo-up-10",
+        "rogue-attack_combo-up-11",
+        "rogue-attack_combo-up-12",
+        "rogue-attack_combo-up-13",
+        "rogue-attack_combo-up-14",
+        "rogue-attack_combo-up-15"
+      ],
+      "frameRate": 24,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "attack_combo-left": {
+      "name": "attack_combo",
+      "direction": "left",
+      "frameCount": 16,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-attack_combo-left-0",
+        "rogue-attack_combo-left-1",
+        "rogue-attack_combo-left-2",
+        "rogue-attack_combo-left-3",
+        "rogue-attack_combo-left-4",
+        "rogue-attack_combo-left-5",
+        "rogue-attack_combo-left-6",
+        "rogue-attack_combo-left-7",
+        "rogue-attack_combo-left-8",
+        "rogue-attack_combo-left-9",
+        "rogue-attack_combo-left-10",
+        "rogue-attack_combo-left-11",
+        "rogue-attack_combo-left-12",
+        "rogue-attack_combo-left-13",
+        "rogue-attack_combo-left-14",
+        "rogue-attack_combo-left-15"
+      ],
+      "frameRate": 24,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "backstab-down": {
+      "name": "backstab",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-backstab-down-0",
+        "rogue-backstab-down-1",
+        "rogue-backstab-down-2",
+        "rogue-backstab-down-3",
+        "rogue-backstab-down-4",
+        "rogue-backstab-down-5",
+        "rogue-backstab-down-6",
+        "rogue-backstab-down-7"
+      ],
+      "frameRate": 16,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "backstab-right": {
+      "name": "backstab",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-backstab-right-0",
+        "rogue-backstab-right-1",
+        "rogue-backstab-right-2",
+        "rogue-backstab-right-3",
+        "rogue-backstab-right-4",
+        "rogue-backstab-right-5",
+        "rogue-backstab-right-6",
+        "rogue-backstab-right-7"
+      ],
+      "frameRate": 16,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "backstab-up": {
+      "name": "backstab",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-backstab-up-0",
+        "rogue-backstab-up-1",
+        "rogue-backstab-up-2",
+        "rogue-backstab-up-3",
+        "rogue-backstab-up-4",
+        "rogue-backstab-up-5",
+        "rogue-backstab-up-6",
+        "rogue-backstab-up-7"
+      ],
+      "frameRate": 16,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "backstab-left": {
+      "name": "backstab",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-backstab-left-0",
+        "rogue-backstab-left-1",
+        "rogue-backstab-left-2",
+        "rogue-backstab-left-3",
+        "rogue-backstab-left-4",
+        "rogue-backstab-left-5",
+        "rogue-backstab-left-6",
+        "rogue-backstab-left-7"
+      ],
+      "frameRate": 16,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "hit-down": {
+      "name": "hit",
+      "direction": "down",
+      "frameCount": 4,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-hit-down-0",
+        "rogue-hit-down-1",
+        "rogue-hit-down-2",
+        "rogue-hit-down-3"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "hit-right": {
+      "name": "hit",
+      "direction": "right",
+      "frameCount": 4,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-hit-right-0",
+        "rogue-hit-right-1",
+        "rogue-hit-right-2",
+        "rogue-hit-right-3"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "hit-up": {
+      "name": "hit",
+      "direction": "up",
+      "frameCount": 4,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-hit-up-0",
+        "rogue-hit-up-1",
+        "rogue-hit-up-2",
+        "rogue-hit-up-3"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "hit-left": {
+      "name": "hit",
+      "direction": "left",
+      "frameCount": 4,
+      "durationMs": 333,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-hit-left-0",
+        "rogue-hit-left-1",
+        "rogue-hit-left-2",
+        "rogue-hit-left-3"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "death-down": {
+      "name": "death",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 1000,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-death-down-0",
+        "rogue-death-down-1",
+        "rogue-death-down-2",
+        "rogue-death-down-3",
+        "rogue-death-down-4",
+        "rogue-death-down-5",
+        "rogue-death-down-6",
+        "rogue-death-down-7"
+      ],
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "death-right": {
+      "name": "death",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 1000,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-death-right-0",
+        "rogue-death-right-1",
+        "rogue-death-right-2",
+        "rogue-death-right-3",
+        "rogue-death-right-4",
+        "rogue-death-right-5",
+        "rogue-death-right-6",
+        "rogue-death-right-7"
+      ],
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "death-up": {
+      "name": "death",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 1000,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-death-up-0",
+        "rogue-death-up-1",
+        "rogue-death-up-2",
+        "rogue-death-up-3",
+        "rogue-death-up-4",
+        "rogue-death-up-5",
+        "rogue-death-up-6",
+        "rogue-death-up-7"
+      ],
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "death-left": {
+      "name": "death",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 1000,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-death-left-0",
+        "rogue-death-left-1",
+        "rogue-death-left-2",
+        "rogue-death-left-3",
+        "rogue-death-left-4",
+        "rogue-death-left-5",
+        "rogue-death-left-6",
+        "rogue-death-left-7"
+      ],
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "respawn-down": {
+      "name": "respawn",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-respawn-down-0",
+        "rogue-respawn-down-1",
+        "rogue-respawn-down-2",
+        "rogue-respawn-down-3",
+        "rogue-respawn-down-4",
+        "rogue-respawn-down-5",
+        "rogue-respawn-down-6",
+        "rogue-respawn-down-7"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "respawn-right": {
+      "name": "respawn",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-respawn-right-0",
+        "rogue-respawn-right-1",
+        "rogue-respawn-right-2",
+        "rogue-respawn-right-3",
+        "rogue-respawn-right-4",
+        "rogue-respawn-right-5",
+        "rogue-respawn-right-6",
+        "rogue-respawn-right-7"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "respawn-up": {
+      "name": "respawn",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-respawn-up-0",
+        "rogue-respawn-up-1",
+        "rogue-respawn-up-2",
+        "rogue-respawn-up-3",
+        "rogue-respawn-up-4",
+        "rogue-respawn-up-5",
+        "rogue-respawn-up-6",
+        "rogue-respawn-up-7"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "respawn-left": {
+      "name": "respawn",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-respawn-left-0",
+        "rogue-respawn-left-1",
+        "rogue-respawn-left-2",
+        "rogue-respawn-left-3",
+        "rogue-respawn-left-4",
+        "rogue-respawn-left-5",
+        "rogue-respawn-left-6",
+        "rogue-respawn-left-7"
+      ],
+      "frameRate": 16,
+      "repeat": 0
+    },
+    "stealth_enter-down": {
+      "name": "stealth_enter",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_enter-down-0",
+        "rogue-stealth_enter-down-1",
+        "rogue-stealth_enter-down-2",
+        "rogue-stealth_enter-down-3",
+        "rogue-stealth_enter-down-4",
+        "rogue-stealth_enter-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "stealth_enter-right": {
+      "name": "stealth_enter",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_enter-right-0",
+        "rogue-stealth_enter-right-1",
+        "rogue-stealth_enter-right-2",
+        "rogue-stealth_enter-right-3",
+        "rogue-stealth_enter-right-4",
+        "rogue-stealth_enter-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "stealth_enter-up": {
+      "name": "stealth_enter",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_enter-up-0",
+        "rogue-stealth_enter-up-1",
+        "rogue-stealth_enter-up-2",
+        "rogue-stealth_enter-up-3",
+        "rogue-stealth_enter-up-4",
+        "rogue-stealth_enter-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "stealth_enter-left": {
+      "name": "stealth_enter",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_enter-left-0",
+        "rogue-stealth_enter-left-1",
+        "rogue-stealth_enter-left-2",
+        "rogue-stealth_enter-left-3",
+        "rogue-stealth_enter-left-4",
+        "rogue-stealth_enter-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "stealth_idle-down": {
+      "name": "stealth_idle",
+      "direction": "down",
+      "frameCount": 4,
+      "durationMs": 800,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_idle-down-0",
+        "rogue-stealth_idle-down-1",
+        "rogue-stealth_idle-down-2",
+        "rogue-stealth_idle-down-3"
+      ],
+      "frameRate": 5,
+      "repeat": -1
+    },
+    "stealth_idle-right": {
+      "name": "stealth_idle",
+      "direction": "right",
+      "frameCount": 4,
+      "durationMs": 800,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_idle-right-0",
+        "rogue-stealth_idle-right-1",
+        "rogue-stealth_idle-right-2",
+        "rogue-stealth_idle-right-3"
+      ],
+      "frameRate": 5,
+      "repeat": -1
+    },
+    "stealth_idle-up": {
+      "name": "stealth_idle",
+      "direction": "up",
+      "frameCount": 4,
+      "durationMs": 800,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_idle-up-0",
+        "rogue-stealth_idle-up-1",
+        "rogue-stealth_idle-up-2",
+        "rogue-stealth_idle-up-3"
+      ],
+      "frameRate": 5,
+      "repeat": -1
+    },
+    "stealth_idle-left": {
+      "name": "stealth_idle",
+      "direction": "left",
+      "frameCount": 4,
+      "durationMs": 800,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_idle-left-0",
+        "rogue-stealth_idle-left-1",
+        "rogue-stealth_idle-left-2",
+        "rogue-stealth_idle-left-3"
+      ],
+      "frameRate": 5,
+      "repeat": -1
+    },
+    "stealth_walk-down": {
+      "name": "stealth_walk",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 750,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_walk-down-0",
+        "rogue-stealth_walk-down-1",
+        "rogue-stealth_walk-down-2",
+        "rogue-stealth_walk-down-3",
+        "rogue-stealth_walk-down-4",
+        "rogue-stealth_walk-down-5"
+      ],
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "stealth_walk-right": {
+      "name": "stealth_walk",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 750,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_walk-right-0",
+        "rogue-stealth_walk-right-1",
+        "rogue-stealth_walk-right-2",
+        "rogue-stealth_walk-right-3",
+        "rogue-stealth_walk-right-4",
+        "rogue-stealth_walk-right-5"
+      ],
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "stealth_walk-up": {
+      "name": "stealth_walk",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 750,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_walk-up-0",
+        "rogue-stealth_walk-up-1",
+        "rogue-stealth_walk-up-2",
+        "rogue-stealth_walk-up-3",
+        "rogue-stealth_walk-up-4",
+        "rogue-stealth_walk-up-5"
+      ],
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "stealth_walk-left": {
+      "name": "stealth_walk",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 750,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_walk-left-0",
+        "rogue-stealth_walk-left-1",
+        "rogue-stealth_walk-left-2",
+        "rogue-stealth_walk-left-3",
+        "rogue-stealth_walk-left-4",
+        "rogue-stealth_walk-left-5"
+      ],
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "stealth_exit-down": {
+      "name": "stealth_exit",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_exit-down-0",
+        "rogue-stealth_exit-down-1",
+        "rogue-stealth_exit-down-2",
+        "rogue-stealth_exit-down-3",
+        "rogue-stealth_exit-down-4",
+        "rogue-stealth_exit-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "stealth_exit-right": {
+      "name": "stealth_exit",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_exit-right-0",
+        "rogue-stealth_exit-right-1",
+        "rogue-stealth_exit-right-2",
+        "rogue-stealth_exit-right-3",
+        "rogue-stealth_exit-right-4",
+        "rogue-stealth_exit-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "stealth_exit-up": {
+      "name": "stealth_exit",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_exit-up-0",
+        "rogue-stealth_exit-up-1",
+        "rogue-stealth_exit-up-2",
+        "rogue-stealth_exit-up-3",
+        "rogue-stealth_exit-up-4",
+        "rogue-stealth_exit-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "stealth_exit-left": {
+      "name": "stealth_exit",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stealth_exit-left-0",
+        "rogue-stealth_exit-left-1",
+        "rogue-stealth_exit-left-2",
+        "rogue-stealth_exit-left-3",
+        "rogue-stealth_exit-left-4",
+        "rogue-stealth_exit-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "shadow_strike-down": {
+      "name": "shadow_strike",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-shadow_strike-down-0",
+        "rogue-shadow_strike-down-1",
+        "rogue-shadow_strike-down-2",
+        "rogue-shadow_strike-down-3",
+        "rogue-shadow_strike-down-4",
+        "rogue-shadow_strike-down-5",
+        "rogue-shadow_strike-down-6",
+        "rogue-shadow_strike-down-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "shadow_strike-right": {
+      "name": "shadow_strike",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-shadow_strike-right-0",
+        "rogue-shadow_strike-right-1",
+        "rogue-shadow_strike-right-2",
+        "rogue-shadow_strike-right-3",
+        "rogue-shadow_strike-right-4",
+        "rogue-shadow_strike-right-5",
+        "rogue-shadow_strike-right-6",
+        "rogue-shadow_strike-right-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "shadow_strike-up": {
+      "name": "shadow_strike",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-shadow_strike-up-0",
+        "rogue-shadow_strike-up-1",
+        "rogue-shadow_strike-up-2",
+        "rogue-shadow_strike-up-3",
+        "rogue-shadow_strike-up-4",
+        "rogue-shadow_strike-up-5",
+        "rogue-shadow_strike-up-6",
+        "rogue-shadow_strike-up-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "shadow_strike-left": {
+      "name": "shadow_strike",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-shadow_strike-left-0",
+        "rogue-shadow_strike-left-1",
+        "rogue-shadow_strike-left-2",
+        "rogue-shadow_strike-left-3",
+        "rogue-shadow_strike-left-4",
+        "rogue-shadow_strike-left-5",
+        "rogue-shadow_strike-left-6",
+        "rogue-shadow_strike-left-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "shadow_step-down": {
+      "name": "shadow_step",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 421,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-shadow_step-down-0",
+        "rogue-shadow_step-down-1",
+        "rogue-shadow_step-down-2",
+        "rogue-shadow_step-down-3",
+        "rogue-shadow_step-down-4",
+        "rogue-shadow_step-down-5",
+        "rogue-shadow_step-down-6",
+        "rogue-shadow_step-down-7"
+      ],
+      "frameRate": 19,
+      "repeat": 0
+    },
+    "shadow_step-right": {
+      "name": "shadow_step",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 421,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-shadow_step-right-0",
+        "rogue-shadow_step-right-1",
+        "rogue-shadow_step-right-2",
+        "rogue-shadow_step-right-3",
+        "rogue-shadow_step-right-4",
+        "rogue-shadow_step-right-5",
+        "rogue-shadow_step-right-6",
+        "rogue-shadow_step-right-7"
+      ],
+      "frameRate": 19,
+      "repeat": 0
+    },
+    "shadow_step-up": {
+      "name": "shadow_step",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 421,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-shadow_step-up-0",
+        "rogue-shadow_step-up-1",
+        "rogue-shadow_step-up-2",
+        "rogue-shadow_step-up-3",
+        "rogue-shadow_step-up-4",
+        "rogue-shadow_step-up-5",
+        "rogue-shadow_step-up-6",
+        "rogue-shadow_step-up-7"
+      ],
+      "frameRate": 19,
+      "repeat": 0
+    },
+    "shadow_step-left": {
+      "name": "shadow_step",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 421,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-shadow_step-left-0",
+        "rogue-shadow_step-left-1",
+        "rogue-shadow_step-left-2",
+        "rogue-shadow_step-left-3",
+        "rogue-shadow_step-left-4",
+        "rogue-shadow_step-left-5",
+        "rogue-shadow_step-left-6",
+        "rogue-shadow_step-left-7"
+      ],
+      "frameRate": 19,
+      "repeat": 0
+    },
+    "poisoned_blades-down": {
+      "name": "poisoned_blades",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-poisoned_blades-down-0",
+        "rogue-poisoned_blades-down-1",
+        "rogue-poisoned_blades-down-2",
+        "rogue-poisoned_blades-down-3",
+        "rogue-poisoned_blades-down-4",
+        "rogue-poisoned_blades-down-5",
+        "rogue-poisoned_blades-down-6",
+        "rogue-poisoned_blades-down-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 4
+    },
+    "poisoned_blades-right": {
+      "name": "poisoned_blades",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-poisoned_blades-right-0",
+        "rogue-poisoned_blades-right-1",
+        "rogue-poisoned_blades-right-2",
+        "rogue-poisoned_blades-right-3",
+        "rogue-poisoned_blades-right-4",
+        "rogue-poisoned_blades-right-5",
+        "rogue-poisoned_blades-right-6",
+        "rogue-poisoned_blades-right-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 4
+    },
+    "poisoned_blades-up": {
+      "name": "poisoned_blades",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-poisoned_blades-up-0",
+        "rogue-poisoned_blades-up-1",
+        "rogue-poisoned_blades-up-2",
+        "rogue-poisoned_blades-up-3",
+        "rogue-poisoned_blades-up-4",
+        "rogue-poisoned_blades-up-5",
+        "rogue-poisoned_blades-up-6",
+        "rogue-poisoned_blades-up-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 4
+    },
+    "poisoned_blades-left": {
+      "name": "poisoned_blades",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-poisoned_blades-left-0",
+        "rogue-poisoned_blades-left-1",
+        "rogue-poisoned_blades-left-2",
+        "rogue-poisoned_blades-left-3",
+        "rogue-poisoned_blades-left-4",
+        "rogue-poisoned_blades-left-5",
+        "rogue-poisoned_blades-left-6",
+        "rogue-poisoned_blades-left-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 4
+    },
+    "smoke_bomb-down": {
+      "name": "smoke_bomb",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-smoke_bomb-down-0",
+        "rogue-smoke_bomb-down-1",
+        "rogue-smoke_bomb-down-2",
+        "rogue-smoke_bomb-down-3",
+        "rogue-smoke_bomb-down-4",
+        "rogue-smoke_bomb-down-5",
+        "rogue-smoke_bomb-down-6",
+        "rogue-smoke_bomb-down-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "smoke_bomb-right": {
+      "name": "smoke_bomb",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-smoke_bomb-right-0",
+        "rogue-smoke_bomb-right-1",
+        "rogue-smoke_bomb-right-2",
+        "rogue-smoke_bomb-right-3",
+        "rogue-smoke_bomb-right-4",
+        "rogue-smoke_bomb-right-5",
+        "rogue-smoke_bomb-right-6",
+        "rogue-smoke_bomb-right-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "smoke_bomb-up": {
+      "name": "smoke_bomb",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-smoke_bomb-up-0",
+        "rogue-smoke_bomb-up-1",
+        "rogue-smoke_bomb-up-2",
+        "rogue-smoke_bomb-up-3",
+        "rogue-smoke_bomb-up-4",
+        "rogue-smoke_bomb-up-5",
+        "rogue-smoke_bomb-up-6",
+        "rogue-smoke_bomb-up-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "smoke_bomb-left": {
+      "name": "smoke_bomb",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 571,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-smoke_bomb-left-0",
+        "rogue-smoke_bomb-left-1",
+        "rogue-smoke_bomb-left-2",
+        "rogue-smoke_bomb-left-3",
+        "rogue-smoke_bomb-left-4",
+        "rogue-smoke_bomb-left-5",
+        "rogue-smoke_bomb-left-6",
+        "rogue-smoke_bomb-left-7"
+      ],
+      "frameRate": 14,
+      "repeat": 0,
+      "contactFrame": 3
+    },
+    "equip-down": {
+      "name": "equip",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-equip-down-0",
+        "rogue-equip-down-1",
+        "rogue-equip-down-2",
+        "rogue-equip-down-3",
+        "rogue-equip-down-4",
+        "rogue-equip-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "equip-right": {
+      "name": "equip",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-equip-right-0",
+        "rogue-equip-right-1",
+        "rogue-equip-right-2",
+        "rogue-equip-right-3",
+        "rogue-equip-right-4",
+        "rogue-equip-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "equip-up": {
+      "name": "equip",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-equip-up-0",
+        "rogue-equip-up-1",
+        "rogue-equip-up-2",
+        "rogue-equip-up-3",
+        "rogue-equip-up-4",
+        "rogue-equip-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "equip-left": {
+      "name": "equip",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-equip-left-0",
+        "rogue-equip-left-1",
+        "rogue-equip-left-2",
+        "rogue-equip-left-3",
+        "rogue-equip-left-4",
+        "rogue-equip-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "draw-down": {
+      "name": "draw",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-draw-down-0",
+        "rogue-draw-down-1",
+        "rogue-draw-down-2",
+        "rogue-draw-down-3",
+        "rogue-draw-down-4",
+        "rogue-draw-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "draw-right": {
+      "name": "draw",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-draw-right-0",
+        "rogue-draw-right-1",
+        "rogue-draw-right-2",
+        "rogue-draw-right-3",
+        "rogue-draw-right-4",
+        "rogue-draw-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "draw-up": {
+      "name": "draw",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-draw-up-0",
+        "rogue-draw-up-1",
+        "rogue-draw-up-2",
+        "rogue-draw-up-3",
+        "rogue-draw-up-4",
+        "rogue-draw-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "draw-left": {
+      "name": "draw",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-draw-left-0",
+        "rogue-draw-left-1",
+        "rogue-draw-left-2",
+        "rogue-draw-left-3",
+        "rogue-draw-left-4",
+        "rogue-draw-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "sheath-down": {
+      "name": "sheath",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-sheath-down-0",
+        "rogue-sheath-down-1",
+        "rogue-sheath-down-2",
+        "rogue-sheath-down-3",
+        "rogue-sheath-down-4",
+        "rogue-sheath-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "sheath-right": {
+      "name": "sheath",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-sheath-right-0",
+        "rogue-sheath-right-1",
+        "rogue-sheath-right-2",
+        "rogue-sheath-right-3",
+        "rogue-sheath-right-4",
+        "rogue-sheath-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "sheath-up": {
+      "name": "sheath",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-sheath-up-0",
+        "rogue-sheath-up-1",
+        "rogue-sheath-up-2",
+        "rogue-sheath-up-3",
+        "rogue-sheath-up-4",
+        "rogue-sheath-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "sheath-left": {
+      "name": "sheath",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-sheath-left-0",
+        "rogue-sheath-left-1",
+        "rogue-sheath-left-2",
+        "rogue-sheath-left-3",
+        "rogue-sheath-left-4",
+        "rogue-sheath-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "heal-down": {
+      "name": "heal",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-heal-down-0",
+        "rogue-heal-down-1",
+        "rogue-heal-down-2",
+        "rogue-heal-down-3",
+        "rogue-heal-down-4",
+        "rogue-heal-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "heal-right": {
+      "name": "heal",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-heal-right-0",
+        "rogue-heal-right-1",
+        "rogue-heal-right-2",
+        "rogue-heal-right-3",
+        "rogue-heal-right-4",
+        "rogue-heal-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "heal-up": {
+      "name": "heal",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-heal-up-0",
+        "rogue-heal-up-1",
+        "rogue-heal-up-2",
+        "rogue-heal-up-3",
+        "rogue-heal-up-4",
+        "rogue-heal-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "heal-left": {
+      "name": "heal",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-heal-left-0",
+        "rogue-heal-left-1",
+        "rogue-heal-left-2",
+        "rogue-heal-left-3",
+        "rogue-heal-left-4",
+        "rogue-heal-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "potion-down": {
+      "name": "potion",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-potion-down-0",
+        "rogue-potion-down-1",
+        "rogue-potion-down-2",
+        "rogue-potion-down-3",
+        "rogue-potion-down-4",
+        "rogue-potion-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "potion-right": {
+      "name": "potion",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-potion-right-0",
+        "rogue-potion-right-1",
+        "rogue-potion-right-2",
+        "rogue-potion-right-3",
+        "rogue-potion-right-4",
+        "rogue-potion-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "potion-up": {
+      "name": "potion",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-potion-up-0",
+        "rogue-potion-up-1",
+        "rogue-potion-up-2",
+        "rogue-potion-up-3",
+        "rogue-potion-up-4",
+        "rogue-potion-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "potion-left": {
+      "name": "potion",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-potion-left-0",
+        "rogue-potion-left-1",
+        "rogue-potion-left-2",
+        "rogue-potion-left-3",
+        "rogue-potion-left-4",
+        "rogue-potion-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "interact-down": {
+      "name": "interact",
+      "direction": "down",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-interact-down-0",
+        "rogue-interact-down-1",
+        "rogue-interact-down-2",
+        "rogue-interact-down-3",
+        "rogue-interact-down-4",
+        "rogue-interact-down-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "interact-right": {
+      "name": "interact",
+      "direction": "right",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-interact-right-0",
+        "rogue-interact-right-1",
+        "rogue-interact-right-2",
+        "rogue-interact-right-3",
+        "rogue-interact-right-4",
+        "rogue-interact-right-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "interact-up": {
+      "name": "interact",
+      "direction": "up",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-interact-up-0",
+        "rogue-interact-up-1",
+        "rogue-interact-up-2",
+        "rogue-interact-up-3",
+        "rogue-interact-up-4",
+        "rogue-interact-up-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "interact-left": {
+      "name": "interact",
+      "direction": "left",
+      "frameCount": 6,
+      "durationMs": 500,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-interact-left-0",
+        "rogue-interact-left-1",
+        "rogue-interact-left-2",
+        "rogue-interact-left-3",
+        "rogue-interact-left-4",
+        "rogue-interact-left-5"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "gather-down": {
+      "name": "gather",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-gather-down-0",
+        "rogue-gather-down-1",
+        "rogue-gather-down-2",
+        "rogue-gather-down-3",
+        "rogue-gather-down-4",
+        "rogue-gather-down-5",
+        "rogue-gather-down-6",
+        "rogue-gather-down-7"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "gather-right": {
+      "name": "gather",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-gather-right-0",
+        "rogue-gather-right-1",
+        "rogue-gather-right-2",
+        "rogue-gather-right-3",
+        "rogue-gather-right-4",
+        "rogue-gather-right-5",
+        "rogue-gather-right-6",
+        "rogue-gather-right-7"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "gather-up": {
+      "name": "gather",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-gather-up-0",
+        "rogue-gather-up-1",
+        "rogue-gather-up-2",
+        "rogue-gather-up-3",
+        "rogue-gather-up-4",
+        "rogue-gather-up-5",
+        "rogue-gather-up-6",
+        "rogue-gather-up-7"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "gather-left": {
+      "name": "gather",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-gather-left-0",
+        "rogue-gather-left-1",
+        "rogue-gather-left-2",
+        "rogue-gather-left-3",
+        "rogue-gather-left-4",
+        "rogue-gather-left-5",
+        "rogue-gather-left-6",
+        "rogue-gather-left-7"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "open_chest-down": {
+      "name": "open_chest",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-open_chest-down-0",
+        "rogue-open_chest-down-1",
+        "rogue-open_chest-down-2",
+        "rogue-open_chest-down-3",
+        "rogue-open_chest-down-4",
+        "rogue-open_chest-down-5",
+        "rogue-open_chest-down-6",
+        "rogue-open_chest-down-7"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "open_chest-right": {
+      "name": "open_chest",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-open_chest-right-0",
+        "rogue-open_chest-right-1",
+        "rogue-open_chest-right-2",
+        "rogue-open_chest-right-3",
+        "rogue-open_chest-right-4",
+        "rogue-open_chest-right-5",
+        "rogue-open_chest-right-6",
+        "rogue-open_chest-right-7"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "open_chest-up": {
+      "name": "open_chest",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-open_chest-up-0",
+        "rogue-open_chest-up-1",
+        "rogue-open_chest-up-2",
+        "rogue-open_chest-up-3",
+        "rogue-open_chest-up-4",
+        "rogue-open_chest-up-5",
+        "rogue-open_chest-up-6",
+        "rogue-open_chest-up-7"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "open_chest-left": {
+      "name": "open_chest",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 667,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-open_chest-left-0",
+        "rogue-open_chest-left-1",
+        "rogue-open_chest-left-2",
+        "rogue-open_chest-left-3",
+        "rogue-open_chest-left-4",
+        "rogue-open_chest-left-5",
+        "rogue-open_chest-left-6",
+        "rogue-open_chest-left-7"
+      ],
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "victory-down": {
+      "name": "victory",
+      "direction": "down",
+      "frameCount": 8,
+      "durationMs": 800,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-victory-down-0",
+        "rogue-victory-down-1",
+        "rogue-victory-down-2",
+        "rogue-victory-down-3",
+        "rogue-victory-down-4",
+        "rogue-victory-down-5",
+        "rogue-victory-down-6",
+        "rogue-victory-down-7"
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "victory-right": {
+      "name": "victory",
+      "direction": "right",
+      "frameCount": 8,
+      "durationMs": 800,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-victory-right-0",
+        "rogue-victory-right-1",
+        "rogue-victory-right-2",
+        "rogue-victory-right-3",
+        "rogue-victory-right-4",
+        "rogue-victory-right-5",
+        "rogue-victory-right-6",
+        "rogue-victory-right-7"
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "victory-up": {
+      "name": "victory",
+      "direction": "up",
+      "frameCount": 8,
+      "durationMs": 800,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-victory-up-0",
+        "rogue-victory-up-1",
+        "rogue-victory-up-2",
+        "rogue-victory-up-3",
+        "rogue-victory-up-4",
+        "rogue-victory-up-5",
+        "rogue-victory-up-6",
+        "rogue-victory-up-7"
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "victory-left": {
+      "name": "victory",
+      "direction": "left",
+      "frameCount": 8,
+      "durationMs": 800,
+      "loop": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-victory-left-0",
+        "rogue-victory-left-1",
+        "rogue-victory-left-2",
+        "rogue-victory-left-3",
+        "rogue-victory-left-4",
+        "rogue-victory-left-5",
+        "rogue-victory-left-6",
+        "rogue-victory-left-7"
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "stunned-down": {
+      "name": "stunned",
+      "direction": "down",
+      "frameCount": 4,
+      "durationMs": 667,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stunned-down-0",
+        "rogue-stunned-down-1",
+        "rogue-stunned-down-2",
+        "rogue-stunned-down-3"
+      ],
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "stunned-right": {
+      "name": "stunned",
+      "direction": "right",
+      "frameCount": 4,
+      "durationMs": 667,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stunned-right-0",
+        "rogue-stunned-right-1",
+        "rogue-stunned-right-2",
+        "rogue-stunned-right-3"
+      ],
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "stunned-up": {
+      "name": "stunned",
+      "direction": "up",
+      "frameCount": 4,
+      "durationMs": 667,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stunned-up-0",
+        "rogue-stunned-up-1",
+        "rogue-stunned-up-2",
+        "rogue-stunned-up-3"
+      ],
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "stunned-left": {
+      "name": "stunned",
+      "direction": "left",
+      "frameCount": 4,
+      "durationMs": 667,
+      "loop": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "footPivot": [
+        32,
+        48
+      ],
+      "source": "rogue-atlas-v2.png",
+      "frames": [
+        "rogue-stunned-left-0",
+        "rogue-stunned-left-1",
+        "rogue-stunned-left-2",
+        "rogue-stunned-left-3"
+      ],
+      "frameRate": 6,
+      "repeat": -1
+    }
+  }
+}

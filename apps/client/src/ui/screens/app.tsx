@@ -419,7 +419,7 @@ export function App() {
                   {session?.character && !editing && (
                     <div className="returning-player">
                       <div className="portrait-stage">
-                        <CharacterPortrait look={session.character} />
+                        <CharacterPortrait look={session.character} characterClass={session.character.class} />
                       </div>
                       <h2>{session.character.name}</h2>
                       <div className="character-class-badge">

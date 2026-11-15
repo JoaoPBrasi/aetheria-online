@@ -1,6 +1,9 @@
 import {
   CharacterQuestStateSchema,
   QUESTS,
+  questsForClass,
+  equippedWeapon,
+  type CharacterClass,
   advanceQuestObjective,
   createInitialQuestState,
   isQuestObjectivesMet,
@@ -43,8 +46,24 @@ export async function advanceQuests(
   const rows = await tx.characterQuest.findMany({
     where: { characterId, status: 'in_progress' },
   });
+  if (!rows.length) return;
+  const character = await tx.character.findUniqueOrThrow({
+    where: { id: characterId },
+    include: { equipment: true },
+  });
+  const definitions = questsForClass(character.class);
+  const equipped = equippedWeapon(
+    character.equipment.map((item) => ({
+      ...item,
+      itemId: item.itemId as ItemId,
+    })),
+  );
+  const confirmedContext = {
+    ...context,
+    weapon: context?.weapon === equipped ? equipped : undefined,
+  };
   for (const row of rows) {
-    const definition = QUESTS[row.questId];
+    const definition = definitions[row.questId];
     if (!definition) continue;
     const { updatedState, changed } = advanceQuestObjective(
       stateOf(row),
@@ -52,7 +71,7 @@ export async function advanceQuests(
       type,
       targetId,
       amount,
-      context,
+      confirmedContext,
     );
     if (changed)
       await tx.characterQuest.update({
@@ -101,6 +120,7 @@ export class QuestRepository {
           include: { inventory: true, equipment: true },
         });
         initial.progress = ironBladeStartingProgress({
+          class: character.class as CharacterClass,
           inventory: character.inventory.map((slot) => ({
             ...slot,
             itemId: slot.itemId as ItemId,

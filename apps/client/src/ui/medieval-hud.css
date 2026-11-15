@@ -106,8 +106,8 @@
 .medieval-hud .hud-identity {
   padding: 8px 14px 8px 8px;
   gap: 10px;
-  min-width: 225px;
-  max-width: min(290px, 58vw);
+  min-width: 235px;
+  max-width: min(310px, 62vw);
 }
 .medieval-hud .hud-identity > div {
   min-width: 0;
@@ -117,6 +117,750 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ==========================================================================
+   PAINÉIS DE IDENTIFICAÇÃO E STATUS DO PERSONAGEM (REESTRUTURADOS)
+   ========================================================================== */
+
+/* Ancoragem e empilhamento harmônico no canto superior esquerdo */
+.hud-hero-dock {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* --------------------------------------------------------------------------
+   1. PAINEL DE IDENTIFICAÇÃO PURA (CharacterIdentityPanel)
+   -------------------------------------------------------------------------- */
+.character-identity-panel {
+  pointer-events: auto;
+  width: 250px;
+  box-sizing: border-box;
+  border: 2px solid #9d683a;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(140, 85, 45, 0.45), transparent 75%),
+    linear-gradient(155deg, #382417 0%, #20140c 70%, #170d07 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 225, 160, 0.25),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 2px #120905,
+    0 4px 12px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  padding: 6px 10px;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.character-identity-panel:hover {
+  transform: translateY(-1px);
+  border-color: #ffd478;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 180, 0.35),
+    inset 0 0 0 1px #120905,
+    0 0 12px rgba(255, 212, 120, 0.35),
+    0 6px 16px rgba(0, 0, 0, 0.75);
+}
+
+.character-identity-panel:focus-visible {
+  outline: 2px solid #ffd478;
+  outline-offset: 2px;
+}
+
+.identity-panel-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Brasão / Ícone da Classe */
+.identity-crest-wrapper {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid #d49f53;
+  background:
+    radial-gradient(circle at 40% 35%, #5a381e, #1a0f08 85%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 240, 200, 0.3),
+    inset 0 0 0 1px #0e0704,
+    0 2px 5px rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.identity-class-crest {
+  font-size: 19px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9));
+}
+
+/* Detalhes de Texto */
+.identity-text-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.identity-character-name {
+  margin: 0;
+  font-family: var(--medieval-heading, Georgia, serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffe8b6;
+  text-shadow:
+    0 1px 2px #0a0503,
+    0 0 8px rgba(255, 215, 128, 0.45);
+  letter-spacing: 0.4px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.identity-character-class-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.identity-class-prefix {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #a48b72;
+}
+
+.identity-class-value {
+  font-weight: 600;
+  color: #f6d8a3;
+  text-shadow: 0 1px 1px #000;
+}
+
+/* Atalho sutil no canto do painel */
+.identity-action-indicator {
+  flex: none;
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+}
+.character-identity-panel:hover .identity-action-indicator {
+  opacity: 1;
+}
+
+.identity-shortcut-badge {
+  display: inline-block;
+  font-family: var(--font-pixel, monospace);
+  font-size: 9px;
+  font-weight: bold;
+  color: #ffd478;
+  background: #1b120c;
+  border: 1px solid #73512e;
+  border-radius: 3px;
+  padding: 1px 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   2. PAINEL DE STATUS E RECURSOS (CharacterStatusPanel)
+   -------------------------------------------------------------------------- */
+.character-status-panel {
+  pointer-events: auto;
+  width: 250px;
+  box-sizing: border-box;
+  border: 2px solid #8d5c31;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(85, 48, 25, 0.4), transparent 70%),
+    linear-gradient(155deg, #2c1c12 0%, #1a100a 75%, #100905 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 215, 140, 0.18),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 2px #0f0704,
+    0 6px 16px rgba(0, 0, 0, 0.7);
+  padding: 8px 10px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Linha de Nível e XP */
+.status-level-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 1px;
+}
+
+.status-level-badge-container {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  background: linear-gradient(180deg, #4d2f19, #29170c);
+  border: 1.5px solid #d49f53;
+  border-radius: 4px;
+  padding: 1px 6px;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 235, 180, 0.35),
+    0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.status-level-caption {
+  font-family: var(--font-pixel, monospace);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #dfb271;
+  letter-spacing: 0.8px;
+  text-shadow: 0 1px 1px #000;
+}
+
+.status-level-number {
+  font-family: var(--medieval-heading, Georgia, serif);
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff8e2;
+  text-shadow: 0 1px 2px #000, 0 0 4px #1a0c06;
+  line-height: 1;
+}
+
+.status-xp-track {
+  flex: 1;
+  height: 7px;
+  background: #110905;
+  border: 1px solid #5a3c22;
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.status-xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #9a3412 0%, #d97706 60%, #fbbf24 100%);
+  transition: width 0.35s ease-out;
+  box-shadow: 0 0 5px rgba(251, 191, 36, 0.6);
+}
+
+.status-xp-percentage {
+  flex: none;
+  font-family: var(--font-pixel, monospace);
+  font-size: 8.5px;
+  font-weight: bold;
+  color: #9f866d;
+  min-width: 26px;
+  text-align: right;
+  line-height: 1;
+}
+
+/* Grupo de Barras Principais (HP e Recurso com larguras rigorosamente iguais) */
+.status-bars-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.status-bar {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.9),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Barra de Vida */
+.status-health-bar {
+  height: 16px;
+  background: #190906;
+  border: 1.5px solid #853724;
+}
+
+.status-bar-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #b45309, #f59e0b);
+  transition: width 0.5s ease-out;
+  opacity: 0.85;
+  z-index: 1;
+}
+
+.health-fill {
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 44%, #991b1b 56%, #7f1d1d 100%);
+  transition: width 0.12s ease-out;
+  box-shadow: inset 0 1px 0 rgba(255, 180, 180, 0.4);
+}
+
+/* Barra de Recursos por Classe */
+.status-resource-bar {
+  height: 13px;
+  background: #0e1215;
+  border: 1.5px solid #3e444d;
+}
+
+/* Variações de cor das barras de recursos */
+.resource-mana {
+  border-color: #274b88;
+}
+.fill-mana {
+  background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 44%, #1d4ed8 56%, #172554 100%);
+  box-shadow: inset 0 1px 0 rgba(190, 220, 255, 0.45);
+}
+
+.resource-energy {
+  border-color: #7b581c;
+}
+.fill-energy {
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 44%, #d97706 56%, #78350f 100%);
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.45);
+}
+
+.resource-vigor {
+  border-color: #7d3f1d;
+}
+.fill-vigor {
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 44%, #c2410c 56%, #7c2d12 100%);
+  box-shadow: inset 0 1px 0 rgba(254, 215, 170, 0.45);
+}
+
+.status-bar-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  transition: width 0.12s ease-out;
+  z-index: 2;
+}
+
+.status-bar-gloss {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.status-bar-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 3px #000,
+    0 0 5px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+  line-height: 1;
+  z-index: 4;
+}
+
+/* Buffs Ativos */
+.status-buffs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 1px;
+}
+
+.status-buff-badge {
+  font-size: 8.5px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  line-height: 1.15;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Rodapé Utilitário em Linha Única Rigorosa */
+.status-footer-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-top: 1px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(141, 92, 49, 0.4);
+}
+
+.status-gold-plaque {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(180deg, #3d2b17, #1f140b);
+  border: 1px solid #946932;
+  border-radius: 4px;
+  padding: 1px 6px;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.status-connection-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  color: #ab9b86;
+  white-space: nowrap;
+}
+
+.status-connection-text {
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   UNIT FRAME DO JOGADOR (MMORPG HUD - LEGACY COMPAT)
+   ========================================================================== */
+.player-unit-frame {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  border: 2px solid #8d5c31;
+  border-radius: 9px;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(90, 52, 28, 0.4), transparent 70%),
+    linear-gradient(145deg, #2e1d13, #19100a 75%);
+  box-shadow:
+    inset 0 0 0 1px #a4704044,
+    inset 0 0 0 3px #120905,
+    0 8px 20px rgba(0, 0, 0, 0.7);
+  padding: 8px 12px 8px 8px;
+  gap: 10px;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.unit-frame-portrait-shell {
+  position: relative;
+  flex: none;
+}
+
+.unit-frame-avatar {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2.5px solid #d49f53;
+  background: radial-gradient(ellipse at 50% 65%, #674526, #20130c 75%);
+  box-shadow:
+    inset 0 0 0 2px #180c06,
+    0 0 0 2px #26160d,
+    0 3px 8px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.unit-frame-avatar:hover {
+  transform: scale(1.04);
+  border-color: #ffd478;
+  box-shadow:
+    inset 0 0 0 2px #180c06,
+    0 0 0 2px #d49f53,
+    0 0 12px rgba(212, 159, 83, 0.4);
+}
+
+.unit-frame-avatar .character-portrait {
+  position: absolute;
+  width: 108px;
+  height: auto;
+  max-width: none;
+  left: 50%;
+  top: -38px;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Distintivo de Nível (Level Badge) sobreposto ao retrato */
+.hud-level-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d49f53, #7c4b1d);
+  border: 1.5px solid #fff0c7;
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.8),
+    inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+.level-badge-inner {
+  font-family: var(--medieval-heading, Georgia, serif);
+  font-size: 11px;
+  font-weight: bold;
+  color: #fff9e6;
+  text-shadow: 0 1px 2px #000, 0 0 3px #180b05;
+  line-height: 1;
+}
+
+/* Detalhes do Herói */
+.unit-frame-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 155px;
+  flex: 1;
+}
+
+.unit-frame-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.unit-frame-name {
+  font-family: var(--medieval-heading, Georgia, serif);
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffe6aa;
+  text-shadow: 0 1px 2px #0a0503;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 175px;
+}
+.unit-frame-class {
+  font-size: 10px;
+  color: #cbb08b;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  line-height: 1;
+}
+.class-crest-icon {
+  font-size: 10px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+/* Barra de Vida (HP) com Ghost Bar e Gloss */
+.unit-frame-health-bar {
+  position: relative;
+  height: 15px;
+  background: #1a0c09;
+  border: 1.5px solid #843a29;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.9),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.hud-health-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+  transition: width 0.45s ease-out;
+  opacity: 0.8;
+  z-index: 1;
+}
+.hud-health-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: linear-gradient(180deg, #e53e3e 0%, #b91c1c 48%, #7f1d1d 52%, #b91c1c 100%);
+  transition: width 0.12s ease-out;
+  z-index: 2;
+}
+.hud-bar-gloss {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 45%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+.hud-health-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel, monospace);
+  font-size: 9px !important;
+  font-weight: bold;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  z-index: 4;
+}
+
+/* Barra de Recursos por Classe */
+.unit-frame-resource-bar {
+  position: relative;
+  height: 11px;
+  background: #0f1614;
+  border: 1px solid #4a4033;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.resource-energy i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 50%, #92400e 100%);
+  transition: width 0.1s ease-out;
+}
+.resource-mana i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: linear-gradient(180deg, #60a5fa 0%, #2563eb 50%, #1e40af 100%);
+  transition: width 0.1s ease-out;
+}
+.resource-vigor i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 50%, #9a3412 100%);
+  transition: width 0.1s ease-out;
+}
+.unit-frame-resource-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel, monospace);
+  font-size: 8px;
+  font-weight: bold;
+  color: #fff9e6;
+  text-shadow: 0 1px 2px #000;
+  z-index: 4;
+  line-height: 1;
+}
+
+/* Buffs e Condições */
+.unit-frame-buffs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 1px;
+}
+.buff-tag {
+  font-size: 8.5px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  line-height: 1.1;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.buff-poison {
+  background: #27401c;
+  color: #a3e635;
+  border-color: #4d7c0f;
+}
+.buff-stealth {
+  background: #262338;
+  color: #c084fc;
+  border-color: #6b21a8;
+}
+.buff-passive {
+  background: #2b2219;
+  color: #d4a373;
+}
+
+/* Rodapé: Moedas de Ouro e Conexão */
+.unit-frame-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid rgba(141, 92, 49, 0.35);
+  gap: 8px;
+}
+.unit-frame-gold-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: linear-gradient(180deg, #3d2b17, #1f140b);
+  border: 1px solid #946932;
+  border-radius: 3px;
+  padding: 1px 5px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.gold-coin-icon {
+  font-size: 10px;
+  filter: drop-shadow(0 1px 1px #000);
+}
+.gold-amount {
+  font-family: var(--font-pixel, monospace);
+  font-size: 10px;
+  color: #fce786;
+  text-shadow: 0 1px 2px #000;
+}
+.unit-frame-network {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  color: #ab9b86;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.status-dot.online {
+  background: #4ade80;
+  box-shadow: 0 0 6px #4ade80;
+  animation: pulse-green 2s infinite ease-in-out;
+}
+.status-dot.connecting {
+  background: #facc15;
+  box-shadow: 0 0 6px #facc15;
+}
+
+@keyframes pulse-green {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.85); }
 }
 .medieval-hud .hud-avatar {
   position: relative;
@@ -441,6 +1185,276 @@
   padding: 7px 13px 11px;
   backdrop-filter: none;
 }
+
+/* ==========================================================================
+   BARRA DE AÇÕES MMORPG MULTI-LINHAS (PIXEL ART)
+   ========================================================================== */
+.mmorpg-hotbar-frame {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(95, 65, 120, 0.25), transparent 70%),
+    linear-gradient(175deg, #241c2c, #130d1a 75%);
+  border: 2px solid #5a4175;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px #785a9433,
+    inset 0 0 0 2px #0a0710,
+    0 8px 24px rgba(0, 0, 0, 0.85);
+  padding: 5px 8px 7px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hotbar-utility-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 4px 4px;
+  border-bottom: 1px solid rgba(90, 65, 117, 0.4);
+  font-family: var(--font-pixel, monospace);
+  font-size: 8.5px;
+  line-height: 1;
+}
+
+.utility-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.utility-page-label {
+  color: #cbb08b;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  margin-right: 1px;
+}
+
+.utility-page-btn {
+  width: 15px;
+  height: 15px;
+  border: 1px solid #5d4674;
+  background: #281d33;
+  color: #f7e6c4;
+  border-radius: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.5px;
+  padding: 0;
+  transition: all 0.1s ease;
+}
+
+.utility-page-btn:hover,
+.utility-page-btn.active {
+  background: #6a478c;
+  border-color: #ffd166;
+  color: #fff;
+  box-shadow: 0 0 5px rgba(255, 209, 102, 0.4);
+}
+
+.utility-strip-center {
+  display: flex;
+  align-items: center;
+}
+
+.utility-badge-hint {
+  color: #cbb08b;
+  font-size: 8px;
+  background: rgba(18, 13, 26, 0.7);
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid #3c2a4f;
+}
+
+.utility-strip-right {
+  display: flex;
+  align-items: center;
+}
+
+.hotbar-lock-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0 2px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px #000);
+  transition: transform 0.1s ease;
+}
+
+.hotbar-lock-btn:hover {
+  transform: scale(1.15);
+}
+
+.mmorpg-action-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.action-grid-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+
+.mmorpg-row-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #48345e, #7c579b, #48345e, transparent);
+  margin: 1px 0;
+}
+
+.mmorpg-slot {
+  width: clamp(34px, 9vw, 44px);
+  height: clamp(34px, 9vw, 44px);
+  border: 1.5px solid #5d4674;
+  border-radius: 4px;
+  background: radial-gradient(circle at 50% 30%, #2b1f36, #120c19);
+  box-shadow:
+    inset 0 0 0 1px #0e0915,
+    0 3px 6px rgba(0, 0, 0, 0.75);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.08s ease;
+}
+
+.mmorpg-slot:hover:not(:disabled) {
+  border-color: #ffd166;
+  box-shadow: 0 0 8px rgba(255, 209, 102, 0.45);
+  transform: translateY(-1px);
+}
+
+.mmorpg-slot:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.mmorpg-slot.out-of-resource {
+  filter: saturate(0.5) brightness(0.7);
+}
+
+/* Badge de Atalho no Canto Superior Esquerdo estilo MMORPG */
+.slot-keybind {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  font-family: var(--font-pixel, monospace);
+  font-size: 8px;
+  font-weight: bold;
+  color: #ffd166;
+  background: rgba(14, 10, 20, 0.9);
+  border: 1px solid #4a365c;
+  border-radius: 2px;
+  padding: 0 2.5px;
+  line-height: 1.1;
+  z-index: 5;
+  text-shadow: 0 1px 1px #000;
+  pointer-events: none;
+}
+
+/* Indicador de Custo de Mana/Energia no Topo Direito */
+.slot-cost-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  font-family: var(--font-pixel, monospace);
+  font-size: 7.5px;
+  font-weight: bold;
+  color: #99b2e8;
+  background: rgba(14, 10, 20, 0.85);
+  border-radius: 2px;
+  padding: 0 2px;
+  line-height: 1.1;
+  z-index: 5;
+  text-shadow: 0 1px 1px #000;
+  pointer-events: none;
+}
+
+.slot-skill-icon {
+  font-size: clamp(18px, 4.2vw, 22px);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+  user-select: none;
+  line-height: 1;
+}
+
+.slot-resource-short {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel, monospace);
+  font-size: 7px;
+  color: #f87171;
+  background: rgba(0, 0, 0, 0.85);
+  padding: 0 3px;
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 5;
+  text-shadow: 0 1px 1px #000;
+}
+
+.slot-cooldown-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+  pointer-events: none;
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.9);
+}
+
+.slot-cooldown-timer {
+  font-family: var(--font-pixel, monospace);
+  font-size: 11px;
+  font-weight: bold;
+  color: #ffd166;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  letter-spacing: -0.5px;
+  z-index: 7;
+}
+
+.slot-item-qty {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  font-family: var(--font-pixel, monospace);
+  font-size: 8.5px;
+  font-weight: bold;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.75);
+  border-radius: 2px;
+  padding: 0 2.5px;
+  line-height: 1.1;
+  z-index: 5;
+  text-shadow: 0 1px 1px #000;
+}
+
+.slot-equipped-badge {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  font-family: var(--font-pixel, monospace);
+  font-size: 8px;
+  font-weight: bold;
+  color: #86efac;
+  background: rgba(12, 38, 22, 0.85);
+  border: 1px solid #16a34a;
+  border-radius: 2px;
+  padding: 0 2.5px;
+  line-height: 1.1;
+  z-index: 5;
+  text-shadow: 0 1px 1px #000;
+}
+
 .medieval-hud .hotbar-slot {
   width: clamp(28px, 8.7vw, 48px);
   height: clamp(36px, 10vw, 49px);
@@ -481,6 +1495,10 @@
   pointer-events: none;
   backdrop-filter: blur(1px);
 }
+.medieval-hud .hotbar-cooldown-overlay.radial-sweep {
+  border-radius: 5px;
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.9);
+}
 .medieval-hud .hotbar-cooldown-text {
   font-family: var(--font-pixel, monospace);
   font-size: 11px;
@@ -488,6 +1506,155 @@
   color: #ffd166;
   text-shadow: 0 1px 2px #000, 0 0 4px #000;
   letter-spacing: -0.5px;
+  z-index: 6;
+}
+
+/* ==========================================================================
+   RICH TOOLTIP FLUTUANTE DA HOTBAR
+   ========================================================================== */
+.hotbar-container {
+  position: absolute !important;
+  bottom: 10px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 70;
+  pointer-events: auto;
+}
+
+.hotbar-rich-tooltip {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 230px;
+  max-width: 290px;
+  background:
+    radial-gradient(ellipse at 50% 15%, rgba(100, 60, 30, 0.35), transparent 70%),
+    linear-gradient(155deg, #2b1a10, #160e08 85%);
+  border: 1.5px solid #d4a359;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 1px #482a17,
+    inset 0 0 0 2px #100804,
+    0 10px 25px rgba(0, 0, 0, 0.85);
+  padding: 8px 12px;
+  pointer-events: none;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: tooltip-fade-in 0.15s ease-out;
+}
+
+/* Seta decorativa apontando para baixo */
+.hotbar-rich-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px;
+  border-style: solid;
+  border-color: #d4a359 transparent transparent transparent;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+}
+
+.tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(212, 163, 89, 0.3);
+  padding-bottom: 4px;
+  gap: 8px;
+}
+.tooltip-title {
+  font-family: var(--medieval-heading, Georgia, serif);
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffe099;
+  text-shadow: 0 1px 2px #0a0503;
+  line-height: 1.1;
+}
+.tooltip-badge {
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #3c2415;
+  border: 1px solid #7c4d25;
+  color: #eed69b;
+  white-space: nowrap;
+}
+
+.tooltip-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 9.5px;
+  color: #cbb08b;
+  line-height: 1.2;
+}
+.meta-stat {
+  display: inline-flex;
+  align-items: center;
+}
+.meta-warn {
+  color: #f87171;
+  font-weight: bold;
+}
+.meta-equipped {
+  color: #4ade80;
+  font-weight: bold;
+}
+
+.tooltip-desc {
+  font-size: 10px;
+  color: #ebd7b7;
+  line-height: 1.35;
+  margin: 1px 0 0;
+}
+
+.tooltip-status-cooling {
+  font-size: 9.5px;
+  color: #fbbf24;
+  font-weight: bold;
+  background: rgba(251, 191, 36, 0.12);
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.tooltip-status-warn {
+  font-size: 9.5px;
+  color: #f87171;
+  font-weight: bold;
+  background: rgba(248, 113, 113, 0.12);
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+.tooltip-footer {
+  font-size: 9px;
+  color: #ab9b86;
+  border-top: 1px dashed rgba(212, 163, 89, 0.25);
+  padding-top: 4px;
+  margin-top: 2px;
+  display: flex;
+  justify-content: space-between;
+}
+
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 .medieval-hud .hotbar-key {
   top: auto;
@@ -510,6 +1677,63 @@
 .medieval-hud .hotbar .metal-corners i {
   width: 23px;
   height: 23px;
+}
+
+/* ==========================================================================
+   MINIMAPA MEDIEVAL DE BRUMAVALE
+   ========================================================================== */
+.medieval-hud .minimap-shell {
+  border: 2px solid #8d5c31;
+  border-radius: 9px;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(90, 52, 28, 0.4), transparent 70%),
+    linear-gradient(145deg, #2e1d13, #19100a 75%);
+  box-shadow:
+    inset 0 0 0 1px #a4704044,
+    inset 0 0 0 3px #120905,
+    0 8px 20px rgba(0, 0, 0, 0.7);
+  padding: 8px 12px 10px;
+  width: 174px;
+  transition: width 0.2s ease-in-out;
+}
+
+.medieval-hud .minimap-shell.expanded {
+  width: 236px;
+}
+
+.medieval-hud .minimap-canvas {
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.8),
+    inset 0 0 6px rgba(0, 0, 0, 0.9);
+  border: 1px solid #7c4d25;
+}
+
+.medieval-hud .minimap-coords {
+  background: linear-gradient(180deg, #3d2b17, #1f140b);
+  border: 1px solid #946932;
+  border-radius: 3px;
+  padding: 2px 7px;
+  color: #eed69b;
+  margin-top: 6px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-pixel, monospace);
+  font-size: 9px;
+  letter-spacing: 0.3px;
+}
+
+.medieval-hud .minimap-btn {
+  background: linear-gradient(180deg, #4d3320, #281a10);
+  border: 1px solid #9b6c3d;
+  color: #ffe6aa;
+  font-weight: bold;
+  border-radius: 4px;
+}
+
+.medieval-hud .minimap-btn:hover {
+  background: linear-gradient(180deg, #68452c, #392518);
+  border-color: #f2c374;
+  color: #fff;
+  box-shadow: 0 0 6px rgba(242, 195, 116, 0.4);
 }
 
 .medieval-hud .hud-modal.character-window {
@@ -1352,5 +2576,629 @@
 @media (max-width: 480px) {
   .talent-branches {
     grid-template-columns: 1fr;
+  }
+}
+.rogue-skill-icon { display: block; width: 36px; height: 36px; background-image: url('/sprites/rogue/ability-icons.png'); background-size: 200% 200%; image-rendering: pixelated; }
+.rogue-energy-bar { position: relative; height: 17px; margin-top: 3px; border: 1px solid #947547; background: #211b24; overflow: hidden; text-align: center; font-size: 11px; }
+.rogue-energy-bar i { display: block; height: 100%; background: #85702f; }
+.rogue-energy-bar span { position: absolute; inset: 0; color: #fff3be; }
+.rogue-buffs { font-size: 10px; color: #a9bc83; }
+.rogue-energy-short { position: absolute; bottom: 2px; font-size: 8px; color: #f6c794; }
+.hotbar-skill-slot:disabled { cursor: default; filter: saturate(.45); }
+.item-art--oak_staff { display: inline-block; width: 7px; height: 30px; background: #79502f; border: 2px solid #332821; box-shadow: inset 2px 0 #b68a4a; transform: rotate(25deg); position: relative; }
+.item-art--oak_staff::before { content: ''; position: absolute; width: 11px; height: 9px; left: -4px; top: -4px; background: #79b6a8; border: 2px solid #485653; box-shadow: inset 3px 0 #c1d8bf; }
+
+/* ==========================================================================
+   CONTROLES TOUCH MOBILE & JOYSTICK VIRTUAL
+   ========================================================================== */
+.mobile-controls-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 85;
+}
+
+/* Indicador Elegante de Gamepad Conectado */
+.gamepad-indicator {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: rgba(26, 16, 10, 0.92);
+  border: 1.5px solid #d4af37;
+  border-radius: 20px;
+  color: #ffd478;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  pointer-events: none;
+  z-index: 100;
+  backdrop-filter: blur(4px);
+  animation: gamepadFadeIn 0.3s ease-out;
+}
+
+@keyframes gamepadFadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.gamepad-indicator-icon {
+  font-size: 15px;
+  filter: drop-shadow(0 0 4px rgba(255, 212, 120, 0.5));
+}
+
+.gamepad-indicator-text {
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gamepad-indicator-badge {
+  background: #2a8a42;
+  color: #ffffff;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+/* Barra Superior Mobile: Tela Cheia, Controles e Menu */
+.mobile-top-bar {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: clamp(105px, 24vw, 150px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  z-index: 95;
+}
+
+.mobile-utility-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(30, 20, 12, 0.88);
+  border: 1.5px solid #a87944;
+  color: #ffd478;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mobile-utility-btn:active {
+  transform: scale(0.92);
+}
+.mobile-utility-btn.active {
+  background: rgba(120, 45, 15, 0.9);
+  border-color: #ffd478;
+  color: #ffffff;
+}
+
+.mobile-dpad-container {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-dpad-base {
+  position: relative;
+  width: 114px;
+  height: 114px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #2e1d13, #150d08 75%);
+  border: 2.5px solid #8d5c31;
+  box-shadow:
+    inset 0 0 0 2px #3c2415,
+    inset 0 0 10px rgba(0, 0, 0, 0.8),
+    0 6px 18px rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cardinal-dir {
+  position: absolute;
+  font-size: 11px;
+  color: #8c735c;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+  transition: color 0.1s ease, transform 0.1s ease;
+}
+.dir-up {
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.dir-right {
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.dir-down {
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.dir-left {
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.cardinal-dir.lit {
+  color: #ffd478;
+  text-shadow: 0 0 8px #ffd478, 0 1px 2px #000;
+  transform: translate(-50%, 0) scale(1.3);
+}
+.dir-right.lit {
+  transform: translate(0, -50%) scale(1.3);
+}
+.dir-left.lit {
+  transform: translate(0, -50%) scale(1.3);
+}
+
+.mobile-dpad-knob {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffd478, #b88636 60%, #5e3b12);
+  border: 2px solid #fff0c7;
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.9),
+    inset 0 1px 2px rgba(255, 255, 255, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform;
+}
+.knob-core {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #8c5d26;
+  background: rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Botões de Ação Touch (Canto Inferior Direito) */
+.mobile-actions-container {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-action-btn {
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  border: none;
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+.mobile-action-btn:active {
+  transform: scale(0.9);
+  filter: brightness(1.25);
+}
+
+.mobile-action-btn.btn-attack {
+  width: 62px;
+  height: 62px;
+  background: radial-gradient(circle at 35% 30%, #b91c1c, #7f1d1d 70%, #450a0a);
+  border: 2.5px solid #f87171;
+  box-shadow:
+    0 4px 14px rgba(185, 28, 28, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.5);
+}
+.btn-attack .btn-icon {
+  font-size: 22px;
+  filter: drop-shadow(0 1px 2px #000);
+  line-height: 1;
+}
+.btn-attack .btn-label {
+  font-size: 8.5px;
+  font-weight: bold;
+  color: #fecaca;
+  text-shadow: 0 1px 2px #000;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.mobile-action-btn.btn-interact {
+  width: 50px;
+  height: 50px;
+  background: radial-gradient(circle at 35% 30%, #d97706, #92400e 70%, #451a03);
+  border: 2px solid #fde68a;
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 2px rgba(255, 255, 255, 0.4);
+}
+.btn-interact .btn-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+.btn-interact .btn-label {
+  font-size: 8px;
+  font-weight: bold;
+  color: #fef3c7;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.mobile-action-btn.btn-target {
+  width: 44px;
+  height: 44px;
+  background: radial-gradient(circle at 35% 30%, #2563eb, #1e40af 70%, #172554);
+  border: 2px solid #93c5fd;
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 2px rgba(255, 255, 255, 0.4);
+}
+.btn-target .btn-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+.btn-target .btn-label {
+  font-size: 8px;
+  font-weight: bold;
+  color: #dbeafe;
+  line-height: 1;
+  margin-top: 1px;
+}
+
+/* ==========================================================================
+   RESPONSIVIDADE MOBILE (SMARTPHONES E TABLETS)
+   ========================================================================== */
+@media (max-width: 850px), (max-height: 500px) {
+  /* D-Pad e Ações Touch respeitando Safe Area Insets do Celular */
+  .mobile-dpad-container {
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    left: max(12px, env(safe-area-inset-left)) !important;
+    z-index: 85;
+  }
+  .mobile-dpad-base {
+    width: 104px !important;
+    height: 104px !important;
+  }
+  .mobile-dpad-knob {
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  .mobile-actions-container {
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    z-index: 85;
+    gap: 8px !important;
+  }
+  .mobile-action-btn.btn-attack {
+    width: 58px !important;
+    height: 58px !important;
+  }
+  .mobile-action-btn.btn-interact {
+    width: 46px !important;
+    height: 46px !important;
+  }
+  .mobile-action-btn.btn-target {
+    width: 42px !important;
+    height: 42px !important;
+  }
+
+  /* Novos Painéis de Identidade e Status do Herói Compactos (Top-Left) */
+  .hud-hero-dock {
+    top: max(6px, env(safe-area-inset-top)) !important;
+    left: max(6px, env(safe-area-inset-left)) !important;
+    gap: 4px !important;
+    z-index: 80 !important;
+  }
+  .character-identity-panel,
+  .character-status-panel {
+    width: min(195px, 48vw) !important;
+    padding: 4px 6px !important;
+    border-radius: 6px !important;
+  }
+  .identity-crest-wrapper {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  .identity-class-crest {
+    font-size: 14px !important;
+  }
+  .identity-character-name {
+    font-size: 12px !important;
+    max-width: 110px !important;
+  }
+  .identity-character-class-line {
+    font-size: 9.5px !important;
+  }
+  .identity-class-prefix {
+    font-size: 8.5px !important;
+  }
+  .identity-action-indicator {
+    display: none !important;
+  }
+  .status-level-badge-container {
+    padding: 0 4px !important;
+  }
+  .status-level-caption {
+    font-size: 7.5px !important;
+  }
+  .status-level-number {
+    font-size: 11px !important;
+  }
+  .status-xp-track {
+    height: 5px !important;
+  }
+  .status-xp-percentage {
+    font-size: 7.5px !important;
+    min-width: 22px !important;
+  }
+  .status-health-bar {
+    height: 13px !important;
+  }
+  .status-resource-bar {
+    height: 11px !important;
+  }
+  .status-bar-text {
+    font-size: 8px !important;
+  }
+  .status-footer-line {
+    padding-top: 2px !important;
+    gap: 4px !important;
+  }
+  .status-gold-plaque {
+    padding: 1px 4px !important;
+  }
+  .gold-coin-icon {
+    font-size: 8.5px !important;
+  }
+  .gold-amount {
+    font-size: 8.5px !important;
+  }
+  .status-connection-badge {
+    font-size: 8px !important;
+    gap: 3px !important;
+  }
+  .status-dot {
+    width: 5px !important;
+    height: 5px !important;
+  }
+
+  /* Unit Frame do Jogador Compacto (Legacy Fallback) */
+  .player-unit-frame {
+    top: max(6px, env(safe-area-inset-top)) !important;
+    left: max(6px, env(safe-area-inset-left)) !important;
+    max-width: 175px !important;
+    padding: 4px 6px !important;
+    gap: 6px !important;
+    transform: none !important;
+    z-index: 80 !important;
+  }
+  .player-unit-frame .unit-frame-class,
+  .player-unit-frame .unit-frame-footer,
+  .player-unit-frame .unit-frame-buffs {
+    display: none !important;
+  }
+  .player-unit-frame .unit-frame-name {
+    font-size: 11px !important;
+    max-width: 90px !important;
+  }
+  .player-unit-frame .hud-health-bar,
+  .player-unit-frame .unit-frame-resource-bar {
+    height: 11px !important;
+    min-width: 105px !important;
+  }
+  .player-unit-frame .hud-health-text,
+  .player-unit-frame .unit-frame-resource-text {
+    font-size: 8px !important;
+  }
+  .player-unit-frame .unit-frame-avatar {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  .player-unit-frame .hud-level-badge {
+    width: 16px !important;
+    height: 16px !important;
+    font-size: 8.5px !important;
+    bottom: -3px !important;
+    right: -3px !important;
+  }
+
+  /* Minimapa Compacto (Top-Right) */
+  .medieval-hud .minimap-shell {
+    top: max(6px, env(safe-area-inset-top)) !important;
+    right: max(6px, env(safe-area-inset-right)) !important;
+    width: 95px !important;
+    padding: 3px !important;
+    transform: none !important;
+    z-index: 80 !important;
+  }
+  .medieval-hud .minimap-canvas {
+    width: 85px !important;
+    height: 85px !important;
+  }
+  .medieval-hud .minimap-coords,
+  .medieval-hud .minimap-actions,
+  .medieval-hud .minimap-title-bar span {
+    display: none !important;
+  }
+  .medieval-hud .minimap-title-bar {
+    padding: 2px 4px !important;
+    font-size: 9px !important;
+  }
+
+  /* Target Frame Centralizado no Topo */
+  .target-frame-shell {
+    top: max(6px, env(safe-area-inset-top)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) scale(0.9) !important;
+    max-width: 210px !important;
+    z-index: 80 !important;
+  }
+
+  /* Solo Guide limpo no Topo (não polui o meio da tela) */
+  .solo-guide {
+    top: max(50px, calc(env(safe-area-inset-top) + 44px)) !important;
+    bottom: auto !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: 220px !important;
+    padding: 3px 8px !important;
+    font-size: 9px !important;
+    z-index: 75 !important;
+    background: rgba(18, 32, 25, 0.9) !important;
+    border: 1px solid #7d5b36 !important;
+  }
+  .solo-guide strong {
+    font-size: 9.5px !important;
+  }
+  .solo-guide small {
+    display: none !important;
+  }
+
+  /* HUD Dock: colapsado por padrão no mobile, abre como menu suspenso pelo botão 🎒 */
+  .hud-dock.mobile-collapsed {
+    display: none !important;
+  }
+  .hud-dock.mobile-open {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    position: fixed !important;
+    bottom: max(65px, calc(env(safe-area-inset-bottom) + 55px)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: min(340px, 92vw) !important;
+    background: rgba(22, 14, 8, 0.97) !important;
+    border: 2px solid #d4a359 !important;
+    border-radius: 12px !important;
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    box-shadow:
+      0 8px 30px rgba(0, 0, 0, 0.95),
+      0 0 15px rgba(212, 163, 89, 0.3) !important;
+    z-index: 110 !important;
+  }
+  .hud-dock.mobile-open > button {
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 8.5px !important;
+  }
+  .hud-dock.mobile-open .dock-divider {
+    display: none !important;
+  }
+
+  /* Hotbar Centralizada e Compacta */
+  .hotbar-container {
+    bottom: max(6px, env(safe-area-inset-bottom)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: 92vw !important;
+    z-index: 70 !important;
+  }
+  .medieval-hud .hotbar-slot {
+    width: clamp(26px, 6.8vw, 34px) !important;
+    height: clamp(32px, 8.2vw, 40px) !important;
+  }
+
+  /* Chat Box minimizado e compacto */
+  .hud-chat-box {
+    bottom: max(65px, calc(env(safe-area-inset-bottom) + 55px)) !important;
+    left: max(8px, env(safe-area-inset-left)) !important;
+    max-width: min(250px, calc(100vw - 30px)) !important;
+    z-index: 75 !important;
+  }
+
+  /* Quest Tracker compacto */
+  .quest-tracker-shell {
+    top: max(115px, calc(env(safe-area-inset-top) + 105px)) !important;
+    right: max(6px, env(safe-area-inset-right)) !important;
+    transform: scale(0.8) !important;
+    transform-origin: top right !important;
+    z-index: 75 !important;
+  }
+
+  /* HUD Status (FPS, Coordenadas) minimalista no rodapé */
+  .hud-status {
+    bottom: 2px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    font-size: 8px !important;
+    opacity: 0.6 !important;
+    pointer-events: none !important;
+    z-index: 60 !important;
+  }
+}
+
+/* ==========================================================================
+   AJUSTES FINOS ESPECÍFICOS PARA MODO RETRATO / VERTICAL (<= 500px)
+   ========================================================================== */
+@media (max-width: 500px) {
+  /* No modo vertical, o alvo fica logo abaixo da barra superior para não colidir com o minimapa */
+  .target-frame-shell {
+    top: max(58px, calc(env(safe-area-inset-top) + 52px)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) scale(0.88) !important;
+    max-width: 220px !important;
+    z-index: 80 !important;
+  }
+
+  /* No modo vertical, a Hotbar é elevada acima do D-Pad e dos botões de ação */
+  .hotbar-container {
+    bottom: max(100px, calc(env(safe-area-inset-bottom) + 90px)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) scale(0.85) !important;
+    z-index: 70 !important;
+  }
+
+  /* Chat Box em modo vertical: recolhido e discreto */
+  .hud-chat-box {
+    bottom: max(155px, calc(env(safe-area-inset-bottom) + 145px)) !important;
+    max-width: min(230px, calc(100vw - 20px)) !important;
+  }
+
+  /* Diálogos e modais não extrapolam a viewport vertical */
+  .dialogue-modal {
+    max-width: 94vw !important;
+    max-height: 75vh !important;
+    overflow-y: auto !important;
   }
 }

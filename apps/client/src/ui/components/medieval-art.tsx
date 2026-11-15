@@ -36,6 +36,8 @@ const frames: Partial<Record<ItemId, Frame>> = {
 const drawnIcons = new Set<ItemId>(['pickaxe', 'hoe', 'sickle', 'wood', 'iron_ingot', 'watering_can', 'slime_goo']);
 
 export function ItemIcon({ item }: { item: ItemId }) {
+  if (item === 'oak_staff') return <span className="item-art item-art--oak_staff" aria-hidden="true" />;
+  if (item === 'daggers' || item === 'iron_daggers') return <span className="rogue-skill-icon" aria-hidden="true" style={{ width: 32, height: 32, backgroundPosition: '0 0' }} />;
   const frame = frames[item];
   const className = `item-art item-art--${item}`;
   if (frame) {

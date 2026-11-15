@@ -61,5 +61,21 @@ describe('Minimap Math & Projection', () => {
     expect(TERRAIN_COLORS[3]).toBeDefined(); // Água
     expect(TERRAIN_COLORS[4]).toBeDefined(); // Edifícios
   });
+
+  it('projects all treasure chests onto the radar coordinates', async () => {
+    const { TREASURE_CHESTS } = await import('@aetheria/shared');
+    const playerPos = { x: 1040, y: 1040 };
+    const zoom = 0.08;
+    const radius = 63;
+
+    expect(TREASURE_CHESTS.length).toBe(3);
+    TREASURE_CHESTS.forEach((chest) => {
+      const proj = projectToRadar(chest, playerPos, zoom, radius);
+      expect(proj.distance).toBeGreaterThan(0);
+      expect(typeof proj.x).toBe('number');
+      expect(typeof proj.y).toBe('number');
+      expect(typeof proj.isClamped).toBe('boolean');
+    });
+  });
 });
 

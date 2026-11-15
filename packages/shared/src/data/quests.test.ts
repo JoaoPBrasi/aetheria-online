@@ -10,7 +10,71 @@ import {
   advanceQuestObjective,
   CharacterQuestStateSchema,
   QuestCommandSchema,
+  questsForClass,
 } from './quests.js';
+import { CLASS_QUEST_WEAPONS } from './class-weapons.js';
+import { CRAFTING_RECIPES, type ItemId } from './gameplay.js';
+
+for (const characterClass of ['warrior', 'rogue', 'mage'] as const) {
+  it(`exige fabricação e arma equivalente para ${characterClass}, preservando progresso concluído`, () => {
+    const weapon = CLASS_QUEST_WEAPONS[characterClass].itemId;
+    const quest = questsForClass(characterClass)[IRON_BLADE_QUEST.id]!;
+    const initial = createInitialQuestState(quest.id);
+    expect(CRAFTING_RECIPES[weapon].output.itemId).toBe(weapon);
+    expect(CRAFTING_RECIPES[weapon].inputs).toContainEqual({
+      itemId: 'iron_ingot',
+      quantity: 2,
+    });
+    const ready = advanceQuestObjective(
+      initial,
+      quest,
+      'craft',
+      weapon,
+    ).updatedState;
+    expect(ready.progress.forge_blade).toBe(1);
+    for (const candidate of [
+      'iron_sword',
+      'iron_daggers',
+      'oak_staff',
+      'daggers',
+      'sword',
+      undefined,
+    ] as const) {
+      const result = advanceQuestObjective(ready, quest, 'defeat', 'orc', 1, {
+        monsterId: 'orc-1',
+        weapon: candidate,
+      });
+      expect(result.changed).toBe(candidate === weapon);
+    }
+    expect(
+      advanceQuestObjective(initial, quest, 'defeat', 'orc', 1, {
+        monsterId: 'orc-1',
+        weapon,
+      }).changed,
+    ).toBe(false);
+    const completed = { ...ready, status: 'completed' as const };
+    expect(
+      advanceQuestObjective(completed, quest, 'defeat', 'orc', 1, {
+        monsterId: 'orc-1',
+        weapon,
+      }).updatedState,
+    ).toBe(completed);
+    const prior = (itemId: ItemId) =>
+      ironBladeStartingProgress({
+        class: characterClass,
+        inventory: [{ index: 0, itemId, quantity: 1 }],
+        equipment: [],
+      });
+    expect(prior(weapon).forge_blade).toBe(1);
+    expect(
+      prior(characterClass === 'warrior' ? 'oak_staff' : 'iron_sword')
+        .forge_blade,
+    ).toBe(0);
+    expect(quest.dialogues.inProgress).toContain(
+      CLASS_QUEST_WEAPONS[characterClass].name,
+    );
+  });
+}
 
 it('conta apenas batedores derrotados com ferro após obter a espada', () => {
   const quest = IRON_BLADE_QUEST;

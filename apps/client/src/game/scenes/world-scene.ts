@@ -8,6 +8,8 @@ import {
   WORLD_REGIONS,
   QUARRY,
   CAMPFIRE,
+  PLAZA_CAMPFIRE,
+  TREASURE_CHESTS,
   RESOURCES,
   treeStage,
   FARM_PLOTS,
@@ -27,6 +29,7 @@ import { paintFarmPlot } from '../farm-plot-art';
 import { gameBridge } from '../managers/game-bridge';
 import { movement } from '../networking/movement';
 import { PlayerAvatar } from '../characters/player-avatar';
+import { showRogueEffects } from '../RogueEffects';
 import { makeNameplate } from '../ui/nameplate';
 import type { Cosmetics } from '@aetheria/shared';
 import {
@@ -98,10 +101,67 @@ export class WorldScene extends Phaser.Scene {
       dying?: boolean;
     }
   >();
+  private chestSprites = new Map<
+    string,
+    {
+      sprite: Phaser.GameObjects.Sprite;
+      nameplate: Phaser.GameObjects.Container;
+      opened: boolean;
+    }
+  >();
+  private ambientParticles?: {
+    embers: {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      life: number;
+      maxLife: number;
+      shape: Phaser.GameObjects.Arc;
+    }[];
+    leaves: {
+      x: number;
+      y: number;
+      vy: number;
+      seed: number;
+      shape: Phaser.GameObjects.Arc;
+    }[];
+    mists: {
+      x: number;
+      y: number;
+      vx: number;
+      minX: number;
+      maxX: number;
+      shape: Phaser.GameObjects.Ellipse;
+    }[];
+    ripples: {
+      x: number;
+      y: number;
+      progress: number;
+      shape: Phaser.GameObjects.Ellipse;
+    }[];
+  };
+  private lightHalos: {
+    halo: Phaser.GameObjects.Ellipse;
+    baseX: number;
+    baseY: number;
+    seed: number;
+  }[] = [];
   constructor() {
     super('world');
   }
   preload() {
+    this.load.atlas('rogue-art', '/sprites/rogue/rogue-atlas-v2.png', '/sprites/rogue/rogue-atlas-v2.json');
+    this.load.json('rogue-atlas-data', '/sprites/rogue/rogue-atlas-v2.json');
+    this.load.atlas('mage-art', '/sprites/mage/mage-atlas.png', '/sprites/mage/mage-atlas.json');
+    this.load.json('mage-atlas-data', '/sprites/mage/mage-atlas.json');
+    this.load.atlas('warrior-art', '/sprites/warrior/warrior-atlas.png', '/sprites/warrior/warrior-atlas.json');
+    this.load.json('warrior-atlas-data', '/sprites/warrior/warrior-atlas.json');
+    this.load.atlas('arcane-orb', '/sprites/skills/arcane-orb.png', '/sprites/skills/arcane-orb.json');
+    this.load.atlas('fireball-explosion', '/sprites/skills/fireball-explosion.png', '/sprites/skills/fireball-explosion.json');
+    this.load.atlas('hex-shield', '/sprites/skills/hex-shield.png', '/sprites/skills/hex-shield.json');
+    this.load.atlas('heal-pillar', '/sprites/skills/heal-pillar.png', '/sprites/skills/heal-pillar.json');
+    this.load.atlas('impact-burst', '/sprites/skills/impact-burst.png', '/sprites/skills/impact-burst.json');
     this.load.atlas(
       'player-art',
       '/sprites/player-atlas.png',
@@ -137,6 +197,10 @@ export class WorldScene extends Phaser.Scene {
     this.load.image('station-anvil', '/sprites/station-anvil.png');
     this.load.image('furnace-stone', '/sprites/furnace-stone.png');
     this.load.image('signpost', '/sprites/signpost.png');
+    this.load.spritesheet('chest', '/sprites/chest.png', {
+      frameWidth: 32,
+      frameHeight: 32,
+    });
     this.load.image('resource-rock', '/sprites/resource-rock.png');
     this.load.image('resource-bush', '/sprites/resource-bush.png');
     this.load.image('tree-young', '/sprites/tree-medium.png');
@@ -466,6 +530,128 @@ export class WorldScene extends Phaser.Scene {
 
       makeNameplate(this, '🪧 Placa de Direções', 'object', post.x, post.y - 48);
     }
+
+    for (const chest of TREASURE_CHESTS) {
+      this.add
+        .ellipse(chest.x, chest.y + 10, 32, 12, 0x132b24, 0.45)
+        .setDepth(chest.y - 1);
+
+      const sprite = this.add
+        .sprite(chest.x, chest.y, 'chest', 0)
+        .setScale(1.25)
+        .setOrigin(0.5, 26 / 32)
+        .setDepth(chest.y)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => gameBridge.interact?.(chest.id));
+
+      const nameplate = makeNameplate(
+        this,
+        `🎁 ${chest.name}`,
+        'object',
+        chest.x,
+        chest.y - 36,
+      );
+      this.chestSprites.set(chest.id, { sprite, nameplate, opened: false });
+    }
+
+    // Cenografia: Bancos de madeira na Praça Central
+    this.add
+      .image(PLAZA_CAMPFIRE.x - 52, PLAZA_CAMPFIRE.y - 4, 'world-props', 'camp:bench')
+      .setDepth(PLAZA_CAMPFIRE.y - 4);
+    this.add
+      .image(PLAZA_CAMPFIRE.x + 52, PLAZA_CAMPFIRE.y - 4, 'world-props', 'camp:bench')
+      .setFlipX(true)
+      .setDepth(PLAZA_CAMPFIRE.y - 4);
+
+    // Cenografia: Píer rústico do pescador no Lago dos Juncos
+    const pierPlanks = [
+      { x: 1120, y: 288 },
+      { x: 1144, y: 288 },
+      { x: 1168, y: 288 },
+      { x: 1192, y: 288 },
+    ];
+    for (const plank of pierPlanks) {
+      this.add.rectangle(plank.x, plank.y, 22, 14, 0x5a361e).setDepth(plank.y);
+      this.add.rectangle(plank.x, plank.y - 1, 20, 12, 0x8a5430).setDepth(plank.y);
+    }
+    this.add.ellipse(1202, 290, 8, 4, 0x132b24, 0.5).setDepth(289);
+    this.add.rectangle(1202, 280, 6, 20, 0x4a2a16).setDepth(291);
+
+    // Iluminação: Postes rústicos com lanternas e halos de luz âmbar pulsantes
+    const lampPosts = [
+      { x: 1728, y: 1018 },
+      { x: 1984, y: 1018 },
+      { x: 928, y: 1030 },
+      { x: 1152, y: 1030 },
+    ];
+    for (const [idx, lamp] of lampPosts.entries()) {
+      this.add.ellipse(lamp.x, lamp.y + 12, 16, 6, 0x132b24, 0.45).setDepth(lamp.y - 1);
+      this.add.rectangle(lamp.x, lamp.y - 10, 6, 32, 0x3d2719).setDepth(lamp.y);
+      this.add.rectangle(lamp.x + 4, lamp.y - 24, 10, 3, 0x222222).setDepth(lamp.y + 1);
+      this.add.rectangle(lamp.x + 8, lamp.y - 20, 6, 8, 0xffd166).setDepth(lamp.y + 2);
+      const halo = this.add
+        .ellipse(lamp.x + 8, lamp.y - 18, 56, 38, 0xffbb44, 0.22)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(1);
+      this.lightHalos.push({ halo, baseX: lamp.x + 8, baseY: lamp.y - 18, seed: idx * 1.5 });
+    }
+
+    // Inicialização do Sistema de Partículas Ambientais
+    const embers: NonNullable<typeof this.ambientParticles>['embers'] = [];
+    for (let i = 0; i < 14; i++) {
+      const source = i % 2 === 0 ? PLAZA_CAMPFIRE : CAMPFIRE;
+      const arc = this.add.circle(source.x, source.y, 1.5, 0xffa500, 0.8).setDepth(source.y + 50);
+      embers.push({
+        x: source.x + (Math.random() - 0.5) * 24,
+        y: source.y - Math.random() * 20,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: -0.6 - Math.random() * 0.8,
+        life: Math.random() * 1200,
+        maxLife: 1200 + Math.random() * 600,
+        shape: arc,
+      });
+    }
+
+    const mists: NonNullable<typeof this.ambientParticles>['mists'] = [];
+    for (let i = 0; i < 10; i++) {
+      const shape = this.add
+        .ellipse(2500 + Math.random() * 320, 340 + Math.random() * 260, 48 + Math.random() * 24, 20 + Math.random() * 10, 0xd4e2e0, 0.16)
+        .setDepth(3);
+      mists.push({
+        x: shape.x,
+        y: shape.y,
+        vx: 0.15 + Math.random() * 0.2,
+        minX: 2460,
+        maxX: 2860,
+        shape,
+      });
+    }
+
+    const leaves: NonNullable<typeof this.ambientParticles>['leaves'] = [];
+    for (let i = 0; i < 14; i++) {
+      const color = i % 2 === 0 ? 0x769e40 : 0xb58b42;
+      const shape = this.add.circle(120 + Math.random() * 560, 100 + Math.random() * 700, 2, color, 0.7).setDepth(2000);
+      leaves.push({
+        x: shape.x,
+        y: shape.y,
+        vy: 0.4 + Math.random() * 0.5,
+        seed: Math.random() * 10,
+        shape,
+      });
+    }
+
+    const ripples: NonNullable<typeof this.ambientParticles>['ripples'] = [];
+    for (let i = 0; i < 5; i++) {
+      const shape = this.add.ellipse(1460 + Math.random() * 280, 220 + Math.random() * 160, 10, 5, 0xa0d8ef, 0.35).setDepth(0);
+      ripples.push({
+        x: shape.x,
+        y: shape.y,
+        progress: Math.random(),
+        shape,
+      });
+    }
+
+    this.ambientParticles = { embers, mists, leaves, ripples };
     for (const b of landmarks)
       this.label(
         b.name,
@@ -492,6 +678,13 @@ export class WorldScene extends Phaser.Scene {
     this.label('CAMPOS DO SUL ↓', 1040, 2030);
     this.label('ORCS →', 2260, 1040);
     this.avatar = new PlayerAvatar(this);
+    gameBridge.rogueFeedback = (event, local, sessionId) => {
+      const actor = local ? this.avatar : sessionId ? this.remoteSprites.get(sessionId) : undefined;
+      actor?.playRogueEvent(event, this.time.now);
+      if (actor?.rogue) showRogueEffects(this, event);
+      if (local && event.phase === 'start' && event.skillId) playCombatSound('strike');
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { gameBridge.rogueFeedback = undefined; });
     gameBridge.combatFeedback = (event, local, attackerSession) => {
       this.combat(event, local, attackerSession);
     };
@@ -541,7 +734,7 @@ export class WorldScene extends Phaser.Scene {
     const keydown = (event: KeyboardEvent) => {
       if (!this.active || editable(event.target)) return;
       const key = event.key.toLowerCase().replace('arrow', '');
-      if (['w', 'a', 's', 'd', 'up', 'down', 'left', 'right'].includes(key)) {
+      if (['w', 'a', 's', 'd', 'up', 'down', 'left', 'right', 'shift'].includes(key)) {
         this.pressed.add(key);
         if (event.key.startsWith('Arrow')) event.preventDefault();
       }
@@ -809,7 +1002,7 @@ export class WorldScene extends Phaser.Scene {
         });
         return;
       }
-      if (actor) {
+      if (actor && !event.periodic && !event.rogueAnimation) {
         const facing = facingForCleave(dx, dy, actor.facing);
         actor.playGesture(
           event.skillId === 'magic_dart' ? 'collect' : 'attack',
@@ -1009,11 +1202,14 @@ export class WorldScene extends Phaser.Scene {
     if (this.active) {
       this.accumulator += Math.min(delta, 100);
       while (this.accumulator >= 50) {
-        movement.input(dx, dy);
+        movement.input(dx, dy, this.pressed.has('shift'));
         this.accumulator -= 50;
       }
     } else this.accumulator = 0;
     const next = movement.position;
+    this.avatar.setRoguePresence(farmState.gameplay?.class === 'rogue', farmState.stealthUntil, farmState.poisonUntil, farmState.health, movement.speed * (this.pressed.has('shift') ? 0.6 : 1));
+    this.avatar.setMagePresence(farmState.gameplay?.class === 'mage', farmState.health, movement.speed * (this.pressed.has('shift') ? 0.6 : 1));
+    this.avatar.setWarriorPresence(farmState.gameplay?.class === 'warrior', farmState.health, movement.speed * (this.pressed.has('shift') ? 0.6 : 1));
     const pose = this.avatar.updatePose(
       time,
       next.x,
@@ -1037,6 +1233,9 @@ export class WorldScene extends Phaser.Scene {
         this.remoteSprites.set(id, sprite);
       }
       const point = movement.interpolate(remote.samples, performance.now());
+      sprite.setRoguePresence(remote.class === 'rogue', remote.stealthUntil, remote.poisonUntil, remote.health, remote.speed);
+      sprite.setMagePresence(remote.class === 'mage', remote.health, remote.speed);
+      sprite.setWarriorPresence(remote.class === 'warrior', remote.health, remote.speed);
       sprite.updatePose(
         time,
         point.x,
@@ -1347,6 +1546,99 @@ export class WorldScene extends Phaser.Scene {
         );
       } else {
         gameBridge.selectTarget(null);
+      }
+    }
+
+    // 1. Atualização dos Baús de Tesouro com base nas quests do jogador
+    const currentQuests = farmState.quests ?? [];
+    for (const [chestId, entry] of this.chestSprites) {
+      const isOpened = currentQuests.some(
+        (q) => q.questId === `chest:${chestId}` && q.status === 'completed',
+      );
+      if (isOpened && !entry.opened) {
+        entry.opened = true;
+        entry.sprite.setFrame(1);
+        entry.sprite.disableInteractive();
+        entry.nameplate.setVisible(false);
+
+        // Efeito comemorativo de partículas douradas subindo do baú
+        for (let k = 0; k < 12; k++) {
+          const spark = this.add
+            .circle(entry.sprite.x, entry.sprite.y - 8, 2.5, 0xffd700, 1)
+            .setDepth(entry.sprite.y + 20);
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 14 + Math.random() * 20;
+          this.tweens.add({
+            targets: spark,
+            x: entry.sprite.x + Math.cos(angle) * dist,
+            y: entry.sprite.y - 8 + Math.sin(angle) * dist - 18,
+            alpha: 0,
+            scale: 0.4,
+            duration: 650 + Math.random() * 300,
+            onComplete: () => spark.destroy(),
+          });
+        }
+      } else if (!isOpened && entry.opened) {
+        entry.opened = false;
+        entry.sprite.setFrame(0);
+        entry.sprite.setInteractive({ useHandCursor: true });
+        entry.nameplate.setVisible(true);
+      }
+    }
+
+    // 2. Halos de lanternas pulsantes
+    for (const item of this.lightHalos) {
+      item.halo.setAlpha(0.18 + Math.sin(time / 500 + item.seed) * 0.05);
+    }
+
+    // 3. Partículas Ambientais (Brasas, Névoa, Folhas e Ondulações)
+    if (this.ambientParticles) {
+      const dt = delta / 16.66;
+      for (const e of this.ambientParticles.embers) {
+        e.life += delta;
+        if (e.life >= e.maxLife) {
+          e.life = 0;
+          const source = Math.random() > 0.5 ? PLAZA_CAMPFIRE : CAMPFIRE;
+          e.x = source.x + (Math.random() - 0.5) * 20;
+          e.y = source.y - 6;
+          e.vx = (Math.random() - 0.5) * 0.4;
+          e.vy = -0.6 - Math.random() * 0.8;
+        }
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        const progress = e.life / e.maxLife;
+        e.shape.setPosition(e.x, e.y);
+        e.shape.setAlpha((1 - progress) * 0.85);
+        e.shape.setScale(1 - progress * 0.5);
+      }
+
+      for (const m of this.ambientParticles.mists) {
+        m.x += m.vx * dt;
+        if (m.x > m.maxX) m.x = m.minX;
+        m.shape.setPosition(m.x, m.y);
+        m.shape.setAlpha(0.14 + Math.sin(time / 1000 + m.x) * 0.04);
+      }
+
+      for (const l of this.ambientParticles.leaves) {
+        l.y += l.vy * dt;
+        if (l.y > 800) {
+          l.y = 80;
+          l.x = 100 + Math.random() * 600;
+        }
+        const sway = Math.sin(time / 600 + l.seed) * 0.8;
+        l.shape.setPosition(l.x + sway * 12, l.y);
+      }
+
+      for (const r of this.ambientParticles.ripples) {
+        r.progress += delta / 2600;
+        if (r.progress >= 1) {
+          r.progress = 0;
+          r.x = 1460 + Math.random() * 280;
+          r.y = 220 + Math.random() * 160;
+        }
+        r.shape.setPosition(r.x, r.y);
+        r.shape.setSize(10 + r.progress * 24, 5 + r.progress * 12);
+        r.shape.setAlpha((1 - r.progress) * 0.35);
       }
     }
   }

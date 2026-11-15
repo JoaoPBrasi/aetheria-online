@@ -36,6 +36,9 @@ async function fixture() {
     name: 'Coleta Teste',
     appearance: 'sage',
   });
+  // Estes cenários exercitam personagens desarmados, sem bônus de classe.
+  await db.characterEquipment.deleteMany({ where: { characterId: c.id } });
+  await db.character.update({ where: { id: c.id }, data: { attributes: {} } });
   return c.id;
 }
 it('preserva os slots e equipamentos que uma coleta não altera', async () => {

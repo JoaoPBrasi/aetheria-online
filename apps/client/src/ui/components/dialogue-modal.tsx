@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useSyncExternalStore } from 'react';
-import { NPCS, QUESTS, type NpcId } from '@aetheria/shared';
+import { NPCS, questsForClass, type NpcId } from '@aetheria/shared';
 import { gameBridge } from '../../game/managers/game-bridge';
 
 interface DialogueModalProps {
@@ -8,7 +8,11 @@ interface DialogueModalProps {
   onOpenShop?: () => void;
 }
 
-export function DialogueModal({ npcId, onClose, onOpenShop }: DialogueModalProps) {
+export function DialogueModal({
+  npcId,
+  onClose,
+  onOpenShop,
+}: DialogueModalProps) {
   const npc = NPCS.find((n) => n.id === npcId) ?? NPCS[0]!;
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -19,6 +23,7 @@ export function DialogueModal({ npcId, onClose, onOpenShop }: DialogueModalProps
   );
   const questState = (id: string) =>
     snapshot.quests?.find((quest) => quest.questId === id);
+  const QUESTS = questsForClass(snapshot.gameplay?.class);
   const topics = npc.topics.filter((topic) => {
     const prerequisite = topic.questId
       ? QUESTS[topic.questId]?.requires
@@ -98,7 +103,9 @@ export function DialogueModal({ npcId, onClose, onOpenShop }: DialogueModalProps
           </div>
           <div className="dialogue-header-titles">
             <span className="dialogue-eyebrow">
-              {npc.id === 'mira-merchant' ? 'COMÉRCIO & MERCADO' : 'DIÁLOGO & MISSÕES'}
+              {npc.id === 'mira-merchant'
+                ? 'COMÉRCIO & MERCADO'
+                : 'DIÁLOGO & MISSÕES'}
             </span>
             <h2 className="dialogue-npc-name">{npc.name}</h2>
             <span className="dialogue-npc-title">{npc.title}</span>
@@ -116,7 +123,9 @@ export function DialogueModal({ npcId, onClose, onOpenShop }: DialogueModalProps
 
       <div className="dialogue-body">
         <div className="dialogue-speech-bubble" aria-live="polite">
-          <div className="speech-quote-icon" aria-hidden="true">❝</div>
+          <div className="speech-quote-icon" aria-hidden="true">
+            ❝
+          </div>
           <p>{speech}</p>
         </div>
 
@@ -131,8 +140,12 @@ export function DialogueModal({ npcId, onClose, onOpenShop }: DialogueModalProps
                 onClick={() => handleTurnInQuest(quest.id)}
               >
                 <span className="topic-bullet">🎁</span>
-                <span className="topic-text">Concluir Missão: {quest.title}</span>
-                <span className="topic-badge turn-in-badge">Pronta para Entrega</span>
+                <span className="topic-text">
+                  Concluir Missão: {quest.title}
+                </span>
+                <span className="topic-badge turn-in-badge">
+                  Pronta para Entrega
+                </span>
               </button>
             ))}
 
@@ -167,7 +180,13 @@ export function DialogueModal({ npcId, onClose, onOpenShop }: DialogueModalProps
                 >
                   <span className="topic-bullet">{isQuest ? '📜' : '💬'}</span>
                   <span className="topic-text">{promptText}</span>
-                  {badge && <span className={`topic-badge ${badge === 'Nova Missão' ? 'new-quest-badge' : ''}`}>{badge}</span>}
+                  {badge && (
+                    <span
+                      className={`topic-badge ${badge === 'Nova Missão' ? 'new-quest-badge' : ''}`}
+                    >
+                      {badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -180,7 +199,9 @@ export function DialogueModal({ npcId, onClose, onOpenShop }: DialogueModalProps
                 }}
               >
                 <span className="topic-bullet">↩</span>
-                <span className="topic-text">Ouvir a saudação inicial novamente</span>
+                <span className="topic-text">
+                  Ouvir a saudação inicial novamente
+                </span>
               </button>
             )}
           </div>
@@ -190,10 +211,14 @@ export function DialogueModal({ npcId, onClose, onOpenShop }: DialogueModalProps
       <footer className="dialogue-footer">
         <div className="dialogue-feedback">
           {snapshot.questPending && (
-            <p className="dialogue-status-text" role="status">Confirmando missão…</p>
+            <p className="dialogue-status-text" role="status">
+              Confirmando missão…
+            </p>
           )}
           {snapshot.gameplayError && (
-            <p className="dialogue-error-text" role="alert">{snapshot.gameplayError}</p>
+            <p className="dialogue-error-text" role="alert">
+              {snapshot.gameplayError}
+            </p>
           )}
         </div>
         <button className="dialogue-footer-btn" onClick={onClose}>

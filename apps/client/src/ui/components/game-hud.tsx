@@ -10,7 +10,9 @@ import {
   WORLD_REGIONS,
   SIGNPOSTS,
   type Signpost,
+  TREASURE_CHESTS,
   TILE_SIZE,
+  PLAYER_ATTACK_RANGE,
   isNearRestCampfire,
   CRAFTING_STATIONS,
   craftingStationRange,
@@ -18,7 +20,7 @@ import {
   type Cosmetics,
   cycleNextTarget,
   COMBAT_SKILLS,
-  HOTBAR_SKILL_IDS,
+  skillsForClass, isRogueSkill,
   type SkillId,
 } from '@aetheria/shared';
 import { gameBridge } from '../../game/managers/game-bridge';
@@ -38,7 +40,9 @@ import { QuestJournal } from './quest-journal';
 import { SeedPicker } from './seed-picker';
 import { CharacterSheet } from './character-sheet';
 import { TalentPanel } from './talent-panel';
-import { CharacterPortrait } from './character-portrait';
+import { CharacterIdentityPanel } from './character-identity-panel';
+import { CharacterStatusPanel } from './character-status-panel';
+import { MobileControls } from './mobile-controls';
 import { ShopModal } from './shop-modal';
 import { ZoneBanner } from './zone-banner';
 import { SignpostModal } from './signpost-modal';
@@ -108,6 +112,7 @@ export function GameHud({
   const [dialogueNpc, setDialogueNpc] = useState<string | null>(null);
   const [activeSignpost, setActiveSignpost] = useState<Signpost | null>(null);
   const [seedPlotId, setSeedPlotId] = useState<string>();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [skillCooldowns, setSkillCooldowns] = useState<
     Partial<Record<SkillId, number>>
   >({});
@@ -115,6 +120,15 @@ export function GameHud({
   const triggerSkill = (skillId: SkillId) => {
     const config = COMBAT_SKILLS[skillId];
     if (!config) return;
+    if (isRogueSkill(skillId)) {
+      const snap = gameBridge.getSnapshot();
+      if (snap.actionPending || (snap.health ?? 0) <= 0) return;
+      if ((snap.energy ?? 100) < (config.energyCost ?? 0)) { gameBridge.update({ gameplayError: 'Energia insuficiente.' }); return; }
+      if (skillId === 'shadow_strike' && !snap.currentTargetId) { gameBridge.update({ gameplayError: 'Selecione um monstro vivo.' }); return; }
+      audioManager.unlockAudio();
+      connection?.action({ kind: 'skill', skillId, ...(skillId === 'shadow_strike' ? { targetId: snap.currentTargetId } : {}) });
+      return;
+    }
 
     const now = Date.now();
     const readyAt = skillCooldowns[skillId] ?? 0;
@@ -130,7 +144,7 @@ export function GameHud({
 
     const snap = gameBridge.getSnapshot();
 
-    if (config.type !== 'heal') {
+    if (config.type !== 'heal' && config.type !== 'buff') {
       const targetId = snap.currentTargetId;
       if (!targetId) {
         audioManager.playSfx('ui_click');
@@ -183,6 +197,75 @@ export function GameHud({
       kind: 'skill',
       skillId,
       targetId: snap.currentTargetId ?? undefined,
+    });
+  };
+
+  const handlePlayerAttack = () => {
+    const snap = gameBridge.getSnapshot();
+    if (snap.status !== 'connected' || (snap.health ?? 0) <= 0) return;
+
+    audioManager.unlockAudio();
+    audioManager.playSfx('strike');
+    gameBridge.animateCharacter?.({ kind: 'attack' });
+
+    let targetId = snap.currentTargetId;
+    let monster = snap.monsters?.find(
+      (m) => m.id === targetId && m.state !== 'dead' && m.health > 0,
+    );
+
+    // Se não houver alvo ativo ou se o alvo já foi derrotado, foca o monstro vivo mais próximo
+    if (!monster && snap.monsters && snap.position) {
+      const nextId = cycleNextTarget(snap.monsters, null, snap.position, 500);
+      if (nextId) {
+        targetId = nextId;
+        monster = snap.monsters.find((m) => m.id === nextId);
+        gameBridge.selectTarget(nextId);
+      }
+    }
+
+    if (monster && snap.position) {
+      const monsterName = monster.id.includes('orc')
+        ? 'Orc'
+        : monster.id.includes('skeleton')
+          ? 'Esqueleto'
+          : 'Slime do Campo';
+      const dist = Math.hypot(
+        monster.x - snap.position.x,
+        monster.y - snap.position.y,
+      );
+      // Alcance corpo a corpo (melee): sincronizado com o servidor (PLAYER_ATTACK_RANGE = 64px)
+      if (dist <= PLAYER_ATTACK_RANGE) {
+        connection?.action({ kind: 'attack', targetId: monster.id });
+        gameBridge.update({
+          feedback: `Golpeando ${monsterName}!`,
+          feedbackAt: Date.now(),
+        });
+        return;
+      }
+
+      // Habilidades de alcance conforme a classe
+      const pClass = snap.gameplay?.class;
+      if (pClass === 'rogue' && dist <= 140) {
+        triggerSkill('shadow_strike');
+        return;
+      }
+      if (pClass === 'mage' && dist <= 240) {
+        triggerSkill('magic_dart');
+        return;
+      }
+
+      // Alvo fora de alcance
+      gameBridge.update({
+        feedback: `Aproxime-se de ${monsterName} (${Math.round(dist)}px / ${PLAYER_ATTACK_RANGE}px) para acertar!`,
+        feedbackAt: Date.now(),
+      });
+      return;
+    }
+
+    gameBridge.update({
+      feedback:
+        'Golpe no ar! Aproxime-se de um monstro ou use "Alvo" para focar.',
+      feedbackAt: Date.now(),
     });
   };
   const cast = useSyncExternalStore(
@@ -298,6 +381,24 @@ export function GameHud({
             audioManager.playSfx('ui_click');
             gameBridge.update({
               feedback: `Aproxime-se de ${post.name} para lê-la (${Math.round(dist)}px / 140px).`,
+              feedbackAt: Date.now(),
+            });
+            return;
+          }
+        }
+      }
+
+      if (typeof target === 'string' && target.startsWith('chest-')) {
+        const chest = TREASURE_CHESTS.find((c) => c.id === target);
+        if (chest && now.position) {
+          const dist = Math.hypot(
+            chest.x - now.position.x,
+            chest.y - now.position.y,
+          );
+          if (dist > 80) {
+            audioManager.playSfx('ui_click');
+            gameBridge.update({
+              feedback: `Aproxime-se de ${chest.name} para abri-lo (${Math.round(dist)}px / 76px).`,
               feedbackAt: Date.now(),
             });
             return;
@@ -434,6 +535,28 @@ export function GameHud({
             (p) => p.id === (item.payload as { signpostId: string }).signpostId,
           );
           if (post) setActiveSignpost(post);
+        } else if (item.payload.kind === 'open_chest') {
+          const chestId = (item.payload as { chestId: string }).chestId;
+          const isOpened = now.quests?.some(
+            (q) => q.questId === `chest:${chestId}` && q.status === 'completed',
+          );
+          if (isOpened) {
+            gameBridge.update({
+              feedback: 'Este baú já foi saqueado!',
+              feedbackAt: Date.now(),
+            });
+            return;
+          }
+          audioManager.playSfx('craft');
+          gameBridge.startCast({
+            label: 'Abrindo Baú de Tesouro…',
+            icon: '🎁',
+            durationMs: 1200,
+            payload: item.payload,
+            onComplete: () => {
+              connection?.action(item.payload);
+            },
+          });
         } else {
           connection?.action(item.payload);
         }
@@ -466,7 +589,7 @@ export function GameHud({
       if (!panel && !isNaN(num) && num >= 1 && num <= 8) {
         e.preventDefault();
         if (num >= 1 && num <= 4) {
-          const skillId = HOTBAR_SKILL_IDS[num - 1];
+          const skillId = skillsForClass(gameBridge.getSnapshot().gameplay?.class)[num - 1];
           if (skillId) triggerSkill(skillId);
         } else {
           // Teclas 5 a 8 acionam itens da mochila (slots 0 a 3 do inventário)
@@ -557,7 +680,11 @@ export function GameHud({
       }
       if (k === 'e' || k === ' ') {
         e.preventDefault();
-        act();
+        if (k === ' ') {
+          handlePlayerAttack();
+        } else {
+          act();
+        }
       }
     };
     window.addEventListener('keydown', key);
@@ -569,49 +696,30 @@ export function GameHud({
   return (
     <div className="game-hud medieval-hud">
       <TargetFrame />
-      <div className="hud-identity">
-        <button
-          type="button"
-          className="hud-avatar"
-          title="Equipamentos (C)"
-          aria-label="Abrir ficha do personagem"
-          onClick={() =>
+      <div className="hud-hero-dock">
+        <CharacterIdentityPanel
+          name={name}
+          characterClass={s.gameplay?.class}
+          onOpenCharacterSheet={() =>
             setPanel((p) => (p === 'equipment' ? null : 'equipment'))
           }
-        >
-          <CharacterPortrait look={look} animated={false} />
-        </button>
-        <div>
-          <strong>{name}</strong>
-          <span>Explorador de Brumavale</span>
-          <div
-            className="hud-health-bar"
-            title={`Vida: ${s.health ?? 100}/${s.maxHealth ?? 100} HP`}
-          >
-            <div
-              className="hud-health-fill"
-              style={{
-                width: `${Math.max(
-                  0,
-                  Math.min(
-                    100,
-                    ((s.health ?? 100) / (s.maxHealth ?? 100)) * 100,
-                  ),
-                )}%`,
-              }}
-            />
-            <span className="hud-health-text" data-testid="player-health">
-              {s.health ?? 100} / {s.maxHealth ?? 100} HP
-            </span>
-          </div>
-          <small data-testid="connection-status">
-            {s.status === 'connected' ? 'Conectado' : 'Reconectando…'} ·{' '}
-            <b data-testid="player-count">{s.players} / 16</b> ·{' '}
-            <span className="hud-gold-counter" title="Moedas de Ouro">
-              🪙 {s.gameplay?.gold ?? 0}
-            </span>
-          </small>
-        </div>
+        />
+        <CharacterStatusPanel
+          health={s.health ?? 100}
+          maxHealth={s.maxHealth ?? 100}
+          energy={s.energy ?? 100}
+          maxEnergy={100}
+          gold={s.gameplay?.gold ?? 0}
+          xp={
+            s.gameplay?.skills.find((skill) => skill.profession === 'warrior')
+              ?.xp ?? 0
+          }
+          characterClass={s.gameplay?.class}
+          status={s.status}
+          playerCount={s.players}
+          poisonUntil={s.poisonUntil}
+          stealthUntil={s.stealthUntil}
+        />
       </div>
       <Minimap
         objective={guide?.mapMarker}
@@ -692,9 +800,7 @@ export function GameHud({
           </>
         ) : s.position && isNearRestCampfire(s.position) ? (
           <p>Fogueira · recupere vida fora de combate</p>
-        ) : (
-          <p>Explore. Aproxime-se de um recurso para interagir.</p>
-        )}
+        ) : null}
       </div>
       {s.feedback &&
         !!s.feedbackAt &&
@@ -714,7 +820,9 @@ export function GameHud({
         <Hotbar
           inventory={s.gameplay.inventory}
           equipment={s.gameplay.equipment}
-          cooldowns={skillCooldowns}
+          characterClass={s.gameplay?.class}
+          energy={s.energy}
+          cooldowns={s.gameplay?.class === 'rogue' ? s.gameplay.rogueState?.cooldowns : skillCooldowns}
           onUseSkill={triggerSkill}
           onConsume={(fromIndex) =>
             connection?.action({ kind: 'consume', from: fromIndex })
@@ -725,12 +833,38 @@ export function GameHud({
           onUnequip={() => connection?.action({ kind: 'unequip' })}
         />
       )}
-      <nav className="hud-dock" aria-label="Atalhos do jogo">
+      <MobileControls
+        onInteract={() => gameBridge.interact?.()}
+        onAttack={handlePlayerAttack}
+        onToggleMenu={() => setMobileMenuOpen((v) => !v)}
+        menuOpen={mobileMenuOpen}
+        onCycleTarget={() => {
+          const snap = gameBridge.getSnapshot();
+          const nextId = cycleNextTarget(
+            snap.monsters ?? [],
+            snap.currentTargetId,
+            snap.position,
+            400,
+          );
+          if (nextId) {
+            audioManager.unlockAudio();
+            audioManager.playSfx('ui_click');
+            gameBridge.selectTarget(nextId);
+          }
+        }}
+      />
+      <nav
+        className={`hud-dock ${mobileMenuOpen ? 'mobile-open' : 'mobile-collapsed'}`}
+        aria-label="Atalhos do jogo"
+      >
         <button
           type="button"
           aria-label="Abrir talentos"
           aria-expanded={panel === 'talents'}
-          onClick={() => setPanel((p) => (p === 'talents' ? null : 'talents'))}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setPanel((p) => (p === 'talents' ? null : 'talents'));
+          }}
         >
           <kbd>N</kbd>
           <span>✦</span>Talentos
@@ -738,7 +872,10 @@ export function GameHud({
         <button
           aria-label="Abrir mochila"
           aria-expanded={panel === 'bag'}
-          onClick={() => setPanel((p) => (p === 'bag' ? null : 'bag'))}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setPanel((p) => (p === 'bag' ? null : 'bag'));
+          }}
         >
           <kbd>B</kbd>
           <span>▦</span>Mochila
@@ -747,9 +884,10 @@ export function GameHud({
           type="button"
           aria-label="Abrir equipamentos"
           aria-expanded={panel === 'equipment'}
-          onClick={() =>
-            setPanel((p) => (p === 'equipment' ? null : 'equipment'))
-          }
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setPanel((p) => (p === 'equipment' ? null : 'equipment'));
+          }}
         >
           <kbd>C</kbd>
           <span>⚔</span>Herói
@@ -757,14 +895,20 @@ export function GameHud({
         <div className="dock-divider" />
         <button
           aria-label="Abrir ofícios"
-          onClick={() => setPanel((p) => (p === 'skills' ? null : 'skills'))}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setPanel((p) => (p === 'skills' ? null : 'skills'));
+          }}
         >
           <kbd>L</kbd>
           <span>⚒</span>Ofícios
         </button>
         <button
           aria-label="Abrir horta"
-          onClick={() => setPanel((p) => (p === 'farm' ? null : 'farm'))}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setPanel((p) => (p === 'farm' ? null : 'farm'));
+          }}
         >
           <kbd>H</kbd>
           <span>♧</span>Horta
@@ -774,6 +918,7 @@ export function GameHud({
           aria-label="Abrir diário de missões"
           aria-expanded={panel === 'quests'}
           onClick={() => {
+            setMobileMenuOpen(false);
             audioManager.unlockAudio();
             audioManager.playSfx('ui_click');
             setPanel((p) => (p === 'quests' ? null : 'quests'));
@@ -791,6 +936,7 @@ export function GameHud({
           aria-expanded={panel === 'audio'}
           className={audioSettings.muted ? 'dock-muted-btn' : ''}
           onClick={() => {
+            setMobileMenuOpen(false);
             audioManager.unlockAudio();
             audioManager.playSfx('ui_click');
             setPanel((p) => (p === 'audio' ? null : 'audio'));

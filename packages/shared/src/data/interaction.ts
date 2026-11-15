@@ -27,6 +27,11 @@ import {
 } from './farming.js';
 import { NPCS, type NPCDefinition } from './npcs.js';
 import { SIGNPOSTS, type Signpost } from './world.js';
+import {
+  TREASURE_CHESTS,
+  CHEST_INTERACTION_RANGE,
+  type TreasureChest,
+} from './chests.js';
 const monsterNames = new Map(MONSTERS.map(({ id, name }) => [id, name]));
 export function hasTool(
   s: Pick<GameplaySnapshot, 'inventory' | 'equipment'>,
@@ -155,6 +160,7 @@ export function interaction(
     monster?: MonsterSnapshot;
     npc?: NPCDefinition;
     signpost?: Signpost;
+    chest?: TreasureChest;
     distance: number;
   };
   // Mantém a prioridade original em empate e só materializa o candidato mais próximo.
@@ -165,7 +171,7 @@ export function interaction(
     y: number,
     describe: () => Pick<
       Candidate,
-      'name' | 'node' | 'plot' | 'station' | 'monster' | 'npc' | 'signpost'
+      'name' | 'node' | 'plot' | 'station' | 'monster' | 'npc' | 'signpost' | 'chest'
     >,
   ) {
     if (target && id !== target) return;
@@ -219,13 +225,20 @@ export function interaction(
       name: signpost.name,
       signpost,
     }));
+  for (const chest of TREASURE_CHESTS)
+    consider(chest.id, chest.x, chest.y, () => ({
+      name: chest.name,
+      chest,
+    }));
   const chosen = nearest.value;
   if (!chosen) return undefined;
   const maxRange = chosen.station
     ? craftingStationRange(chosen.station.type)
     : chosen.plot
       ? FARM_RANGE
-      : 72;
+      : chosen.chest
+        ? CHEST_INTERACTION_RANGE
+        : 72;
   if (chosen.distance > maxRange && !(target && chosen.plot)) return undefined;
   let label = '',
     tool: ItemId | undefined,
@@ -278,6 +291,12 @@ export function interaction(
     payload = {
       kind: 'read_signpost',
       signpostId: chosen.signpost.id,
+    };
+  } else if (chosen.chest) {
+    label = 'Abrir ' + chosen.chest.name;
+    payload = {
+      kind: 'open_chest',
+      chestId: chosen.chest.id,
     };
   }
   if (enabled && tool && !hasTool(s, tool)) {

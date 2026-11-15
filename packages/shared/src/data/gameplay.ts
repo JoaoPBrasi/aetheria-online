@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import { ROGUE_SKILL_IDS, type RogueState } from './RogueConfig.js';
+import { MAGE_SKILL_IDS } from './MageConfig.js';
+import { WARRIOR_SKILL_IDS } from './WarriorConfig.js';
+import { HUNTER_SKILL_IDS } from './HunterConfig.js';
 import { CAMPFIRE, CAMPFIRE_REST_RANGE, PLAZA_CAMPFIRE } from './world.js';
 import { EQUIPMENT_SLOTS } from './equipment.js';
 import { TALENT_IDS, type TalentRanks } from './talents.js';
@@ -26,6 +30,11 @@ export const ITEMS = {
   plank: { name: 'Tábua de madeira', stack: 99, tool: false },
   sword: { name: 'Espada de treino', stack: 1, tool: true },
   iron_sword: { name: 'Espada de ferro', stack: 1, tool: true },
+  daggers: { name: 'Adagas de treino', stack: 1, tool: true },
+  oak_staff: { name: 'Cajado de Carvalho', stack: 1, tool: true },
+  iron_daggers: { name: 'Adagas de ferro', stack: 1, tool: true },
+  bow: { name: 'Arco de treino', stack: 1, tool: true },
+  hunting_bow: { name: 'Arco de caça', stack: 1, tool: true },
   slime_goo: { name: 'Gosma de slime', stack: 99, tool: false },
   cloth_hood: { name: 'Capuz de pano', stack: 1, tool: false },
   iron_helmet: { name: 'Elmo de ferro', stack: 1, tool: false },
@@ -45,14 +54,22 @@ export const ROASTED_TURNIP_HEAL = 20;
 export const PLAYER_ATTACK_RANGE = 64;
 export const PLAYER_ATTACK_COOLDOWN_MS = 400;
 export const UNARMED_DAMAGE = 20;
-export const WEAPON_DAMAGE = { sword: 30, iron_sword: 45 } as const;
+export const WEAPON_DAMAGE = {
+  sword: 30,
+  iron_sword: 45,
+  daggers: 22,
+  iron_daggers: 32,
+  oak_staff: 28,
+  bow: 24,
+  hunting_bow: 36,
+} as const;
 export type WeaponId = keyof typeof WEAPON_DAMAGE;
 
 export function equippedWeapon(
   equipment: readonly { slot: string; itemId: ItemId }[],
 ): WeaponId | undefined {
   const item = equipment.find(({ slot }) => slot === 'tool')?.itemId;
-  return item === 'sword' || item === 'iron_sword' ? item : undefined;
+  return item && item in WEAPON_DAMAGE ? item as WeaponId : undefined;
 }
 export interface Slot {
   index: number;
@@ -60,6 +77,9 @@ export interface Slot {
   quantity: number;
 }
 export interface GameplaySnapshot {
+  class?: import('./classes.js').CharacterClass;
+  energy?: number;
+  rogueState?: RogueState;
   characterId: string;
   revision: number;
   gold: number;
@@ -81,6 +101,20 @@ export function combatWeapon({
     return 'iron_sword';
   if (inventory.some((item) => item.itemId === 'sword' && item.quantity > 0))
     return 'sword';
+  if (
+    inventory.some((item) => item.itemId === 'iron_daggers' && item.quantity > 0)
+  )
+    return 'iron_daggers';
+  if (inventory.some((item) => item.itemId === 'daggers' && item.quantity > 0))
+    return 'daggers';
+  if (inventory.some((item) => item.itemId === 'oak_staff' && item.quantity > 0))
+    return 'oak_staff';
+  if (
+    inventory.some((item) => item.itemId === 'hunting_bow' && item.quantity > 0)
+  )
+    return 'hunting_bow';
+  if (inventory.some((item) => item.itemId === 'bow' && item.quantity > 0))
+    return 'bow';
   return undefined;
 }
 export const PROFESSION_NAMES: Record<string, string> = {
@@ -148,6 +182,9 @@ const recipeIds = [
   'iron_ingot',
   'iron_axe',
   'iron_sword',
+  'iron_daggers',
+  'oak_staff',
+  'hunting_bow',
   'roasted_turnip',
 ] as const;
 export type RecipeId = (typeof recipeIds)[number];
@@ -163,6 +200,9 @@ export interface CraftingRecipe {
 }
 
 export const CRAFTING_RECIPES: Record<RecipeId, CraftingRecipe> = {
+  iron_daggers: { id: 'iron_daggers', name: 'Adagas de ferro', station: 'forge', inputs: [{ itemId: 'iron_ingot', quantity: 2 }, { itemId: 'wood', quantity: 1 }, { itemId: 'fiber', quantity: 1 }], output: { itemId: 'iron_daggers', quantity: 1 }, profession: 'blacksmith', xp: 35 },
+  oak_staff: { id: 'oak_staff', name: 'Cajado de Carvalho', station: 'forge', inputs: [{ itemId: 'iron_ingot', quantity: 2 }, { itemId: 'wood', quantity: 2 }, { itemId: 'fiber', quantity: 1 }], output: { itemId: 'oak_staff', quantity: 1 }, profession: 'blacksmith', xp: 35 },
+  hunting_bow: { id: 'hunting_bow', name: 'Arco de Caça', station: 'forge', inputs: [{ itemId: 'iron_ingot', quantity: 1 }, { itemId: 'wood', quantity: 2 }, { itemId: 'fiber', quantity: 2 }], output: { itemId: 'hunting_bow', quantity: 1 }, profession: 'blacksmith', xp: 35 },
   roasted_turnip: {
     id: 'roasted_turnip',
     name: 'Nabo assado',
@@ -496,6 +536,8 @@ export type CombatFeedback =
       lethal: boolean;
       isCrit?: boolean;
       skillId?: string;
+      rogueAnimation?: import('./RogueConfig.js').RogueAnimation;
+      periodic?: boolean;
     }
   | {
       kind: 'hurt' | 'heal' | 'dodge';
@@ -598,8 +640,24 @@ export const GameActionSchema = z.discriminatedUnion('kind', [
     .object({
       ...base,
       kind: z.literal('skill'),
-      skillId: z.enum(['cleave', 'charge', 'heal', 'magic_dart']),
+      skillId: z.enum([
+        'cleave',
+        'charge',
+        'heal',
+        'magic_dart',
+        ...WARRIOR_SKILL_IDS,
+        ...MAGE_SKILL_IDS,
+        ...HUNTER_SKILL_IDS,
+        ...ROGUE_SKILL_IDS,
+      ]),
       targetId: z.string().max(40).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      ...base,
+      kind: z.literal('open_chest'),
+      chestId: z.string().max(40),
     })
     .strict(),
 ]);

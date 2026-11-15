@@ -5,6 +5,7 @@ export const MovementInputSchema = z
     seq: z.number().int().min(1).max(2147483647),
     dx: z.number().int().min(-1).max(1),
     dy: z.number().int().min(-1).max(1),
+    walk: z.boolean().optional(),
   })
   .strict();
 export type MovementInput = z.infer<typeof MovementInputSchema>;
@@ -27,7 +28,7 @@ export class MovementQueue {
     const input = this.queue.shift();
     if (!input) return undefined;
     return {
-      ...moveInWorld(x, y, input.dx, input.dy, 0.05, speed),
+      ...moveInWorld(x, y, input.dx, input.dy, 0.05, input.walk ? (speed ?? 160) * 0.6 : speed),
       seq: input.seq,
       direction:
         input.dy < 0

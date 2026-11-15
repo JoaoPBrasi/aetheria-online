@@ -22,7 +22,12 @@ export const ChatBox = memo(function ChatBox({
   const [filter, setFilter] = useState<'all' | 'local' | 'global'>('all');
   const [inputText, setInputText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
-  const [minimized, setMinimized] = useState(false);
+  const [minimized, setMinimized] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth <= 850;
+    }
+    return false;
+  });
 
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);

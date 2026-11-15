@@ -1,0 +1,93 @@
+{
+  "name": "Mago Arcano de Brumavale",
+  "classId": "mage",
+  "frameSize": [64, 64],
+  "footPivot": [32, 48],
+  "directions": ["south", "east", "north", "west", "south-east", "north-east", "north-west", "south-west"],
+  "canonicalDirections": ["down", "right", "up", "left"],
+  "palette": [
+    "#0b0c16",
+    "#181a30",
+    "#262d57",
+    "#3d4d8a",
+    "#6176be",
+    "#99b2e8",
+    "#2d183d",
+    "#4c2657",
+    "#763d7e",
+    "#f2c374",
+    "#a47040",
+    "#e29a45"
+  ],
+  "rotations": {
+    "south": "rotations/south.png",
+    "east": "rotations/east.png",
+    "north": "rotations/north.png",
+    "west": "rotations/west.png",
+    "south-east": "rotations/south-east.png",
+    "north-east": "rotations/north-east.png",
+    "north-west": "rotations/north-west.png",
+    "south-west": "rotations/south-west.png"
+  },
+  "animations": {
+    "cast_fireball": {
+      "name": "cast_fireball",
+      "frameCount": 6,
+      "fps": 10,
+      "loop": false,
+      "directions": {
+        "south": "animations/cast/south",
+        "east": "animations/cast/east",
+        "north": "animations/cast/north",
+        "west": "animations/cast/west"
+      }
+    }
+  },
+  "vfx": {
+    "arcane-orb": {
+      "type": "projectile",
+      "sheet": "vfx/arcane-orb.png",
+      "json": "vfx/arcane-orb.json",
+      "frames": 8,
+      "fps": 12,
+      "loop": true,
+      "size": [48, 48]
+    },
+    "impact-burst": {
+      "type": "impact",
+      "sheet": "vfx/impact-burst.png",
+      "json": "vfx/impact-burst.json",
+      "frames": 7,
+      "fps": 16,
+      "loop": false,
+      "size": [64, 64]
+    },
+    "fireball-explosion": {
+      "type": "explosion",
+      "sheet": "vfx/fireball-explosion.png",
+      "json": "vfx/fireball-explosion.json",
+      "frames": 12,
+      "fps": 14,
+      "loop": false,
+      "size": [96, 96]
+    },
+    "hex-shield": {
+      "type": "barrier",
+      "sheet": "vfx/hex-shield.png",
+      "json": "vfx/hex-shield.json",
+      "frames": 16,
+      "fps": 12,
+      "loop": true,
+      "size": [136, 112]
+    },
+    "heal-pillar": {
+      "type": "heal",
+      "sheet": "vfx/heal-pillar.png",
+      "json": "vfx/heal-pillar.json",
+      "frames": 12,
+      "fps": 12,
+      "loop": true,
+      "size": [80, 112]
+    }
+  }
+}

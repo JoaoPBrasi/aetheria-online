@@ -158,7 +158,8 @@ export class IdentityRepository {
       initialEquipment.push({ slot: 'head', itemId: 'cloth_hood' });
     } else if (charClass === 'rogue') {
       initialEquipment.push({ slot: 'feet', itemId: 'leather_boots' });
-      initialEquipment.push({ slot: 'tool', itemId: 'iron_sword' });
+      initialEquipment.push({ slot: 'tool', itemId: 'daggers' });
+      initialEquipment.push({ slot: 'head', itemId: 'cloth_hood' });
     }
 
     try {

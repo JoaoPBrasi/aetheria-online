@@ -19,6 +19,11 @@ export class PlayerPresence extends Schema {
   declare maxHealth: number;
   declare movementSpeed: number;
   declare weapon: WeaponId | '';
+  declare class: string;
+  declare energy: number;
+  declare stealthUntil: number;
+  declare poisonUntil: number;
+  declare deadUntil: number;
   constructor() {
     super();
     this.characterId = '';
@@ -38,6 +43,7 @@ export class PlayerPresence extends Schema {
     this.maxHealth = 100;
     this.movementSpeed = BASE_MOVEMENT_SPEED;
     this.weapon = '';
+    this.class = 'warrior'; this.energy = 100; this.stealthUntil = 0; this.poisonUntil = 0; this.deadUntil = 0;
   }
 }
 defineTypes(PlayerPresence, {
@@ -58,6 +64,7 @@ defineTypes(PlayerPresence, {
   maxHealth: 'int32',
   movementSpeed: 'float64',
   weapon: 'string',
+  class: 'string', energy: 'uint8', stealthUntil: 'float64', poisonUntil: 'float64', deadUntil: 'float64',
 });
 export class WorldState extends Schema {
   declare mapId: string;

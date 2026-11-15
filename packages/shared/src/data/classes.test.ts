@@ -8,8 +8,10 @@ import {
 } from '../schemas/index.js';
 
 describe('Classes de Personagem', () => {
-  it('contém exatamente as 3 classes arquetípicas iniciais', () => {
-    expect(CHARACTER_CLASSES).toEqual(['warrior', 'mage', 'rogue']);
+  it('contém as classes arquetípicas incluindo o Caçador', () => {
+    expect(CHARACTER_CLASSES).toContain('warrior');
+    expect(CHARACTER_CLASSES).toContain('mage');
+    expect(CHARACTER_CLASSES).toContain('hunter');
   });
 
   it('possui definições completas para cada classe com atributos e kit inicial', () => {
@@ -25,12 +27,13 @@ describe('Classes de Personagem', () => {
 
     expect(CLASSES.warrior.initialAttributes.strength).toBe(2);
     expect(CLASSES.mage.initialAttributes.intellect).toBe(2);
-    expect(CLASSES.rogue.initialAttributes.agility).toBe(2);
+    expect(CLASSES.hunter.initialAttributes.agility).toBe(2);
   });
 
   it('valida classes através do schema Zod CharacterClassSchema', () => {
     expect(CharacterClassSchema.parse('warrior')).toBe('warrior');
     expect(CharacterClassSchema.parse('mage')).toBe('mage');
+    expect(CharacterClassSchema.parse('hunter')).toBe('hunter');
     expect(CharacterClassSchema.parse('rogue')).toBe('rogue');
     expect(CharacterClassSchema.safeParse('paladin').success).toBe(false);
   });

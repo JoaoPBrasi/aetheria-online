@@ -21,6 +21,7 @@ export interface ActiveCast {
 
 /** External store: React receives coarse snapshots, never frame-by-frame updates. */
 export class GameBridge {
+  rogueFeedback?: (event: import('@aetheria/shared').RogueAbilityEvent, local: boolean, sessionId?: string) => void;
   interact?: (
     target?: string,
     options?: {

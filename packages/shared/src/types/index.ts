@@ -17,6 +17,10 @@ export interface GameSnapshot {
   forage?: import('../data/resources.js').ForageNode[];
   monsters?: import('../data/gameplay.js').MonsterSnapshot[];
   health?: number;
+  energy?: number;
+  stealthUntil?: number;
+  poisonUntil?: number;
+  deadUntil?: number;
   maxHealth?: number;
   worldTime?: number;
   inputBlocked?: boolean;

@@ -1,4 +1,4 @@
-export const CHARACTER_CLASSES = ['warrior', 'mage', 'rogue'] as const;
+export const CHARACTER_CLASSES = ['warrior', 'mage', 'hunter', 'rogue'] as const;
 export type CharacterClass = (typeof CHARACTER_CLASSES)[number];
 
 export interface ClassDefinition {
@@ -53,6 +53,21 @@ export const CLASSES: Record<CharacterClass, ClassDefinition> = {
       description: 'Amuleto Místico da Floresta e manto de viajante',
     },
   },
+  hunter: {
+    id: 'hunter',
+    name: 'Caçador',
+    title: 'Rastreador dos Bosques',
+    icon: '🏹',
+    description:
+      'Mestre do combate à distância com arco, armadilhas e sobrevivência. Mantém os monstros afastados com disparos desacelerantes e recuos velozes.',
+    playstyle: 'Combate à distância, armadilhas, kite contínuo e alta mobilidade.',
+    primaryAttributes: 'Agilidade e Sorte',
+    initialAttributes: { agility: 2, luck: 1 },
+    startingKit: {
+      tool: 'bow',
+      description: 'Arco de Caça recurvo e aljava de flechas',
+    },
+  },
   rogue: {
     id: 'rogue',
     name: 'Ladino',
@@ -60,12 +75,12 @@ export const CLASSES: Record<CharacterClass, ClassDefinition> = {
     icon: '🗡️',
     description:
       'Rápido, acrobático e oportunista. Move-se com grande velocidade, esquivando-se de ataques e desferindo golpes críticos fulminantes.',
-    playstyle: 'Mobilidade extrema, alta esquiva e acertos críticos mortais.',
+    playstyle: 'DPS físico com duas adagas, veneno, furtividade e mobilidade.',
     primaryAttributes: 'Agilidade e Sorte',
     initialAttributes: { agility: 2, luck: 1 },
     startingKit: {
-      tool: 'leather_boots',
-      description: 'Botas Leves de Caçador e lâmina rápida de aço',
+      tool: 'daggers',
+      description: 'Duas adagas de treino, capuz e botas de couro',
     },
   },
 };

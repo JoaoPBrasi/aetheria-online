@@ -35,6 +35,7 @@ export const movement = {
       hairStyle: string;
       direction: Facing;
       weapon?: WeaponId;
+      class: string; health: number; stealthUntil: number; poisonUntil: number; speed: number;
     }
   >(),
   send: undefined as ((input: MovementInput) => void) | undefined,
@@ -48,12 +49,12 @@ export const movement = {
     this.direction = 'down';
     this.cosmetics = { ...DEFAULT_COSMETICS };
   },
-  input(dx: number, dy: number) {
+  input(dx: number, dy: number, walk = false) {
     if (!this.send || this.pending.length >= 8) return;
     // Um pulso neutro ainda permite confirmar os últimos passos após soltar a tecla.
     if (!dx && !dy && !this.pending.some((input) => input.dx || input.dy))
       return;
-    const input = { seq: ++this.seq, dx: Math.sign(dx), dy: Math.sign(dy) };
+    const input = { seq: ++this.seq, dx: Math.sign(dx), dy: Math.sign(dy), ...(walk ? { walk: true } : {}) };
     this.pending.push(input);
     this.direction = facingFromInput(input.dx, input.dy, this.direction);
     this.position = moveInWorld(
@@ -62,7 +63,7 @@ export const movement = {
       input.dx,
       input.dy,
       0.05,
-      this.speed,
+      walk ? this.speed * 0.6 : this.speed,
     );
     this.send(input);
   },
@@ -89,7 +90,7 @@ export const movement = {
           i.dx,
           i.dy,
           0.05,
-          this.speed,
+          i.walk ? this.speed * 0.6 : this.speed,
         );
       }
     }
@@ -112,6 +113,7 @@ export const movement = {
         hairStyle: p.hairStyle,
         direction: validFacing(p.direction),
         weapon: p.weapon || undefined,
+        class: p.class, health: p.health, stealthUntil: p.stealthUntil, poisonUntil: p.poisonUntil, speed: p.movementSpeed,
         connected: p.connected,
         samples,
       });

@@ -14,7 +14,6 @@ import {
   cropStatusLabel,
   farmInteraction,
   type FarmSnapshot,
-  hasTool,
   type CharacterQuestState,
   type GameplaySnapshot,
   type ItemId,
@@ -141,6 +140,7 @@ function ironBladeStep(
   quest: CharacterQuestState | undefined,
   gameplay?: GameplaySnapshot,
 ): GuideStep {
+  const weapon = classQuestWeapon(gameplay?.class);
   if (!quest)
     return {
       title: 'Nova missão: A Primeira Lâmina de Ferro',
@@ -156,12 +156,12 @@ function ironBladeStep(
 
   if (
     gameplay &&
-    hasTool(gameplay, 'iron_sword') &&
+    equippedWeapon(gameplay.equipment) === weapon.itemId &&
     (quest.progress.forge_blade ?? 0) > 0
   )
     return {
       title: 'Derrote um Orc Batedor',
-      hint: 'Equipe a espada de ferro e recue quando o orc anunciar o golpe.',
+      hint: `Use ${weapon.name} na mão principal e recue quando o orc anunciar o golpe.`,
       target: { x: scout.spawnX, y: scout.spawnY },
     };
 
@@ -170,6 +170,12 @@ function ironBladeStep(
       (sum, slot) => sum + (slot.itemId === item ? slot.quantity : 0),
       0,
     ) ?? 0;
+  if (quantity(weapon.itemId) > 0 && (quest.progress.forge_blade ?? 0) > 0)
+    return {
+      title: `Equipe ${weapon.name}`,
+      hint: 'Abra a mochila e equipe a arma na mão principal antes de enfrentar o Orc Batedor.',
+      target: { x: scout.spawnX, y: scout.spawnY },
+    };
   const missingIngots = Math.max(0, 2 - quantity('iron_ingot'));
   if (quantity('iron_ore') < missingIngots * 2)
     return {
@@ -178,12 +184,15 @@ function ironBladeStep(
       target: quarry,
     };
   const needsCharcoal = quantity('charcoal') < missingIngots;
-  if (quantity('wood') < (needsCharcoal ? 3 : 1))
+  if (
+    quantity('wood') <
+    (needsCharcoal ? 2 : 0) + (gameplay?.class === 'mage' ? 2 : 1)
+  )
     return {
       title: 'Corte madeira no Bosque Antigo',
       hint: needsCharcoal
         ? 'Separe duas madeiras para o carvão e uma para o cabo.'
-        : 'Separe uma madeira para o cabo da espada.',
+        : `Separe madeira para ${weapon.name}.`,
       target: grove,
     };
   if (needsCharcoal)
@@ -197,13 +206,13 @@ function ironBladeStep(
       title: 'Funda ferro na Fornalha',
       hint:
         missingIngots === 1
-          ? 'Falta um lingote para a espada.'
-          : 'Faça dois lingotes para a espada.',
+          ? `Falta um lingote para ${weapon.name}.`
+          : `Faça dois lingotes para ${weapon.name}.`,
       target: furnace,
     };
   return {
-    title: 'Forje a espada de ferro',
-    hint: 'Use dois lingotes e uma madeira na Forja do Ferreiro.',
+    title: `Fabrique ${weapon.name}`,
+    hint: `Use ${weapon.materials} na Forja do Ferreiro.`,
     target: forge,
   };
 }
@@ -292,3 +301,4 @@ function guideWithDirection(
         : `${arrow} ${direction} · ${Math.ceil(distance / TILE_SIZE)} tiles`,
   };
 }
+import { classQuestWeapon, equippedWeapon } from '@aetheria/shared';

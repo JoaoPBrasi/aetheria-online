@@ -1,4 +1,17 @@
-export type SkillId = 'cleave' | 'charge' | 'heal' | 'magic_dart';
+import { ROGUE_SKILLS, ROGUE_SKILL_IDS, type RogueSkillId } from './RogueConfig.js';
+import { MAGE_SKILLS, MAGE_SKILL_IDS, type MageSkillId } from './MageConfig.js';
+import { WARRIOR_SKILLS, WARRIOR_SKILL_IDS, type WarriorSkillId } from './WarriorConfig.js';
+import { HUNTER_SKILLS, HUNTER_SKILL_IDS, type HunterSkillId } from './HunterConfig.js';
+
+export type SkillId =
+  | 'cleave'
+  | 'charge'
+  | 'heal'
+  | 'magic_dart'
+  | WarriorSkillId
+  | MageSkillId
+  | HunterSkillId
+  | RogueSkillId;
 
 export interface SkillDefinition {
   id: SkillId;
@@ -7,13 +20,18 @@ export interface SkillDefinition {
   description: string;
   cooldownMs: number;
   range: number;
-  type: 'melee' | 'dash' | 'heal' | 'ranged';
+  type: 'melee' | 'dash' | 'heal' | 'ranged' | 'mobility' | 'buff' | 'area';
+  energyCost?: number;
   baseDamage?: number;
   damageMultiplier?: number;
   healAmount?: number;
 }
 
 export const COMBAT_SKILLS: Record<SkillId, SkillDefinition> = {
+  ...WARRIOR_SKILLS,
+  ...MAGE_SKILLS,
+  ...HUNTER_SKILLS,
+  ...ROGUE_SKILLS,
   cleave: {
     id: 'cleave',
     name: 'Golpe Fendido',
@@ -61,13 +79,20 @@ export const COMBAT_SKILLS: Record<SkillId, SkillDefinition> = {
 };
 
 export const HOTBAR_SKILL_IDS: readonly SkillId[] = [
-  'cleave',
+  'rending_strike',
   'charge',
-  'heal',
-  'magic_dart',
+  'slam',
+  'battle_cry',
 ];
 
 export const CRIT_CHANCE = 0.15;
+export const skillsForClass = (characterClass?: string): readonly SkillId[] => {
+  if (characterClass === 'warrior') return WARRIOR_SKILL_IDS;
+  if (characterClass === 'mage') return MAGE_SKILL_IDS;
+  if (characterClass === 'hunter') return HUNTER_SKILL_IDS;
+  if (characterClass === 'rogue') return ROGUE_SKILL_IDS;
+  return WARRIOR_SKILL_IDS;
+};
 export const CRIT_MULTIPLIER = 1.5;
 
 /**
