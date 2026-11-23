@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Aetheria · Atelier do personagem</title>
+  <link rel="stylesheet" href="/src/character-lab.css" />
+  <body>
+    <header>
+      <div>
+        <small>AETHERIA ONLINE · PRÉVIA VISUAL</small>
+        <h1>Atelier do personagem</h1>
+        <p>Uma identidade. Cada peça, uma nova história.</p>
+      </div>
+      <a href="/">Voltar ao jogo</a>
+    </header>
+    <main>
+      <section class="panel controls">
+        <h2>Seu aventureiro</h2>
+        <p class="muted">Experimente uma primeira combinação.</p>
+        <label for="hair">Cabelo</label
+        ><select id="hair">
+          <option value="short">Curto com franja</option>
+          <option value="none">Sem cabelo</option>
+        </select>
+        <label for="hair-color"
+          >Cor do cabelo <input id="hair-color" type="color" value="#70412d"
+        /></label>
+        <label for="eyes"
+          >Cor dos olhos <input id="eyes" type="color" value="#41a9d4"
+        /></label>
+        <p class="hint">
+          Abra o seletor para escolher a cor. Confira os detalhes no retrato
+          ampliado.
+        </p>
+        <label for="outfit-color"
+          >Cor da túnica <input id="outfit-color" type="color" value="#55765a"
+        /></label>
+        <fieldset>
+          <legend>Equipamento de demonstração</legend>
+          <label
+            ><input type="checkbox" id="armor" /> Vestir peitoral de aço</label
+          ><label><input type="checkbox" id="helmet" /> Vestir capacete</label>
+        </fieldset>
+        <button id="reset">Restaurar aparência</button>
+      </section>
+      <section class="panel stage">
+        <div class="stage-heading">
+          <h2>Prévia animada</h2>
+          <span id="frame">Carregando…</span>
+        </div>
+        <canvas
+          id="stage"
+          width="576"
+          height="400"
+          aria-label="Personagem animado e vistas nas quatro direções"
+        ></canvas>
+        <div class="toolbar">
+          <label
+            >Ação
+            <select id="action">
+              <option value="Idle">Parado</option>
+              <option value="Walk">Caminhar</option>
+              <option value="Strike">Golpe horizontal</option>
+            </select></label
+          ><label
+            >Direção
+            <select id="direction">
+              <option value="Down">Frente</option>
+              <option value="Side">Direita</option>
+              <option value="Left">Esquerda</option>
+              <option value="Up">Costas</option>
+            </select></label
+          >
+        </div>
+        <div class="toolbar">
+          <button id="play" aria-pressed="false">Pausar</button
+          ><button id="step">Próximo quadro</button
+          ><button id="export">Salvar aparência PNG</button>
+        </div>
+        <p class="hint">
+          O golpe demonstra a pose corporal, ainda sem arma. Arte de cabelo e
+          roupa provisória.
+        </p>
+      </section>
+      <aside class="panel details">
+        <h2>Detalhes do rosto</h2>
+        <canvas
+          id="portrait"
+          width="192"
+          height="224"
+          aria-label="Rosto ampliado"
+        ></canvas>
+        <h3>Como as peças se combinam</h3>
+        <ul>
+          <li>Corpo dividido em partes.</li>
+          <li>Cabelo acompanha a cabeça.</li>
+          <li>Capacete esconde o cabelo.</li>
+          <li>Peitoral substitui a túnica.</li>
+        </ul>
+        <p id="status" role="status">Preparando as animações…</p>
+        <p class="hint">Experimento local. Não altera seu personagem salvo.</p>
+      </aside>
+    </main>
+    <script type="module" src="/src/character-lab.js"></script>
+  </body>
+</html>
