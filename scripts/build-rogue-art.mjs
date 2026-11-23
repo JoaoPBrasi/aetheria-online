@@ -5,91 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = new URL('../art/sprites/', import.meta.url);
 const output = new URL('rogue/', root);
-const definitions = {
-  idle: ['rogue/body/Idle', 'Sheet'],
-  walk: ['rogue/body/Walk', 'Sheet'],
-  run: ['rogue/body/Run', 'Sheet'],
-  slash: ['rogue/body/Slice', 'Body'],
-  pierce: ['rogue/body/Pierce', 'Body'],
-  collect: ['rogue/body/Collect', 'Sheet'],
-  hit: ['rogue/body/Hit', 'Sheet'],
-  death: ['rogue/body/Death', 'Sheet'],
-  carry_idle: ['rogue/body/Carry_Idle', 'Sheet'],
-  carry_walk: ['rogue/body/Carry_Walk', 'Sheet'],
-  carry_run: ['rogue/body/Carry_Run', 'Sheet'],
-  crush: ['rogue/body/Crush', 'Sheet'],
-  fishing: ['rogue/body/Fishing', 'Sheet'],
-  watering: ['rogue/body/Watering', 'Sheet'],
-};
 const range = (length) => Array.from({ length }, (_, i) => i);
-const prototypeMoves = [
-  {
-    id: 'idle',
-    source: 'idle',
-    frames: range(4),
-    fps: 5,
-    loop: true,
-    weapon: true,
-  },
-  {
-    id: 'walk',
-    source: 'walk',
-    frames: range(6),
-    fps: 10,
-    loop: true,
-    weapon: true,
-  },
-  { id: 'run', source: 'run', frames: range(6), fps: 14, loop: true },
-  {
-    id: 'attack',
-    source: 'slash',
-    frames: [0, 2, 3, 4, 6],
-    fps: 18,
-    contact: 2,
-    weapon: true,
-  },
-  {
-    id: 'quick_slash',
-    source: 'slash',
-    frames: [1, 2, 3, 4, 5, 6],
-    fps: 20,
-    contact: 2,
-    weapon: true,
-  },
-  {
-    id: 'precise_thrust',
-    source: 'pierce',
-    frames: range(8),
-    fps: 24,
-    contact: 3,
-    weapon: true,
-  },
-  {
-    id: 'sidestep',
-    source: 'run',
-    frames: [0, 1, 2, 4, 5, 0],
-    fps: 24,
-    contact: 1,
-  },
-  {
-    id: 'smoke_bomb',
-    source: 'collect',
-    frames: range(8),
-    fps: 16,
-    contact: 3,
-  },
-  { id: 'hit', source: 'hit', frames: range(4), fps: 14, weapon: true },
-  { id: 'death', source: 'death', frames: range(8), fps: 12 },
-  {
-    id: 'respawn',
-    source: 'idle',
-    frames: [0, 1, 2, 3, 2, 0],
-    fps: 12,
-    weapon: true,
-  },
-];
-
-// As poses usam a mesma base corporal dos habitantes de Brumavale.
+// Contratos de ação preservados; os pixels vêm exclusivamente do NPC Rogue.
 const move = (id, source, frames, fps = 12, loop = false, contact) => ({
   id,
   source,
@@ -138,48 +55,10 @@ const moves = [
   move('victory', 'slash', [0, 1, 2, 1, 2, 1, 0, 7], 10),
   move('stunned', 'hit', [1, 2, 1, 2], 6, true),
 ];
-void prototypeMoves;
-const baseNames = {
-  idle: 'Idle',
-  walk: 'Walk',
-  run: 'Run',
-  slash: 'Slice',
-  pierce: 'Pierce',
-  collect: 'Collect',
-  hit: 'Hit',
-  death: 'Death',
-  carry_idle: 'Carry_Idle',
-  carry_walk: 'Carry_Walk',
-  carry_run: 'Carry_Run',
-  crush: 'Crush',
-  fishing: 'Fishing',
-  watering: 'Watering',
-};
+
 const pack =
   process.env.ROGUE_ASSET_ROOT ??
   'C:/Users/paulo/Pictures/Pixel Crawler - Free Pack 2.11/Pixel Crawler - Free Pack';
-await mkdir(new URL('rogue/body/', root), { recursive: true });
-for (const [id, name] of Object.entries(baseNames))
-  for (const direction of ['Down', 'Side', 'Up']) {
-    const folder = name.startsWith('Carry') ? name : name + '_Base';
-    const sourceDirection =
-      id === 'pierce' && direction === 'Up' ? 'Top' : direction;
-    const suffix = ['slash', 'pierce'].includes(id) ? 'Body' : 'Sheet';
-    await writeFile(
-      new URL(
-        'rogue/body/' + name + '_' + direction + '-' + suffix + '.png',
-        root,
-      ),
-      await readFile(
-        path.join(
-          pack,
-          'Entities/Characters/Body_A/Animations',
-          folder,
-          name + '_' + sourceDirection + '-Sheet.png',
-        ),
-      ),
-    );
-  }
 for (const [id, count, loop] of [
   ['carry_idle', 4, true],
   ['carry_walk', 6, true],
@@ -204,14 +83,24 @@ for (const [id, count, loop] of [
 for (const m of moves) m.weapon = false;
 
 const sources = {};
-for (const [id, [prefix, suffix]] of Object.entries(definitions)) {
-  for (const direction of ['Down', 'Side', 'Up']) {
-    const uri = new URL(`${prefix}_${direction}-${suffix}.png`, root);
-    sources[`${id}-${direction.toLowerCase()}`] =
-      'data:image/png;base64,' + (await readFile(uri)).toString('base64');
-  }
+await mkdir(new URL('original/', output), { recursive: true });
+const publicOriginal = new URL(
+  '../apps/client/public/sprites/rogue/original/',
+  import.meta.url,
+);
+await mkdir(publicOriginal, { recursive: true });
+for (const name of ['Idle', 'Run', 'Death']) {
+  const data = await readFile(
+    path.join(pack, "Entities/Npc's/Rogue", name, name + '-Sheet.png'),
+  );
+  await writeFile(
+    new URL(name + '-Sheet.png', new URL('original/', output)),
+    data,
+  );
+  await writeFile(new URL(name + '-Sheet.png', publicOriginal), data);
+  sources['native-' + name.toLowerCase()] =
+    'data:image/png;base64,' + data.toString('base64');
 }
-
 const executablePath =
   process.env.CHROMIUM_PATH ??
   (process.platform === 'win32'
@@ -248,15 +137,8 @@ try {
           frameSize: [64, 64],
           footPivot: [32, 48],
           directions: ['down', 'right', 'up', 'left'],
-          palette: [
-            '#211e27',
-            '#243a32',
-            '#42604b',
-            '#38313a',
-            '#652c46',
-            '#af7d53',
-            '#d3eaeb',
-          ],
+          artSource: 'original-npc-rogue',
+          nativeLayouts: result.metadata.meta.nativeLayouts,
           animations: result.metadata.animations,
         },
         null,
@@ -279,6 +161,10 @@ try {
   await writeFile(
     new URL('ladino-previa-v2.html', output),
     preview
+      .replace(
+        '<body>',
+        '<body><p style="text-align:center;color:#dfc890">Arte original do NPC Rogue. As ações sem folha própria reutilizam quadros nativos. Frente e costas usam a vista lateral disponível.</p>',
+      )
       .replace('/*ATLAS*/ null', () => JSON.stringify(result.metadata))
       .replace('/*IMAGE*/', () => result.url),
   );

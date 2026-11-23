@@ -1,54 +1,59 @@
-# Expansão Rogue — auditoria e plano
+# Rogue — arte original e animações
 
-Auditoria realizada em 23/11/2026 antes das alterações. Originais em Pictures somente para leitura. Cada pasta Body_A contém três PNGs e três arquivos Aseprite correspondentes. Frames de 64 × 64, linhas únicas; Down, Side e Up (Pierce usa Top). Esquerda derivada por espelhamento.
+Correção em 23/11/2026: o compositor anterior desenhava um personagem semelhante. Ele foi substituído por recortes das folhas originais de `Npc's/Rogue`, sem recoloração, desenho de capuz ou substituição corporal. A arte gerada anteriormente não é mais consumida pelo atlas ativo.
 
-| Pasta | Folha por direção | Quadros | Repetição esperada | NPC Rogue | Integração |
-|---|---|---|---|---|---|
-| Carry_Idle | 256×64 | 4 | contínua | não | composição |
-| Carry_Run | 384×64 | 6 | contínua | não | composição |
-| Carry_Walk | 384×64 | 6 | contínua | não | composição |
-| Collect_Base | 512×64 | 8 | única | não | composição |
-| Crush_Base | 512×64 | 8 | única | não | composição |
-| Death_Base | 512×64 | 8 | única | sim, layout diferente | composição da base completa |
-| Fishing_Base | 512×64 | 8 | contínua | não | composição |
-| Hit_Base | 256×64 | 4 | única | não | composição |
-| Idle_Base | 256×64 | 4 | contínua | sim, layout diferente | composição consistente |
-| Pierce_Base | 512×64 | 8 | única | não | composição |
-| Run_Base | 384×64 | 6 | contínua | sim, layout diferente | composição consistente |
-| Slice_Base | 512×64 | 8 | única | não | composição |
-| Walk_Base | 384×64 | 6 | contínua | não | composição |
-| Watering_Base | 512×64 | 8 | única | não | composição |
+## Folhas nativas usadas
 
-Nomes dos PNGs: `<ação>_Down-Sheet.png`, `<ação>_Side-Sheet.png`, `<ação>_Up-Sheet.png`; em Pierce, `Pierce_Top-Sheet.png` substitui Up. Cada PNG tem seu arquivo `<ação>_<direção>.aseprite`. Carry mantém o prefixo Carry_.
+| Ação | Folha | Célula | Quadros nativos | Uso |
+|---|---|---|---|---|
+| Idle | 128×32 | 32×32 | 4 | Cópia com deslocamento (16,16) para célula 64×64 |
+| Run | 384×64 | 64×64 | 6 | Cópia com deslocamento (0,-16), alinhando os pés |
+| Death | 384×32 | 64×32 | 6 | Cópia com deslocamento (0,16); quadros repetidos para manter o contrato de oito quadros |
 
-NPC Rogue: `Idle/Idle-Sheet.png` 128×32; `Run/Run-Sheet.png` 384×64; `Death/Death-Sheet.png` 384×32. Esses layouts não podem ser tratados como as folhas direcionais 64×64 do Body_A. O Rogue já implantado possui compositor próprio, capuz verde, couro escuro e faixa vinho; sua identidade é a referência da ampliação para evitar mudança de personagem durante as ações.
+Death não tem 12 quadros de 32 pixels: essa divisão cortaria o personagem ao meio. São seis quadros de 64×32. A sequência de retorno percorre esses recortes em sentido inverso.
 
-Armas encontradas em `Weapons/Wood/Wood.png` e `Weapons/Bone/Bone.png`, com Aseprite correspondente. São coleções de armas, não animações prontas.
+As três folhas têm a mesma vista. Esquerda usa espelhamento; os comandos frente/costas usam a vista disponível como fallback, informado no laboratório. Não há desenhos originais separados de frente/costas neste pacote.
 
-## Plano por workspace
+## Ações adicionais e limites
 
-- Shared: catálogo tipado de ações e materiais, validação Zod, itens e receitas de adagas de madeira/osso. Reutilizar WeaponId e PlayerPresence.weapon, serializado como string.
-- Client: ampliar compositor/atlas sem armas embutidas; registrar sequências Phaser; controlar prioridade/conclusão; adicionar camada de arma e efeitos reutilizáveis; laboratório Phaser para inspeção de todas as ações. Inventário e fabricação React usam o catálogo compartilhado.
-- Server: reutilizar fluxo validado de fabricação/equipamento e publicação da arma; manter persistência por itemId string no Prisma, sem migração destrutiva. Corrigir erro de tipagem existente na seleção de habilidades necessário para passar a checagem.
+Os 39 contratos de ação e as 156 sequências direcionais continuam registrados, mas **não representam 39 animações originais distintas**. Walk e demais deslocamentos reutilizam Run; ações de ataque/interação reutilizam Idle, mantendo duração, efeitos e equipamento. Não existem novas poses de ataque, pesca, transporte ou rega desenhadas nesta correção. Adaptar essas poses com a identidade exata exigirá trabalho artístico adicional aprovado pelo usuário.
 
-Pontos existentes: `RogueConfig.ts`, `gameplay.ts`, `events/world-state.ts`, `WorldScene.preload`, `RoguePlayer`, `PlayerAvatar`, `character-portrait.tsx`, `character-customizer.tsx`, `medieval-art.tsx`, `gameplay-repository.ts`, `world-room.ts` e `schema.prisma`.
+O arquivo `docs/rogue-animation-keys.txt` lista as chaves. Cada sequência do atlas declara `nativeAction`, `adapted`, `directionalFallback` e `provenance`, com recorte, quadro de origem, deslocamento e espelhamento de cada imagem. As armas e os VFX continuam em camadas independentes. Os offsets das armas foram ajustados às mãos do personagem original; não acompanham mais as poses da base corporal anterior.
 
-## Implementação e uso
+## Auditoria da base corporal
 
-O atlas passou a ter 1.076 quadros, células de 64×64, pivô (32,48), dimensões 2048×2176 e 39 ações com quatro direções. A lista exata das 156 chaves registradas está em `docs/rogue-animation-keys.txt`. O inventário completo dos 84 arquivos fonte PNG/Aseprite, com dimensões dos PNGs, está em `docs/rogue-animation-audit.json`. A geração pode ser repetida com `node scripts/build-rogue-art.mjs`; `ROGUE_ASSET_ROOT` permite apontar outra cópia do pacote. As fontes usadas são copiadas para `art/sprites/rogue/body`; os originais em Pictures são somente lidos.
+O inventário completo dos 84 arquivos PNG/Aseprite está em `docs/rogue-animation-audit.json`. Todos os frames abaixo são 64×64; há três PNGs por ação, Down/Side/Up (Pierce usa Top). Esses arquivos agora servem como referência de catálogo e tempo; seus pixels não entram no Rogue.
 
-Todas as 14 ações da auditoria estão presentes. As ações existentes de habilidades continuam disponíveis. Armas e VFX foram retirados dos pixels do atlas para compor camadas independentes. O controlador registra `rogue_<ação>-<direção>`, mantém o avanço pelo tempo da ação, emite conclusão, prioriza morte/dano/ataque e trata cancelamentos recebidos. Esquerda tem quadros próprios espelhados na geração, com empunhadura e ângulo correspondentes.
+| Grupo Body_A | Dimensão da folha | Quadros | Repetição esperada | Arte atual do Rogue |
+|---|---|---|---|---|
+| Carry_Idle | 256×64 | 4 | contínua | Idle reutilizado |
+| Carry_Run | 384×64 | 6 | contínua | Run reutilizado |
+| Carry_Walk | 384×64 | 6 | contínua | Run reutilizado |
+| Collect_Base | 512×64 | 8 | única | Idle reutilizado |
+| Crush_Base | 512×64 | 8 | única | Idle reutilizado |
+| Death_Base | 512×64 | 8 | única | Death original reamostrado |
+| Fishing_Base | 512×64 | 8 | contínua | Idle reutilizado |
+| Hit_Base | 256×64 | 4 | única | Idle reutilizado + flash |
+| Idle_Base | 256×64 | 4 | contínua | Idle original |
+| Pierce_Base | 512×64 | 8 | única | Idle reutilizado + arma/VFX |
+| Run_Base | 384×64 | 6 | contínua | Run original |
+| Slice_Base | 512×64 | 8 | única | Idle reutilizado + arma/VFX |
+| Walk_Base | 384×64 | 6 | contínua | Run reutilizado |
+| Watering_Base | 512×64 | 8 | única | Idle reutilizado |
 
-O catálogo `ROGUE_WEAPONS` define material, item, textura, recorte, origem, ações, referência dos offsets, alcance, dano e cor do efeito. `RogueMaterialSchema` valida `wood` e `bone`. A fabricação e o equipamento usam `GameActionSchema` e a transação existente. O campo `PlayerPresence.weapon` já é string sincronizada e os itens do Prisma já são strings; nenhuma migração é necessária e os itens antigos permanecem válidos. A verificação de adagas do servidor agora aceita madeira e osso. A ordenação das profissões no snapshot passou a ser estável, evitando diferenças artificiais entre resultado de ação e recarga do banco.
+## Organização
 
-| Receita na bancada | Ingredientes | Produto | Dano base |
-|---|---|---|---|
-| Adagas de madeira | 2 madeiras + 1 fibra | 1 par de adagas | 22 |
-| Adagas de osso | 3 fragmentos de osso + 1 madeira + 1 fibra | 1 par de adagas | 27 |
+- Shared: catálogo `rogue-art.ts`, materiais Zod, itens/receitas, prioridades. Sem alteração nos contratos de rede nesta correção.
+- Client: `build-rogue-art.mjs` copia os originais para `art/sprites/rogue/original` e o diretório público; `character-art/rogue.js` compõe o atlas exclusivamente por recortes desses PNGs. `RoguePlayer` e o retrato Canvas consomem esse atlas. O manifesto indica `artSource: original-npc-rogue`.
+- Server: fabricação/equipamento/persistência da entrega anterior preservados. As armas continuam sincronizadas pelo campo string `PlayerPresence.weapon`, com itens string no Prisma, sem migração.
 
-A bancada usa a profissão já existente de ferreiro para as duas receitas. A interface React lista ingredientes e resultado pelo catálogo compartilhado; equipe pelo inventário. O retrato Canvas do perfil passa a usar a classe e o equipamento atuais, incluindo madeira/osso e a mesma referência de empunhadura. A criação sem equipamento mostra o corpo sem arma.
+Os originais em Pictures são somente lidos. Para regenerar: `node scripts/build-rogue-art.mjs`. A variável `ROGUE_ASSET_ROOT` permite mudar a localização do pacote. O atlas tem 1.076 quadros em 2048×2176, com célula 64×64 e pivô (32,48).
 
-Para inspecionar no navegador, abra `/rogue-lab.html`, escolha ação, direção e material. Há botões de dano e morte/reanimação. Exemplo de apresentação local:
+## Armas e efeitos
+
+Na bancada: madeira usa 2 madeiras + 1 fibra; osso usa 3 fragmentos de osso + 1 madeira + 1 fibra. As duas receitas usam a profissão existente de ferreiro. Equipe pelo inventário; o servidor valida e publica o item. Dano base: 22 e 27, respectivamente.
+
+No laboratório `/rogue-lab.html`, selecione a ação e a arma. Código de apresentação local:
 
 ```ts
 actor.setWeapon('wood_daggers');
@@ -56,28 +61,19 @@ actor.setWeapon('bone_daggers');
 actor.setWeapon(undefined);
 ```
 
-No mundo multiplayer, a troca deve passar pelo comando existente, sem alterar diretamente a apresentação:
+No multiplayer, use a ação já validada:
 
 ```ts
 room.send('action', { id: crypto.randomUUID(), revision, kind: 'equip', from: slotIndex });
 ```
 
-## Efeitos e limites da entrega
+Continuam disponíveis arco de corte em Graphics, lascas marrons para madeira, fragmentos claros para osso, poeira de corrida/esquiva, flash de dano, fade de morte e cor de veneno na arma. O emissor tem limite de 32 partículas; os objetos de efeitos são reutilizados e destruídos junto ao personagem.
 
-- Corte: arco em Graphics no quadro de contato de ataques, Slice, Pierce, Crush e Corte Sombrio. Cor muda com o material.
-- Madeira: partículas marrons de poeira/lascas; osso: fragmentos claros. São feedback do golpe; o dano continua decidido pelo servidor.
-- Corrida, esquiva e Passo Sombrio: poeira nos pés, com intervalo de emissão.
-- Hit: flash claro curto após redução de vida. Death: sequência única e redução gradual de opacidade, mantendo o último quadro.
-- Veneno: coloração da arma durante o efeito confirmado.
-- Um emissor com limite de 32 partículas e um Graphics reutilizados por entidade. Tween interrompido e objetos/listeners removidos com a entidade.
+## Verificação da correção
 
-As poses adicionais de carregar, pesca e rega estão registradas e disponíveis para inspeção; esta entrega não cria novos sistemas de pesca ou transporte. Empunhaduras de Slice/Pierce usam os offsets existentes; nas ações adicionais sem ferramenta visível a arma é ocultada, e Crush usa detecção da extremidade do braço. O ajuste artístico fino dos quadros continua possível pelo catálogo de offsets. A aparência mantém a identidade do Rogue já implantado, com composição de capuz/couro/faixa, e não tenta interpretar o layout compacto do NPC como se fosse o atlas corporal de 64 pixels.
-
-## Verificações
-
-- 158 testes unitários aprovados, incluindo cobertura das 14 ações, pivôs, quadros, materiais, contratos de receita e prioridades.
-- 42 testes de integração aprovados em PostgreSQL isolado. O novo teste fabrica madeira/osso, equipa via WebSocket, verifica ambos os clientes, usa uma habilidade com cada material e confirma osso após reconexão. O roteiro também confirmou restauração após reiniciar o servidor.
-- Checagem de tipos dos três workspaces aprovada. O erro anterior na indexação das habilidades foi corrigido por busca tipada no catálogo.
-- Build de produção aprovado. O ambiente de execução dos testes possui Node 26, embora o projeto declare Node 24; a execução específica em Node 24 não foi repetida nesta entrega.
-- Inspeção Phaser no Chrome: 3.228 combinações de quadro/material, 156 sequências registradas, sem texturas ausentes e sem erros de execução. Captura em `art/rogue-expansion-phaser.png`.
-- ESLint aprovado nos arquivos desta entrega e formatação aplicada. O lint geral ainda encontra pendências anteriores em telas de status, retrato de unidade, testes e scripts de outras classes; não foi desativado nem apresentado como aprovado.
+- `node scripts/check-rogue-original.mjs`: cópias SHA-256 idênticas ao pacote e 1.076 quadros comparados pixel a pixel com seus recortes originais, incluindo espelhamento. Nenhuma diferença.
+- `node scripts/inspect-rogue-art.mjs`: zero quadros vazios, zero cortes na borda e zero pixels parcialmente transparentes no atlas.
+- `node scripts/check-rogue-expansion.mjs`: 3.228 combinações de quadro/material, 156 chaves registradas, uma única cena/canvas e zero erros de execução ou texturas ausentes.
+- 159 testes unitários aprovados; tipos do cliente/servidor e build Vite aprovados; lint dos arquivos alterados aprovado. O lint geral mantém pendências anteriores, documentadas na entrega anterior.
+- Os 42 testes de integração de fabricação/equipamento/sincronização foram aprovados na entrega anterior. Não foram repetidos nesta correção exclusivamente visual.
+- Comparação em `art/rogue-original-comparison.png`; captura do Phaser em `art/rogue-expansion-phaser.png`.

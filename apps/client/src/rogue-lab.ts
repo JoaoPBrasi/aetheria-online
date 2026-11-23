@@ -31,7 +31,15 @@ export class RogueLab extends Phaser.Scene {
       ),
     ];
     for (const action of actions)
-      select('action').add(new Option(action, action));
+      select('action').add(
+        new Option(
+          action +
+            (['idle', 'run', 'death'].includes(action)
+              ? ' · original'
+              : ' · adaptação'),
+          action,
+        ),
+      );
     const play = () =>
       this.actor?.gesture(
         select('action').value as RogueAnimation,
@@ -49,6 +57,7 @@ export class RogueLab extends Phaser.Scene {
     document.getElementById('death')!.onclick = () => {
       if (this.actor) this.actor.health = this.actor.health ? 0 : 100;
     };
+    Object.assign(document.getElementById('game')!, { rogueScene: this });
     document.getElementById('status')!.textContent =
       `Pronto · ${actions.length} ações · ${Object.keys(sequences).length} sequências`;
     // Inspeção de QA via cena Phaser, sem estado de gameplay persistente.
@@ -57,7 +66,7 @@ export class RogueLab extends Phaser.Scene {
     this.actor?.update(time, 0, select('facing').value as Facing);
   }
 }
-export const game = new Phaser.Game({
+new Phaser.Game({
   type: Phaser.AUTO,
   width: 640,
   height: 480,

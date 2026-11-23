@@ -47,3 +47,28 @@ it('inclui todas as ações Body_A com offsets por quadro', () => {
       expect(sequence.grips).toHaveLength(sequence.frames.length);
     }
 });
+
+it('usa exclusivamente quadros do NPC original e declara as adaptações', () => {
+  for (const [key, sequence] of Object.entries(atlas.animations)) {
+    expect(['idle', 'run', 'death']).toContain(sequence.nativeAction);
+    expect(sequence.provenance).toHaveLength(sequence.frames.length);
+    expect(sequence.directionalFallback).toBe(
+      key.endsWith('-up') || key.endsWith('-down'),
+    );
+    for (const source of sequence.provenance ?? []) {
+      expect(['idle', 'run', 'death']).toContain(source.source);
+      expect(source.sourceFrame).toBeGreaterThanOrEqual(0);
+      expect(source.sourceFrame).toBeLessThan(source.source === 'idle' ? 4 : 6);
+      expect(source.mirror).toBe(key.endsWith('-left'));
+    }
+  }
+  for (const action of ['idle', 'run', 'death'])
+    expect(atlas.animations[action + '-right']?.adapted).toBe(false);
+  expect(
+    new Set(
+      atlas.animations['death-right']?.provenance?.map(
+        (source) => source.sourceFrame,
+      ),
+    ).size,
+  ).toBe(6);
+});

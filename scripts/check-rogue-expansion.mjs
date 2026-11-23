@@ -9,13 +9,8 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(process.argv[2] ?? 'http://127.0.0.1:5174/rogue-lab.html');
   await page.locator('#status').filter({ hasText: 'Pronto' }).waitFor();
-  await page.waitForFunction(async () => {
-    const module = await import('/src/rogue-lab.ts');
-    return module.game?.scene.getScenes(true).length > 0;
-  });
   const result = await page.evaluate(async () => {
-    const { game } = await import('/src/rogue-lab.ts');
-    const scene = game.scene.getScenes(true)[0];
+    const scene = document.getElementById('game').rogueScene;
     scene.scene.pause();
     const actor = scene.actor;
     const sequences = scene.cache.json.get('rogue-atlas-data').animations;
@@ -68,6 +63,7 @@ try {
   assert.equal(result.registered, 156);
   assert.ok(result.checked > 3000);
   assert.deepEqual(errors, []);
+  assert.equal(await page.locator('#game canvas').count(), 1);
   await page.screenshot({
     path: 'art/rogue-expansion-phaser.png',
     fullPage: true,

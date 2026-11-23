@@ -8,6 +8,16 @@ export interface RogueGrip {
   visible: boolean;
 }
 export interface RogueSequence {
+  nativeAction?: 'idle' | 'run' | 'death';
+  adapted?: boolean;
+  directionalFallback?: boolean;
+  provenance?: {
+    source: 'idle' | 'run' | 'death';
+    sourceFrame: number;
+    mirror: boolean;
+    sourceRect: { x: number; y: number; w: number; h: number };
+    offset: { x: number; y: number };
+  }[];
   frames: string[];
   frameRate: number;
   repeat: number;

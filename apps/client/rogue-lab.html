@@ -43,10 +43,10 @@
     ><label
       >Direção
       <select id="facing">
-        <option>down</option>
-        <option>right</option>
-        <option>up</option>
-        <option>left</option>
+        <option value="down">Frente (vista lateral)</option>
+        <option value="right">Direita</option>
+        <option value="up">Costas (vista lateral)</option>
+        <option value="left">Esquerda</option>
       </select></label
     ><label
       >Arma
@@ -60,8 +60,9 @@
     ><button id="death">Morrer / Reviver</button>
     <p id="status">Carregando…</p>
     <p>
-      As ações de carregar, pescar e regar são demonstrações de animação. O jogo
-      mantém suas regras atuais para essas atividades.
+      Sprite original do NPC Rogue. Idle, Run e Death vêm das folhas originais;
+      as demais ações reutilizam esses quadros. O jogo mantém suas regras atuais
+      para essas atividades.
     </p>
   </header>
   <div id="game"></div>
