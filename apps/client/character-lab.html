@@ -22,6 +22,15 @@
         <label for="hair">Cabelo</label
         ><select id="hair">
           <option value="short">Curto com franja</option>
+          <option value="spiky">Espetado</option>
+          <option value="mohawk">Moicano</option>
+          <option value="bob">Chanel</option>
+          <option value="long">Longo</option>
+          <option value="ponytail">Rabo de cavalo</option>
+          <option value="braid">Trança</option>
+          <option value="bun">Coque</option>
+          <option value="curly">Cacheado</option>
+          <option value="swept">Franja lateral</option>
           <option value="none">Sem cabelo</option>
         </select>
         <label for="hair-color"
@@ -39,6 +48,21 @@
         /></label>
         <fieldset>
           <legend>Equipamento de demonstração</legend>
+          <label for="outfit">Roupa</label
+          ><select id="outfit">
+            <option value="tunic">Túnica de viajante</option>
+            <option value="leather">Roupa de couro</option>
+            <option value="robe">Manto arcano</option>
+          </select>
+          <label for="weapon">Arma</label
+          ><select id="weapon">
+            <option value="none">Sem arma</option>
+            <option value="bow">Arco de caça</option>
+            <option value="greatsword">Espada de duas mãos</option>
+            <option value="dagger">Adaga</option>
+            <option value="staff">Cajado arcano</option>
+            <option value="book">Livro de magia</option>
+          </select>
           <label
             ><input type="checkbox" id="armor" /> Vestir peitoral de aço</label
           ><label><input type="checkbox" id="helmet" /> Vestir capacete</label>
@@ -80,8 +104,10 @@
           ><button id="export">Salvar aparência PNG</button>
         </div>
         <p class="hint">
-          O golpe demonstra a pose corporal, ainda sem arma. Arte de cabelo e
-          roupa provisória.
+          Protótipos visuais. Arco, espada de duas mãos e magia ainda usam a
+          pose corporal de demonstração; disparo, pegada com duas mãos e
+          conjuração precisam de animações próprias. O peitoral substitui a
+          roupa selecionada.
         </p>
       </section>
       <aside class="panel details">

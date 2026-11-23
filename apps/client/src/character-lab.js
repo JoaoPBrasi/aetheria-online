@@ -1,4 +1,10 @@
 // Laboratório visual independente. As camadas provisórias são desenhadas em canvas.
+import {
+  drawHairDetail,
+  drawGarment,
+  drawWeapon,
+  findGrip,
+} from './character-lab-items.js';
 const W = 96,
   H = 128;
 const parts = ['Head', 'Chest', 'Legs', 'Arm_L', 'Arm_R'];
@@ -15,6 +21,8 @@ const defaults = {
   eyes: '#41a9d4',
   'outfit-color': '#55765a',
   armor: false,
+  outfit: 'tunic',
+  weapon: 'none',
   helmet: false,
 };
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -81,7 +89,13 @@ function dressed(part, state, dir, frame, s) {
   const image = ctx.getImageData(0, 0, W, H),
     d = image.data;
   const tint =
-    part === 'Legs' ? '#3c3932' : s.armor ? '#8b9da5' : s['outfit-color'];
+    part === 'Legs'
+      ? '#3c3932'
+      : s.armor
+        ? '#8b9da5'
+        : s.outfit === 'leather'
+          ? '#805539'
+          : s['outfit-color'];
   const rgb = tint
     .slice(1)
     .match(/../g)
@@ -129,8 +143,27 @@ function renderCharacter(state, dir, frame, s) {
       : dir === 'Side'
         ? ['Arm_L', 'Legs', 'Chest', 'Arm_R', 'Head']
         : ['Legs', 'Chest', 'Arm_L', 'Arm_R', 'Head'];
-  for (const part of order)
+  const grip = findGrip(source('Arm_R', state, dir, frame), state, dir, frame);
+  const weaponAngle =
+    s.weapon === 'book'
+      ? 0
+      : state === 'Strike'
+        ? [-0.7, -1.2, -0.5, 0.8, 1.2, 0.4][frame]
+        : dir === 'Side'
+          ? 0.3
+          : -0.2;
+  if (dir === 'Up') drawWeapon(ctx, s.weapon, grip, weaponAngle);
+  for (const part of order) {
     ctx.drawImage(dressed(part, state, dir, frame, s).c, 0, 0);
+    if (part === 'Legs' && !s.armor)
+      drawGarment(
+        ctx,
+        source('Chest', state, dir, frame).box,
+        s.outfit,
+        s['outfit-color'],
+        frame,
+      );
+  }
   const head = source('Head', state, dir, frame).box;
   const rect = (fill, x, y, w, h) => {
     ctx.fillStyle = fill;
@@ -153,6 +186,7 @@ function renderCharacter(state, dir, frame, s) {
       rect(s['hair-color'], x + 2, y + 4, Math.max(2, w - 5), 2);
       rect(color(s['hair-color'], 0.65), x + w - 2, y + 4, 2, 5);
     }
+    drawHairDetail(ctx, head, s.hair, s['hair-color'], dir);
   }
   if (dir !== 'Up') {
     // Recolore apenas a linha interna dos olhos, preservando o contorno escuro.
@@ -183,6 +217,7 @@ function renderCharacter(state, dir, frame, s) {
       rect('#53666e', x + w - 3, y + 8, 3, 8);
     }
   }
+  if (dir !== 'Up') drawWeapon(ctx, s.weapon, grip, weaponAngle);
   if (mirror) {
     const flipped = canvas(W, H),
       f = flipped.getContext('2d');

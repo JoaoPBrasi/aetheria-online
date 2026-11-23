@@ -24,6 +24,28 @@ try {
   assert.equal(await image(), helmet, 'Capacete deve ocultar o cabelo');
   await page.locator('#reset').click();
   assert.equal(await image(), original, 'Restaurar deve recuperar a aparência');
+  const hairImages = new Set();
+  for (const hair of ['short','spiky','mohawk','bob','long','ponytail','braid','bun','curly','swept']) {
+    await page.locator('#hair').selectOption(hair);
+    hairImages.add(await image());
+  }
+  assert.equal(hairImages.size,10,'Os dez cabelos devem ter aparências distintas');
+  for(const outfit of ['tunic','leather','robe']) {
+    await page.locator('#outfit').selectOption(outfit);
+    for(const weapon of ['bow','greatsword','dagger','staff','book']) {
+      await page.locator('#weapon').selectOption(weapon);
+      for(const direction of ['Down','Side','Up','Left']) {
+        await page.locator('#direction').selectOption(direction);
+        for(const action of ['Idle','Walk','Strike']) {
+          await page.locator('#action').selectOption(action);
+          for(let frame=0;frame<(action==='Idle'?4:6);frame++)await page.locator('#step').click();
+        }
+      }
+    }
+  }
+  await page.locator('#reset').click();
+  await page.locator('#action').selectOption('Idle');
+  await page.locator('#direction').selectOption('Down');
   for (const state of ['Idle', 'Walk', 'Strike']) {
     await page.locator('#action').selectOption(state);
     for (const direction of ['Down', 'Side', 'Left', 'Up']) {
@@ -40,6 +62,10 @@ try {
   await page.locator('#action').selectOption('Idle');
   await page.locator('#direction').selectOption('Down');
   await page.screenshot({ path: 'art/character-lab-preview.png', fullPage: true });
+  await page.locator('#outfit').selectOption('robe');
+  await page.locator('#hair').selectOption('long');
+  await page.locator('#weapon').selectOption('staff');
+  await page.screenshot({path:'art/character-lab-mage.png',fullPage:true});
   await page.locator('#armor').check();
   await page.locator('#helmet').check();
   await page.locator('#action').selectOption('Strike');
