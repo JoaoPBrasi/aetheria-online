@@ -151,17 +151,51 @@ export class WorldScene extends Phaser.Scene {
     super('world');
   }
   preload() {
-    this.load.atlas('rogue-art', '/sprites/rogue/rogue-atlas-v2.png', '/sprites/rogue/rogue-atlas-v2.json');
+    this.load.image('rogue-wood-sheet', '/sprites/rogue/wood-weapons.png');
+    this.load.image('rogue-bone-sheet', '/sprites/rogue/bone-weapons.png');
+    this.load.atlas(
+      'rogue-art',
+      '/sprites/rogue/rogue-atlas-v2.png',
+      '/sprites/rogue/rogue-atlas-v2.json',
+    );
     this.load.json('rogue-atlas-data', '/sprites/rogue/rogue-atlas-v2.json');
-    this.load.atlas('mage-art', '/sprites/mage/mage-atlas.png', '/sprites/mage/mage-atlas.json');
+    this.load.atlas(
+      'mage-art',
+      '/sprites/mage/mage-atlas.png',
+      '/sprites/mage/mage-atlas.json',
+    );
     this.load.json('mage-atlas-data', '/sprites/mage/mage-atlas.json');
-    this.load.atlas('warrior-art', '/sprites/warrior/warrior-atlas.png', '/sprites/warrior/warrior-atlas.json');
+    this.load.atlas(
+      'warrior-art',
+      '/sprites/warrior/warrior-atlas.png',
+      '/sprites/warrior/warrior-atlas.json',
+    );
     this.load.json('warrior-atlas-data', '/sprites/warrior/warrior-atlas.json');
-    this.load.atlas('arcane-orb', '/sprites/skills/arcane-orb.png', '/sprites/skills/arcane-orb.json');
-    this.load.atlas('fireball-explosion', '/sprites/skills/fireball-explosion.png', '/sprites/skills/fireball-explosion.json');
-    this.load.atlas('hex-shield', '/sprites/skills/hex-shield.png', '/sprites/skills/hex-shield.json');
-    this.load.atlas('heal-pillar', '/sprites/skills/heal-pillar.png', '/sprites/skills/heal-pillar.json');
-    this.load.atlas('impact-burst', '/sprites/skills/impact-burst.png', '/sprites/skills/impact-burst.json');
+    this.load.atlas(
+      'arcane-orb',
+      '/sprites/skills/arcane-orb.png',
+      '/sprites/skills/arcane-orb.json',
+    );
+    this.load.atlas(
+      'fireball-explosion',
+      '/sprites/skills/fireball-explosion.png',
+      '/sprites/skills/fireball-explosion.json',
+    );
+    this.load.atlas(
+      'hex-shield',
+      '/sprites/skills/hex-shield.png',
+      '/sprites/skills/hex-shield.json',
+    );
+    this.load.atlas(
+      'heal-pillar',
+      '/sprites/skills/heal-pillar.png',
+      '/sprites/skills/heal-pillar.json',
+    );
+    this.load.atlas(
+      'impact-burst',
+      '/sprites/skills/impact-burst.png',
+      '/sprites/skills/impact-burst.json',
+    );
     this.load.atlas(
       'player-art',
       '/sprites/player-atlas.png',
@@ -173,7 +207,10 @@ export class WorldScene extends Phaser.Scene {
       '/sprites/player-combat-atlas.png',
       '/maps/player-combat-atlas.json',
     );
-    this.load.json('player-combat-atlas-data', '/maps/player-combat-atlas.json');
+    this.load.json(
+      'player-combat-atlas-data',
+      '/maps/player-combat-atlas.json',
+    );
     this.load.image('world-ground', '/sprites/brumavale-ground.png');
     this.load.atlas(
       'world-props',
@@ -528,7 +565,13 @@ export class WorldScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true })
         .on('pointerdown', () => gameBridge.interact?.(post.id));
 
-      makeNameplate(this, '🪧 Placa de Direções', 'object', post.x, post.y - 48);
+      makeNameplate(
+        this,
+        '🪧 Placa de Direções',
+        'object',
+        post.x,
+        post.y - 48,
+      );
     }
 
     for (const chest of TREASURE_CHESTS) {
@@ -556,10 +599,20 @@ export class WorldScene extends Phaser.Scene {
 
     // Cenografia: Bancos de madeira na Praça Central
     this.add
-      .image(PLAZA_CAMPFIRE.x - 52, PLAZA_CAMPFIRE.y - 4, 'world-props', 'camp:bench')
+      .image(
+        PLAZA_CAMPFIRE.x - 52,
+        PLAZA_CAMPFIRE.y - 4,
+        'world-props',
+        'camp:bench',
+      )
       .setDepth(PLAZA_CAMPFIRE.y - 4);
     this.add
-      .image(PLAZA_CAMPFIRE.x + 52, PLAZA_CAMPFIRE.y - 4, 'world-props', 'camp:bench')
+      .image(
+        PLAZA_CAMPFIRE.x + 52,
+        PLAZA_CAMPFIRE.y - 4,
+        'world-props',
+        'camp:bench',
+      )
       .setFlipX(true)
       .setDepth(PLAZA_CAMPFIRE.y - 4);
 
@@ -572,7 +625,9 @@ export class WorldScene extends Phaser.Scene {
     ];
     for (const plank of pierPlanks) {
       this.add.rectangle(plank.x, plank.y, 22, 14, 0x5a361e).setDepth(plank.y);
-      this.add.rectangle(plank.x, plank.y - 1, 20, 12, 0x8a5430).setDepth(plank.y);
+      this.add
+        .rectangle(plank.x, plank.y - 1, 20, 12, 0x8a5430)
+        .setDepth(plank.y);
     }
     this.add.ellipse(1202, 290, 8, 4, 0x132b24, 0.5).setDepth(289);
     this.add.rectangle(1202, 280, 6, 20, 0x4a2a16).setDepth(291);
@@ -585,22 +640,35 @@ export class WorldScene extends Phaser.Scene {
       { x: 1152, y: 1030 },
     ];
     for (const [idx, lamp] of lampPosts.entries()) {
-      this.add.ellipse(lamp.x, lamp.y + 12, 16, 6, 0x132b24, 0.45).setDepth(lamp.y - 1);
+      this.add
+        .ellipse(lamp.x, lamp.y + 12, 16, 6, 0x132b24, 0.45)
+        .setDepth(lamp.y - 1);
       this.add.rectangle(lamp.x, lamp.y - 10, 6, 32, 0x3d2719).setDepth(lamp.y);
-      this.add.rectangle(lamp.x + 4, lamp.y - 24, 10, 3, 0x222222).setDepth(lamp.y + 1);
-      this.add.rectangle(lamp.x + 8, lamp.y - 20, 6, 8, 0xffd166).setDepth(lamp.y + 2);
+      this.add
+        .rectangle(lamp.x + 4, lamp.y - 24, 10, 3, 0x222222)
+        .setDepth(lamp.y + 1);
+      this.add
+        .rectangle(lamp.x + 8, lamp.y - 20, 6, 8, 0xffd166)
+        .setDepth(lamp.y + 2);
       const halo = this.add
         .ellipse(lamp.x + 8, lamp.y - 18, 56, 38, 0xffbb44, 0.22)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(1);
-      this.lightHalos.push({ halo, baseX: lamp.x + 8, baseY: lamp.y - 18, seed: idx * 1.5 });
+      this.lightHalos.push({
+        halo,
+        baseX: lamp.x + 8,
+        baseY: lamp.y - 18,
+        seed: idx * 1.5,
+      });
     }
 
     // Inicialização do Sistema de Partículas Ambientais
     const embers: NonNullable<typeof this.ambientParticles>['embers'] = [];
     for (let i = 0; i < 14; i++) {
       const source = i % 2 === 0 ? PLAZA_CAMPFIRE : CAMPFIRE;
-      const arc = this.add.circle(source.x, source.y, 1.5, 0xffa500, 0.8).setDepth(source.y + 50);
+      const arc = this.add
+        .circle(source.x, source.y, 1.5, 0xffa500, 0.8)
+        .setDepth(source.y + 50);
       embers.push({
         x: source.x + (Math.random() - 0.5) * 24,
         y: source.y - Math.random() * 20,
@@ -615,7 +683,14 @@ export class WorldScene extends Phaser.Scene {
     const mists: NonNullable<typeof this.ambientParticles>['mists'] = [];
     for (let i = 0; i < 10; i++) {
       const shape = this.add
-        .ellipse(2500 + Math.random() * 320, 340 + Math.random() * 260, 48 + Math.random() * 24, 20 + Math.random() * 10, 0xd4e2e0, 0.16)
+        .ellipse(
+          2500 + Math.random() * 320,
+          340 + Math.random() * 260,
+          48 + Math.random() * 24,
+          20 + Math.random() * 10,
+          0xd4e2e0,
+          0.16,
+        )
         .setDepth(3);
       mists.push({
         x: shape.x,
@@ -630,7 +705,15 @@ export class WorldScene extends Phaser.Scene {
     const leaves: NonNullable<typeof this.ambientParticles>['leaves'] = [];
     for (let i = 0; i < 14; i++) {
       const color = i % 2 === 0 ? 0x769e40 : 0xb58b42;
-      const shape = this.add.circle(120 + Math.random() * 560, 100 + Math.random() * 700, 2, color, 0.7).setDepth(2000);
+      const shape = this.add
+        .circle(
+          120 + Math.random() * 560,
+          100 + Math.random() * 700,
+          2,
+          color,
+          0.7,
+        )
+        .setDepth(2000);
       leaves.push({
         x: shape.x,
         y: shape.y,
@@ -642,7 +725,16 @@ export class WorldScene extends Phaser.Scene {
 
     const ripples: NonNullable<typeof this.ambientParticles>['ripples'] = [];
     for (let i = 0; i < 5; i++) {
-      const shape = this.add.ellipse(1460 + Math.random() * 280, 220 + Math.random() * 160, 10, 5, 0xa0d8ef, 0.35).setDepth(0);
+      const shape = this.add
+        .ellipse(
+          1460 + Math.random() * 280,
+          220 + Math.random() * 160,
+          10,
+          5,
+          0xa0d8ef,
+          0.35,
+        )
+        .setDepth(0);
       ripples.push({
         x: shape.x,
         y: shape.y,
@@ -679,12 +771,19 @@ export class WorldScene extends Phaser.Scene {
     this.label('ORCS →', 2260, 1040);
     this.avatar = new PlayerAvatar(this);
     gameBridge.rogueFeedback = (event, local, sessionId) => {
-      const actor = local ? this.avatar : sessionId ? this.remoteSprites.get(sessionId) : undefined;
+      const actor = local
+        ? this.avatar
+        : sessionId
+          ? this.remoteSprites.get(sessionId)
+          : undefined;
       actor?.playRogueEvent(event, this.time.now);
       if (actor?.rogue) showRogueEffects(this, event);
-      if (local && event.phase === 'start' && event.skillId) playCombatSound('strike');
+      if (local && event.phase === 'start' && event.skillId)
+        playCombatSound('strike');
     };
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { gameBridge.rogueFeedback = undefined; });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      gameBridge.rogueFeedback = undefined;
+    });
     gameBridge.combatFeedback = (event, local, attackerSession) => {
       this.combat(event, local, attackerSession);
     };
@@ -734,7 +833,11 @@ export class WorldScene extends Phaser.Scene {
     const keydown = (event: KeyboardEvent) => {
       if (!this.active || editable(event.target)) return;
       const key = event.key.toLowerCase().replace('arrow', '');
-      if (['w', 'a', 's', 'd', 'up', 'down', 'left', 'right', 'shift'].includes(key)) {
+      if (
+        ['w', 'a', 's', 'd', 'up', 'down', 'left', 'right', 'shift'].includes(
+          key,
+        )
+      ) {
         this.pressed.add(key);
         if (event.key.startsWith('Arrow')) event.preventDefault();
       }
@@ -1207,9 +1310,23 @@ export class WorldScene extends Phaser.Scene {
       }
     } else this.accumulator = 0;
     const next = movement.position;
-    this.avatar.setRoguePresence(farmState.gameplay?.class === 'rogue', farmState.stealthUntil, farmState.poisonUntil, farmState.health, movement.speed * (this.pressed.has('shift') ? 0.6 : 1));
-    this.avatar.setMagePresence(farmState.gameplay?.class === 'mage', farmState.health, movement.speed * (this.pressed.has('shift') ? 0.6 : 1));
-    this.avatar.setWarriorPresence(farmState.gameplay?.class === 'warrior', farmState.health, movement.speed * (this.pressed.has('shift') ? 0.6 : 1));
+    this.avatar.setRoguePresence(
+      farmState.gameplay?.class === 'rogue',
+      farmState.stealthUntil,
+      farmState.poisonUntil,
+      farmState.health,
+      movement.speed * (this.pressed.has('shift') ? 0.6 : 1),
+    );
+    this.avatar.setMagePresence(
+      farmState.gameplay?.class === 'mage',
+      farmState.health,
+      movement.speed * (this.pressed.has('shift') ? 0.6 : 1),
+    );
+    this.avatar.setWarriorPresence(
+      farmState.gameplay?.class === 'warrior',
+      farmState.health,
+      movement.speed * (this.pressed.has('shift') ? 0.6 : 1),
+    );
     const pose = this.avatar.updatePose(
       time,
       next.x,
@@ -1233,9 +1350,23 @@ export class WorldScene extends Phaser.Scene {
         this.remoteSprites.set(id, sprite);
       }
       const point = movement.interpolate(remote.samples, performance.now());
-      sprite.setRoguePresence(remote.class === 'rogue', remote.stealthUntil, remote.poisonUntil, remote.health, remote.speed);
-      sprite.setMagePresence(remote.class === 'mage', remote.health, remote.speed);
-      sprite.setWarriorPresence(remote.class === 'warrior', remote.health, remote.speed);
+      sprite.setRoguePresence(
+        remote.class === 'rogue',
+        remote.stealthUntil,
+        remote.poisonUntil,
+        remote.health,
+        remote.speed,
+      );
+      sprite.setMagePresence(
+        remote.class === 'mage',
+        remote.health,
+        remote.speed,
+      );
+      sprite.setWarriorPresence(
+        remote.class === 'warrior',
+        remote.health,
+        remote.speed,
+      );
       sprite.updatePose(
         time,
         point.x,

@@ -205,7 +205,14 @@ export function CharacterSheet({
           {/* Coluna Central: Retrato do Personagem */}
           <div className="paper-doll-portrait-center">
             <div className="paper-doll-portrait">
-              <CharacterPortrait look={look} />
+              <CharacterPortrait
+                look={look}
+                characterClass={gameplay?.class}
+                weapon={
+                  gameplay?.equipment.find((piece) => piece.slot === 'tool')
+                    ?.itemId
+                }
+              />
             </div>
             <strong className="character-hero-name">{name}</strong>
             <span className="character-title-badge">

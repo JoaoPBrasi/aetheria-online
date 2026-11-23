@@ -1,0 +1,548 @@
+[
+  {
+    "folder": "Carry_Idle",
+    "file": "Carry_Idle_Down-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Carry_Idle",
+    "file": "Carry_Idle_Down.aseprite"
+  },
+  {
+    "folder": "Carry_Idle",
+    "file": "Carry_Idle_Side-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Carry_Idle",
+    "file": "Carry_Idle_Side.aseprite"
+  },
+  {
+    "folder": "Carry_Idle",
+    "file": "Carry_Idle_Up-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Carry_Idle",
+    "file": "Carry_Idle_Up.aseprite"
+  },
+  {
+    "folder": "Carry_Run",
+    "file": "Carry_Run_Down-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Carry_Run",
+    "file": "Carry_Run_Down.aseprite"
+  },
+  {
+    "folder": "Carry_Run",
+    "file": "Carry_Run_Side-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Carry_Run",
+    "file": "Carry_Run_Side.aseprite"
+  },
+  {
+    "folder": "Carry_Run",
+    "file": "Carry_Run_Up-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Carry_Run",
+    "file": "Carry_Run_Up.aseprite"
+  },
+  {
+    "folder": "Carry_Walk",
+    "file": "Carry_Walk_Down-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Carry_Walk",
+    "file": "Carry_Walk_Down.aseprite"
+  },
+  {
+    "folder": "Carry_Walk",
+    "file": "Carry_Walk_Side-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Carry_Walk",
+    "file": "Carry_Walk_Side.aseprite"
+  },
+  {
+    "folder": "Carry_Walk",
+    "file": "Carry_Walk_Up-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Carry_Walk",
+    "file": "Carry_Walk_Up.aseprite"
+  },
+  {
+    "folder": "Collect_Base",
+    "file": "Collect_Down-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Collect_Base",
+    "file": "Collect_Down.aseprite"
+  },
+  {
+    "folder": "Collect_Base",
+    "file": "Collect_Side-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Collect_Base",
+    "file": "Collect_Side.aseprite"
+  },
+  {
+    "folder": "Collect_Base",
+    "file": "Collect_Up-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Collect_Base",
+    "file": "Collect_Up.aseprite"
+  },
+  {
+    "folder": "Crush_Base",
+    "file": "Crush_Down-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Crush_Base",
+    "file": "Crush_Down.aseprite"
+  },
+  {
+    "folder": "Crush_Base",
+    "file": "Crush_Side-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Crush_Base",
+    "file": "Crush_Side.aseprite"
+  },
+  {
+    "folder": "Crush_Base",
+    "file": "Crush_Up-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Crush_Base",
+    "file": "Crush_Up.aseprite"
+  },
+  {
+    "folder": "Death_Base",
+    "file": "Death_Down-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Death_Base",
+    "file": "Death_Down.aseprite"
+  },
+  {
+    "folder": "Death_Base",
+    "file": "Death_Side-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Death_Base",
+    "file": "Death_Side.aseprite"
+  },
+  {
+    "folder": "Death_Base",
+    "file": "Death_Up-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Death_Base",
+    "file": "Death_Up.aseprite"
+  },
+  {
+    "folder": "Fishing_Base",
+    "file": "Fishing_Down-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Fishing_Base",
+    "file": "Fishing_Down.aseprite"
+  },
+  {
+    "folder": "Fishing_Base",
+    "file": "Fishing_Side-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Fishing_Base",
+    "file": "Fishing_Side.aseprite"
+  },
+  {
+    "folder": "Fishing_Base",
+    "file": "Fishing_Up-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Fishing_Base",
+    "file": "Fishing_Up.aseprite"
+  },
+  {
+    "folder": "Hit_Base",
+    "file": "Hit_Down-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Hit_Base",
+    "file": "Hit_Down.aseprite"
+  },
+  {
+    "folder": "Hit_Base",
+    "file": "Hit_Side-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Hit_Base",
+    "file": "Hit_Side.aseprite"
+  },
+  {
+    "folder": "Hit_Base",
+    "file": "Hit_Up-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Hit_Base",
+    "file": "Hit_Up.aseprite"
+  },
+  {
+    "folder": "Idle_Base",
+    "file": "Idle_Down-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Idle_Base",
+    "file": "Idle_Down.aseprite"
+  },
+  {
+    "folder": "Idle_Base",
+    "file": "Idle_Side-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Idle_Base",
+    "file": "Idle_Side.aseprite"
+  },
+  {
+    "folder": "Idle_Base",
+    "file": "Idle_Up-Sheet.png",
+    "width": 256,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4
+  },
+  {
+    "folder": "Idle_Base",
+    "file": "Idle_Up.aseprite"
+  },
+  {
+    "folder": "Pierce_Base",
+    "file": "Pierce_Down-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Pierce_Base",
+    "file": "Pierce_Down.aseprite"
+  },
+  {
+    "folder": "Pierce_Base",
+    "file": "Pierce_Side-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Pierce_Base",
+    "file": "Pierce_Side.aseprite"
+  },
+  {
+    "folder": "Pierce_Base",
+    "file": "Pierce_Top-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Pierce_Base",
+    "file": "Pierce_Top.aseprite"
+  },
+  {
+    "folder": "Run_Base",
+    "file": "Run_Down-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Run_Base",
+    "file": "Run_Down.aseprite"
+  },
+  {
+    "folder": "Run_Base",
+    "file": "Run_Side-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Run_Base",
+    "file": "Run_Side.aseprite"
+  },
+  {
+    "folder": "Run_Base",
+    "file": "Run_Up-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Run_Base",
+    "file": "Run_Up.aseprite"
+  },
+  {
+    "folder": "Slice_Base",
+    "file": "Slice_Down-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Slice_Base",
+    "file": "Slice_Down.aseprite"
+  },
+  {
+    "folder": "Slice_Base",
+    "file": "Slice_Side-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Slice_Base",
+    "file": "Slice_Side.aseprite"
+  },
+  {
+    "folder": "Slice_Base",
+    "file": "Slice_Up-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Slice_Base",
+    "file": "Slice_Up.aseprite"
+  },
+  {
+    "folder": "Walk_Base",
+    "file": "Walk_Down-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Walk_Base",
+    "file": "Walk_Down.aseprite"
+  },
+  {
+    "folder": "Walk_Base",
+    "file": "Walk_Side-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Walk_Base",
+    "file": "Walk_Side.aseprite"
+  },
+  {
+    "folder": "Walk_Base",
+    "file": "Walk_Up-Sheet.png",
+    "width": 384,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6
+  },
+  {
+    "folder": "Walk_Base",
+    "file": "Walk_Up.aseprite"
+  },
+  {
+    "folder": "Watering_Base",
+    "file": "Watering_Down-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Watering_Base",
+    "file": "Watering_Down.aseprite"
+  },
+  {
+    "folder": "Watering_Base",
+    "file": "Watering_Side-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Watering_Base",
+    "file": "Watering_Side.aseprite"
+  },
+  {
+    "folder": "Watering_Base",
+    "file": "Watering_Up-Sheet.png",
+    "width": 512,
+    "height": 64,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8
+  },
+  {
+    "folder": "Watering_Base",
+    "file": "Watering_Up.aseprite"
+  }
+]

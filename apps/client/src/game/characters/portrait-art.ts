@@ -1,4 +1,33 @@
 import type { Cosmetics } from '@aetheria/shared';
+import { rogueMaterial } from '@aetheria/shared';
+import type { RogueSequences } from './RogueAnimations';
+const weaponPreviews = new Map<
+  string,
+  Promise<{ image: HTMLImageElement; sequences: RogueSequences }>
+>();
+export function loadRogueWeaponPreview(weapon?: string) {
+  const material = rogueMaterial(weapon);
+  if (!material) return Promise.resolve(undefined);
+  if (!weaponPreviews.has(material))
+    weaponPreviews.set(
+      material,
+      (async () => {
+        const image = new Image();
+        image.src = `/sprites/rogue/${material}-weapons.png`;
+        const [response] = await Promise.all([
+          fetch('/sprites/rogue/rogue-atlas-v2.json'),
+          image.decode(),
+        ]);
+        if (!response.ok) throw new Error('Não foi possível carregar a arma.');
+        const atlas = (await response.json()) as { animations: RogueSequences };
+        return { image, sequences: atlas.animations };
+      })().catch((error) => {
+        weaponPreviews.delete(material);
+        throw error;
+      }),
+    );
+  return weaponPreviews.get(material)!;
+}
 import { appearanceLayers } from './animation';
 type Frame = { frame: { x: number; y: number; w: number; h: number } };
 let loading:
@@ -8,32 +37,72 @@ let rogueLoading: typeof loading;
 let mageLoading: typeof loading;
 let warriorLoading: typeof loading;
 export function loadPortraitArt(characterClass?: string | boolean) {
-  const className = typeof characterClass === 'string' ? characterClass : characterClass ? 'rogue' : undefined;
+  const className =
+    typeof characterClass === 'string'
+      ? characterClass
+      : characterClass
+        ? 'rogue'
+        : undefined;
   if (className === 'rogue') {
-    if (!rogueLoading) rogueLoading = (async () => {
-      const image = new Image(); image.src = '/sprites/rogue/rogue-atlas-v2.png';
-      const [response] = await Promise.all([fetch('/sprites/rogue/rogue-atlas-v2.json'), image.decode()]);
-      if (!response.ok) throw new Error('Não foi possível carregar o Ladino.');
-      return { image, frames: (await response.json()).frames as Record<string, Frame> };
-    })().catch((error) => { rogueLoading = undefined; throw error; });
+    if (!rogueLoading)
+      rogueLoading = (async () => {
+        const image = new Image();
+        image.src = '/sprites/rogue/rogue-atlas-v2.png';
+        const [response] = await Promise.all([
+          fetch('/sprites/rogue/rogue-atlas-v2.json'),
+          image.decode(),
+        ]);
+        if (!response.ok)
+          throw new Error('Não foi possível carregar o Ladino.');
+        return {
+          image,
+          frames: (await response.json()).frames as Record<string, Frame>,
+        };
+      })().catch((error) => {
+        rogueLoading = undefined;
+        throw error;
+      });
     return rogueLoading;
   }
   if (className === 'mage') {
-    if (!mageLoading) mageLoading = (async () => {
-      const image = new Image(); image.src = '/sprites/mage/mage-atlas.png';
-      const [response] = await Promise.all([fetch('/sprites/mage/mage-atlas.json'), image.decode()]);
-      if (!response.ok) throw new Error('Não foi possível carregar o Mago.');
-      return { image, frames: (await response.json()).frames as Record<string, Frame> };
-    })().catch((error) => { mageLoading = undefined; throw error; });
+    if (!mageLoading)
+      mageLoading = (async () => {
+        const image = new Image();
+        image.src = '/sprites/mage/mage-atlas.png';
+        const [response] = await Promise.all([
+          fetch('/sprites/mage/mage-atlas.json'),
+          image.decode(),
+        ]);
+        if (!response.ok) throw new Error('Não foi possível carregar o Mago.');
+        return {
+          image,
+          frames: (await response.json()).frames as Record<string, Frame>,
+        };
+      })().catch((error) => {
+        mageLoading = undefined;
+        throw error;
+      });
     return mageLoading;
   }
   if (className === 'warrior') {
-    if (!warriorLoading) warriorLoading = (async () => {
-      const image = new Image(); image.src = '/sprites/warrior/warrior-atlas.png';
-      const [response] = await Promise.all([fetch('/sprites/warrior/warrior-atlas.json'), image.decode()]);
-      if (!response.ok) throw new Error('Não foi possível carregar o Guerreiro.');
-      return { image, frames: (await response.json()).frames as Record<string, Frame> };
-    })().catch((error) => { warriorLoading = undefined; throw error; });
+    if (!warriorLoading)
+      warriorLoading = (async () => {
+        const image = new Image();
+        image.src = '/sprites/warrior/warrior-atlas.png';
+        const [response] = await Promise.all([
+          fetch('/sprites/warrior/warrior-atlas.json'),
+          image.decode(),
+        ]);
+        if (!response.ok)
+          throw new Error('Não foi possível carregar o Guerreiro.');
+        return {
+          image,
+          frames: (await response.json()).frames as Record<string, Frame>,
+        };
+      })().catch((error) => {
+        warriorLoading = undefined;
+        throw error;
+      });
     return warriorLoading;
   }
   if (!loading)

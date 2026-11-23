@@ -91,13 +91,16 @@ export class GameplayRepository {
         include: {
           inventory: { orderBy: { index: 'asc' } },
           equipment: true,
-          skills: true,
+          skills: { orderBy: { profession: 'asc' } },
         },
       });
       const initial = {
         class: c.class as CharacterClass,
         energy: c.energy,
-        rogueState: c.class === 'rogue' ? readRogueState(c.rogueState, c.energy) : undefined,
+        rogueState:
+          c.class === 'rogue'
+            ? readRogueState(c.rogueState, c.energy)
+            : undefined,
         characterId,
         revision: c.revision,
         talents: readTalentRanks(c.talents),
@@ -134,10 +137,30 @@ export class GameplayRepository {
       let kitGranted = c.farmingKitGranted;
       if (c.class === 'rogue' && !initial.rogueState?.kitGranted) {
         const state = initial.rogueState!;
-        if (!equipment.some((piece) => piece.itemId === 'daggers' || piece.itemId === 'iron_daggers') && !slots.some((slot) => slot.itemId === 'daggers' || slot.itemId === 'iron_daggers')) {
+        if (
+          !equipment.some((piece) =>
+            [
+              'daggers',
+              'iron_daggers',
+              'wood_daggers',
+              'bone_daggers',
+            ].includes(piece.itemId),
+          ) &&
+          !slots.some((slot) =>
+            [
+              'daggers',
+              'iron_daggers',
+              'wood_daggers',
+              'bone_daggers',
+            ].includes(slot.itemId),
+          )
+        ) {
           const previous = equipment.find((piece) => piece.slot === 'tool');
           if (previous) slots = addItem(slots, previous.itemId, 1);
-          equipment = [...equipment.filter((piece) => piece.slot !== 'tool'), { slot: 'tool', itemId: 'daggers' as const }];
+          equipment = [
+            ...equipment.filter((piece) => piece.slot !== 'tool'),
+            { slot: 'tool', itemId: 'daggers' as const },
+          ];
         }
         rogueCommit = { ...state, kitGranted: true };
         changed = true;
@@ -587,7 +610,12 @@ export class GameplayRepository {
         const updated = await tx.character.update({
           where: { id: characterId },
           data: {
-            ...(rogueCommit ? { rogueState: JSON.parse(JSON.stringify(rogueCommit)), energy: Math.floor(rogueEnergy(rogueCommit, Date.now())) } : {}),
+            ...(rogueCommit
+              ? {
+                  rogueState: JSON.parse(JSON.stringify(rogueCommit)),
+                  energy: Math.floor(rogueEnergy(rogueCommit, Date.now())),
+                }
+              : {}),
             x: position?.x,
             y: position?.y,
             direction: position?.direction,
@@ -609,7 +637,9 @@ export class GameplayRepository {
         });
       return {
         class: c.class as CharacterClass,
-        energy: rogueCommit ? Math.floor(rogueEnergy(rogueCommit, Date.now())) : c.energy,
+        energy: rogueCommit
+          ? Math.floor(rogueEnergy(rogueCommit, Date.now()))
+          : c.energy,
         rogueState: rogueCommit ?? initial.rogueState,
         characterId,
         revision,
@@ -618,7 +648,10 @@ export class GameplayRepository {
         gold: currentGold,
         inventory: slots.sort((a, b) => a.index - b.index),
         equipment,
-        skills: Array.from(skills, ([profession, xp]) => ({ profession, xp })),
+        skills: Array.from(skills, ([profession, xp]) => ({
+          profession,
+          xp,
+        })).sort((a, b) => a.profession.localeCompare(b.profession)),
       };
     });
     if (consumed) onConsumed?.();

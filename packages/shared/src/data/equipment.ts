@@ -135,6 +135,8 @@ const BASE_TOOL_IDS = new Set<string>([
   'iron_sword',
   'daggers',
   'iron_daggers',
+  'wood_daggers',
+  'bone_daggers',
   'oak_staff',
   'bow',
   'hunting_bow',

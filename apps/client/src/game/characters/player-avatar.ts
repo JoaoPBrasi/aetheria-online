@@ -35,8 +35,7 @@ function getOrRecolorPlayerAtlas(
   const baseTexture = scene.textures.get(atlasKey);
   if (!baseTexture) return atlasKey;
   const sourceImage = baseTexture.getSourceImage() as
-    | HTMLImageElement
-    | HTMLCanvasElement;
+    HTMLImageElement | HTMLCanvasElement;
   if (!sourceImage || !sourceImage.width) {
     return atlasKey;
   }
@@ -122,16 +121,25 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
     this.mage.sprite.setVisible(true);
     Object.assign(this.mage, { health, speed });
   }
-  setRoguePresence(enabled: boolean, stealthUntil = 0, poisonUntil = 0, health = 100, speed = 160) {
+  setRoguePresence(
+    enabled: boolean,
+    stealthUntil = 0,
+    poisonUntil = 0,
+    health = 100,
+    speed = 160,
+  ) {
     if (!enabled) return;
     if (!this.rogue) {
       this.rogue = new RoguePlayer(this.scene, this);
       for (const sprite of this.layers.values()) sprite.setVisible(false);
-      this.weapon.setVisible(false); this.trail.setVisible(false);
+      this.weapon.setVisible(false);
+      this.trail.setVisible(false);
     }
     Object.assign(this.rogue, { stealthUntil, poisonUntil, health, speed });
   }
-  playRogueEvent(event: RogueAbilityEvent, time: number) { this.rogue?.event(event, time); }
+  playRogueEvent(event: RogueAbilityEvent, time: number) {
+    this.rogue?.event(event, time);
+  }
   private layers = new Map<string, Phaser.GameObjects.Sprite>();
   private weapon: Phaser.GameObjects.Sprite;
   private trail: Phaser.GameObjects.Sprite;
@@ -159,14 +167,21 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       .setVisible(false);
     this.add(this.weapon);
     if (!scene.textures.exists('oak-staff-art')) {
-      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
       const ctx = canvas.getContext('2d')!;
-      ctx.fillStyle = '#332821'; ctx.fillRect(29, 18, 5, 31);
-      ctx.fillStyle = '#79502f'; ctx.fillRect(30, 20, 3, 28);
-      ctx.fillStyle = '#b68a4a'; ctx.fillRect(30, 22, 1, 24);
-      ctx.fillStyle = '#485653'; ctx.fillRect(27, 15, 9, 9);
-      ctx.fillStyle = '#79b6a8'; ctx.fillRect(29, 16, 5, 6);
-      ctx.fillStyle = '#c1d8bf'; ctx.fillRect(29, 16, 2, 3);
+      ctx.fillStyle = '#332821';
+      ctx.fillRect(29, 18, 5, 31);
+      ctx.fillStyle = '#79502f';
+      ctx.fillRect(30, 20, 3, 28);
+      ctx.fillStyle = '#b68a4a';
+      ctx.fillRect(30, 22, 1, 24);
+      ctx.fillStyle = '#485653';
+      ctx.fillRect(27, 15, 9, 9);
+      ctx.fillStyle = '#79b6a8';
+      ctx.fillRect(29, 16, 5, 6);
+      ctx.fillStyle = '#c1d8bf';
+      ctx.fillRect(29, 16, 2, 3);
       scene.textures.addCanvas('oak-staff-art', canvas);
     }
     for (const layer of PLAYER_LAYERS) {
@@ -201,16 +216,44 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
     )
       return;
     if (this.rogue) {
-      const mapped = state === 'hit' ? 'hit' : state === 'attack' || state === 'cleave' || state === 'iron_thrust' ? 'attack_01' : state === 'chop' || state === 'mine' ? 'gather' : 'interact';
-      this.rogue.gesture(mapped, time, durationMs, facing); return;
+      const mapped =
+        state === 'hit'
+          ? 'hit'
+          : state === 'attack' || state === 'cleave' || state === 'iron_thrust'
+            ? 'attack_01'
+            : state === 'chop'
+              ? 'slice'
+              : state === 'mine'
+                ? 'crush'
+                : state === 'water'
+                  ? 'watering'
+                  : state === 'collect'
+                    ? 'collect'
+                    : 'interact';
+      this.rogue.gesture(mapped, time, durationMs, facing);
+      return;
     }
     if (this.mage) {
-      const mapped = state === 'hit' ? 'hit' : state === 'attack' || state === 'cleave' || state === 'iron_thrust' ? 'cast' : 'idle';
-      this.mage.gesture(mapped, time, durationMs, facing); return;
+      const mapped =
+        state === 'hit'
+          ? 'hit'
+          : state === 'attack' || state === 'cleave' || state === 'iron_thrust'
+            ? 'cast'
+            : 'idle';
+      this.mage.gesture(mapped, time, durationMs, facing);
+      return;
     }
     if (this.warrior) {
-      const mapped = state === 'hit' ? 'hit' : state === 'cleave' ? 'crush' : state === 'attack' || state === 'iron_thrust' ? 'slice' : 'idle';
-      this.warrior.gesture(mapped, time, durationMs, facing); return;
+      const mapped =
+        state === 'hit'
+          ? 'hit'
+          : state === 'cleave'
+            ? 'crush'
+            : state === 'attack' || state === 'iron_thrust'
+              ? 'slice'
+              : 'idle';
+      this.warrior.gesture(mapped, time, durationMs, facing);
+      return;
     }
     const animation = PLAYER_ANIMATIONS[state];
     const dur =
@@ -253,21 +296,29 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
   ) {
     const distance = Math.hypot(x - this.x, y - this.y);
     if (this.rogue) {
-      this.setPosition(x, y).setDepth(y); this.facing = facing;
+      this.setPosition(x, y).setDepth(y);
+      this.facing = facing;
+      this.rogue.setWeapon(equipped);
       const pose = this.rogue.update(time, distance, facing);
-      this.state = ['walk', 'run', 'stealth_walk'].includes(this.rogue.state) ? 'walk' : 'idle';
+      this.state = ['walk', 'run', 'stealth_walk'].includes(this.rogue.state)
+        ? 'walk'
+        : 'idle';
       return pose;
     }
     if (this.mage) {
-      this.setPosition(x, y).setDepth(y); this.facing = facing;
+      this.setPosition(x, y).setDepth(y);
+      this.facing = facing;
       const pose = this.mage.update(time, distance, facing);
       this.state = ['walk', 'run'].includes(this.mage.state) ? 'walk' : 'idle';
       return pose;
     }
     if (this.warrior) {
-      this.setPosition(x, y).setDepth(y); this.facing = facing;
+      this.setPosition(x, y).setDepth(y);
+      this.facing = facing;
       const pose = this.warrior.update(time, distance, facing);
-      this.state = ['walk', 'run'].includes(this.warrior.state) ? 'walk' : 'idle';
+      this.state = ['walk', 'run'].includes(this.warrior.state)
+        ? 'walk'
+        : 'idle';
       return pose;
     }
     if (distance > 0.02 && distance < 80) {
@@ -339,7 +390,10 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       this.weapon.setVisible(!!grip);
       if (grip && weapon) {
         this.weapon
-          .setTexture(weapon === 'oak_staff' ? 'oak-staff-art' : 'player-art', weapon === 'oak_staff' ? undefined : `weapon:${weapon}`)
+          .setTexture(
+            weapon === 'oak_staff' ? 'oak-staff-art' : 'player-art',
+            weapon === 'oak_staff' ? undefined : `weapon:${weapon}`,
+          )
           .setFlipX(grip.flip)
           .setPosition(grip.x, grip.y)
           .setAngle(grip.angle);

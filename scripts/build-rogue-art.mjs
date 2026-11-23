@@ -1,18 +1,25 @@
 import { chromium } from '@playwright/test';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = new URL('../art/sprites/', import.meta.url);
 const output = new URL('rogue/', root);
 const definitions = {
-  idle: ['character/Idle', 'Sheet'],
-  walk: ['character/Walk', 'Sheet'],
-  run: ['rogue/source/Run', 'Sheet'],
-  slash: ['character/Slice', 'Body'],
-  pierce: ['character/Pierce', 'Body'],
-  collect: ['character/Collect', 'Sheet'],
-  hit: ['character/Hit', 'Sheet'],
-  death: ['rogue/source/Death', 'Sheet'],
+  idle: ['rogue/body/Idle', 'Sheet'],
+  walk: ['rogue/body/Walk', 'Sheet'],
+  run: ['rogue/body/Run', 'Sheet'],
+  slash: ['rogue/body/Slice', 'Body'],
+  pierce: ['rogue/body/Pierce', 'Body'],
+  collect: ['rogue/body/Collect', 'Sheet'],
+  hit: ['rogue/body/Hit', 'Sheet'],
+  death: ['rogue/body/Death', 'Sheet'],
+  carry_idle: ['rogue/body/Carry_Idle', 'Sheet'],
+  carry_walk: ['rogue/body/Carry_Walk', 'Sheet'],
+  carry_run: ['rogue/body/Carry_Run', 'Sheet'],
+  crush: ['rogue/body/Crush', 'Sheet'],
+  fishing: ['rogue/body/Fishing', 'Sheet'],
+  watering: ['rogue/body/Watering', 'Sheet'],
 };
 const range = (length) => Array.from({ length }, (_, i) => i);
 const prototypeMoves = [
@@ -83,7 +90,15 @@ const prototypeMoves = [
 ];
 
 // As poses usam a mesma base corporal dos habitantes de Brumavale.
-const move = (id, source, frames, fps = 12, loop = false, contact) => ({ id, source, frames, fps, loop, contact, weapon: true });
+const move = (id, source, frames, fps = 12, loop = false, contact) => ({
+  id,
+  source,
+  frames,
+  fps,
+  loop,
+  contact,
+  weapon: true,
+});
 const moves = [
   move('idle', 'idle', range(4), 6, true),
   move('walk', 'walk', range(6), 10, true),
@@ -92,7 +107,14 @@ const moves = [
   move('attack_01', 'slash', [0, 1, 3, 4, 6, 7], 18, false, 2),
   move('attack_02', 'slash', [7, 6, 4, 3, 1, 0], 18, false, 2),
   move('attack_03', 'pierce', range(8), 20, false, 3),
-  move('attack_combo', 'slash', [0, 1, 3, 4, 6, 7, 6, 4, 3, 1, 0, 1, 3, 4, 6, 7], 24, false, 3),
+  move(
+    'attack_combo',
+    'slash',
+    [0, 1, 3, 4, 6, 7, 6, 4, 3, 1, 0, 1, 3, 4, 6, 7],
+    24,
+    false,
+    3,
+  ),
   move('backstab', 'pierce', [0, 1, 2, 3, 3, 4, 6, 7], 16, false, 3),
   move('hit', 'hit', range(4), 12),
   move('death', 'death', range(8), 8),
@@ -117,6 +139,69 @@ const moves = [
   move('stunned', 'hit', [1, 2, 1, 2], 6, true),
 ];
 void prototypeMoves;
+const baseNames = {
+  idle: 'Idle',
+  walk: 'Walk',
+  run: 'Run',
+  slash: 'Slice',
+  pierce: 'Pierce',
+  collect: 'Collect',
+  hit: 'Hit',
+  death: 'Death',
+  carry_idle: 'Carry_Idle',
+  carry_walk: 'Carry_Walk',
+  carry_run: 'Carry_Run',
+  crush: 'Crush',
+  fishing: 'Fishing',
+  watering: 'Watering',
+};
+const pack =
+  process.env.ROGUE_ASSET_ROOT ??
+  'C:/Users/paulo/Pictures/Pixel Crawler - Free Pack 2.11/Pixel Crawler - Free Pack';
+await mkdir(new URL('rogue/body/', root), { recursive: true });
+for (const [id, name] of Object.entries(baseNames))
+  for (const direction of ['Down', 'Side', 'Up']) {
+    const folder = name.startsWith('Carry') ? name : name + '_Base';
+    const sourceDirection =
+      id === 'pierce' && direction === 'Up' ? 'Top' : direction;
+    const suffix = ['slash', 'pierce'].includes(id) ? 'Body' : 'Sheet';
+    await writeFile(
+      new URL(
+        'rogue/body/' + name + '_' + direction + '-' + suffix + '.png',
+        root,
+      ),
+      await readFile(
+        path.join(
+          pack,
+          'Entities/Characters/Body_A/Animations',
+          folder,
+          name + '_' + sourceDirection + '-Sheet.png',
+        ),
+      ),
+    );
+  }
+for (const [id, count, loop] of [
+  ['carry_idle', 4, true],
+  ['carry_walk', 6, true],
+  ['carry_run', 6, true],
+  ['collect', 8, false],
+  ['crush', 8, false],
+  ['fishing', 8, true],
+  ['watering', 8, false],
+  ['slice', 8, false],
+  ['pierce', 8, false],
+])
+  moves.push(
+    move(
+      id,
+      id === 'slice' ? 'slash' : id,
+      range(count),
+      10,
+      loop,
+      ['crush', 'slice', 'pierce'].includes(id) ? 3 : undefined,
+    ),
+  );
+for (const m of moves) m.weapon = false;
 
 const sources = {};
 for (const [id, [prefix, suffix]] of Object.entries(definitions)) {
@@ -142,12 +227,42 @@ try {
     ({ sources, moves }) => window.buildRogueAtlas(sources, moves),
     { sources, moves },
   );
-  const publicDir = new URL('../apps/client/public/sprites/rogue/', import.meta.url);
+  const publicDir = new URL(
+    '../apps/client/public/sprites/rogue/',
+    import.meta.url,
+  );
   await mkdir(publicDir, { recursive: true });
   for (const folder of [output, publicDir]) {
-    await writeFile(new URL('rogue-atlas-v2.png', folder), Buffer.from(result.url.split(',')[1], 'base64'));
-    await writeFile(new URL('rogue-atlas-v2.json', folder), JSON.stringify(result.metadata));
-    await writeFile(new URL('manifest.json', folder), JSON.stringify({ frameSize: [64, 64], footPivot: [32, 48], directions: ['down', 'right', 'up', 'left'], palette: ['#211e27', '#243a32', '#42604b', '#38313a', '#652c46', '#af7d53', '#d3eaeb'], animations: result.metadata.animations }, null, 2));
+    await writeFile(
+      new URL('rogue-atlas-v2.png', folder),
+      Buffer.from(result.url.split(',')[1], 'base64'),
+    );
+    await writeFile(
+      new URL('rogue-atlas-v2.json', folder),
+      JSON.stringify(result.metadata),
+    );
+    await writeFile(
+      new URL('manifest.json', folder),
+      JSON.stringify(
+        {
+          frameSize: [64, 64],
+          footPivot: [32, 48],
+          directions: ['down', 'right', 'up', 'left'],
+          palette: [
+            '#211e27',
+            '#243a32',
+            '#42604b',
+            '#38313a',
+            '#652c46',
+            '#af7d53',
+            '#d3eaeb',
+          ],
+          animations: result.metadata.animations,
+        },
+        null,
+        2,
+      ),
+    );
   }
   await writeFile(
     new URL('rogue-atlas-v2.png', output),

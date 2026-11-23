@@ -9,6 +9,8 @@ import { TALENT_IDS, type TalentRanks } from './talents.js';
 import { ATTRIBUTE_IDS, type AttributeRanks } from './attributes.js';
 export * from './resources.js';
 export const ITEMS = {
+  wood_daggers: { name: 'Adagas de madeira', stack: 1, tool: true },
+  bone_daggers: { name: 'Adagas de osso', stack: 1, tool: true },
   wood: { name: 'Madeira', stack: 99, tool: false },
   stone: { name: 'Pedra', stack: 99, tool: false },
   fiber: { name: 'Fibra', stack: 99, tool: false },
@@ -55,6 +57,8 @@ export const PLAYER_ATTACK_RANGE = 64;
 export const PLAYER_ATTACK_COOLDOWN_MS = 400;
 export const UNARMED_DAMAGE = 20;
 export const WEAPON_DAMAGE = {
+  wood_daggers: 22,
+  bone_daggers: 27,
   sword: 30,
   iron_sword: 45,
   daggers: 22,
@@ -69,7 +73,7 @@ export function equippedWeapon(
   equipment: readonly { slot: string; itemId: ItemId }[],
 ): WeaponId | undefined {
   const item = equipment.find(({ slot }) => slot === 'tool')?.itemId;
-  return item && item in WEAPON_DAMAGE ? item as WeaponId : undefined;
+  return item && item in WEAPON_DAMAGE ? (item as WeaponId) : undefined;
 }
 export interface Slot {
   index: number;
@@ -102,12 +106,16 @@ export function combatWeapon({
   if (inventory.some((item) => item.itemId === 'sword' && item.quantity > 0))
     return 'sword';
   if (
-    inventory.some((item) => item.itemId === 'iron_daggers' && item.quantity > 0)
+    inventory.some(
+      (item) => item.itemId === 'iron_daggers' && item.quantity > 0,
+    )
   )
     return 'iron_daggers';
   if (inventory.some((item) => item.itemId === 'daggers' && item.quantity > 0))
     return 'daggers';
-  if (inventory.some((item) => item.itemId === 'oak_staff' && item.quantity > 0))
+  if (
+    inventory.some((item) => item.itemId === 'oak_staff' && item.quantity > 0)
+  )
     return 'oak_staff';
   if (
     inventory.some((item) => item.itemId === 'hunting_bow' && item.quantity > 0)
@@ -183,6 +191,8 @@ const recipeIds = [
   'iron_axe',
   'iron_sword',
   'iron_daggers',
+  'wood_daggers',
+  'bone_daggers',
   'oak_staff',
   'hunting_bow',
   'roasted_turnip',
@@ -200,9 +210,70 @@ export interface CraftingRecipe {
 }
 
 export const CRAFTING_RECIPES: Record<RecipeId, CraftingRecipe> = {
-  iron_daggers: { id: 'iron_daggers', name: 'Adagas de ferro', station: 'forge', inputs: [{ itemId: 'iron_ingot', quantity: 2 }, { itemId: 'wood', quantity: 1 }, { itemId: 'fiber', quantity: 1 }], output: { itemId: 'iron_daggers', quantity: 1 }, profession: 'blacksmith', xp: 35 },
-  oak_staff: { id: 'oak_staff', name: 'Cajado de Carvalho', station: 'forge', inputs: [{ itemId: 'iron_ingot', quantity: 2 }, { itemId: 'wood', quantity: 2 }, { itemId: 'fiber', quantity: 1 }], output: { itemId: 'oak_staff', quantity: 1 }, profession: 'blacksmith', xp: 35 },
-  hunting_bow: { id: 'hunting_bow', name: 'Arco de Caça', station: 'forge', inputs: [{ itemId: 'iron_ingot', quantity: 1 }, { itemId: 'wood', quantity: 2 }, { itemId: 'fiber', quantity: 2 }], output: { itemId: 'hunting_bow', quantity: 1 }, profession: 'blacksmith', xp: 35 },
+  wood_daggers: {
+    id: 'wood_daggers',
+    name: 'Adagas de madeira',
+    station: 'workbench',
+    inputs: [
+      { itemId: 'wood', quantity: 2 },
+      { itemId: 'fiber', quantity: 1 },
+    ],
+    output: { itemId: 'wood_daggers', quantity: 1 },
+    profession: 'blacksmith',
+    xp: 15,
+  },
+  bone_daggers: {
+    id: 'bone_daggers',
+    name: 'Adagas de osso',
+    station: 'workbench',
+    inputs: [
+      { itemId: 'bone_fragment', quantity: 3 },
+      { itemId: 'wood', quantity: 1 },
+      { itemId: 'fiber', quantity: 1 },
+    ],
+    output: { itemId: 'bone_daggers', quantity: 1 },
+    profession: 'blacksmith',
+    xp: 25,
+  },
+  iron_daggers: {
+    id: 'iron_daggers',
+    name: 'Adagas de ferro',
+    station: 'forge',
+    inputs: [
+      { itemId: 'iron_ingot', quantity: 2 },
+      { itemId: 'wood', quantity: 1 },
+      { itemId: 'fiber', quantity: 1 },
+    ],
+    output: { itemId: 'iron_daggers', quantity: 1 },
+    profession: 'blacksmith',
+    xp: 35,
+  },
+  oak_staff: {
+    id: 'oak_staff',
+    name: 'Cajado de Carvalho',
+    station: 'forge',
+    inputs: [
+      { itemId: 'iron_ingot', quantity: 2 },
+      { itemId: 'wood', quantity: 2 },
+      { itemId: 'fiber', quantity: 1 },
+    ],
+    output: { itemId: 'oak_staff', quantity: 1 },
+    profession: 'blacksmith',
+    xp: 35,
+  },
+  hunting_bow: {
+    id: 'hunting_bow',
+    name: 'Arco de Caça',
+    station: 'forge',
+    inputs: [
+      { itemId: 'iron_ingot', quantity: 1 },
+      { itemId: 'wood', quantity: 2 },
+      { itemId: 'fiber', quantity: 2 },
+    ],
+    output: { itemId: 'hunting_bow', quantity: 1 },
+    profession: 'blacksmith',
+    xp: 35,
+  },
   roasted_turnip: {
     id: 'roasted_turnip',
     name: 'Nabo assado',

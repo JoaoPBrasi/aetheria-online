@@ -1,7 +1,7 @@
 window.buildRogueAtlas = async function (sources, moves) {
   const size = 64;
   const directions = ['down', 'right', 'up', 'left'];
-  const cols = 16;
+  const cols = 32;
   const total = moves.reduce((sum, move) => sum + move.frames.length * 4, 0);
   const atlas = document.createElement('canvas');
   atlas.width = cols * size;
@@ -307,50 +307,6 @@ window.buildRogueAtlas = async function (sources, moves) {
       ],
     },
   };
-  function dagger(x, y, angle) {
-    const rad = (angle * Math.PI) / 180;
-    const c = Math.cos(rad);
-    const s = Math.sin(rad);
-    const blade = (color, points) =>
-      polygon(
-        color,
-        points.map(([dx, dy]) => [
-          x + dx * c - dy * s + 0.5,
-          y + dx * s + dy * c + 0.5,
-        ]),
-      );
-    blade(outline, [
-      [-2, 3],
-      [-2, -8],
-      [1, -12],
-      [2, -7],
-      [2, 3],
-    ]);
-    blade('#718a91', [
-      [-1, -3],
-      [-1, -8],
-      [1, -11],
-      [1, -3],
-    ]);
-    blade('#d3eaeb', [
-      [0, -4],
-      [0, -8],
-      [1, -10],
-      [1, -4],
-    ]);
-    blade('#af7d53', [
-      [-3, -3],
-      [3, -3],
-      [3, -1],
-      [-3, -1],
-    ]);
-    blade('#66483e', [
-      [-1, -1],
-      [1, -1],
-      [1, 3],
-      [-1, 3],
-    ]);
-  }
   function dress(data, direction, source, frame) {
     const head = headOf(data);
     ctx.clearRect(0, 0, size, size);
@@ -409,94 +365,6 @@ window.buildRogueAtlas = async function (sources, moves) {
     rect('#af7d53', cx - 5, waist + 1, 1, 1);
     rect('#af7d53', cx + 5, waist + 1, 1, 1);
   }
-  function effects(move, n, direction, grip) {
-    const side = direction === 'side';
-    const faceX = side ? 1 : 0;
-    const faceY = side ? 0 : direction === 'up' ? -1 : 1;
-    if (move.id.startsWith('attack') || move.id === 'shadow_strike' || move.id === 'backstab') {
-      if (n === 2 || n === 3) for (let j = -7; j <= 7; j++) {
-        const x = Math.round(32 + faceX * (12 + n) + faceY * j);
-        const y = Math.round(35 + faceY * (12 + n) + faceX * j);
-        rect(j % 3 ? '#718a91' : '#d3eaeb', x, y, 2, 1);
-        if (move.id === 'shadow_strike') rect('#38313a', x - faceX * 4, y - faceY * 4, 2, 2);
-      }
-    }
-    if (move.id === 'shadow_step' || move.id.startsWith('stealth')) {
-      for (let j = 0; j < 6; j++) rect(j % 2 ? '#38313a' : '#652c46', 21 + (j * 7 + n * 3) % 24, 42 - (j * 3 + n) % 19, 1, 2);
-    }
-    if (move.id === 'poisoned_blades' && n >= 2) {
-      for (let j = 0; j < 6; j++) rect(j % 2 ? '#91c95c' : '#42604b', 22 + j * 4, 36 - (n + j) % 8, 1, 2);
-    }
-    if ((move.id === 'heal' || move.id === 'potion') && n >= 2) {
-      rect('#91c95c', 32, 21 - n, 2, 6); rect('#91c95c', 30, 23 - n, 6, 2);
-    }
-    if (move.id === 'stunned') {
-      rect('#cfb271', 26 + n * 3, 13, 2, 2); rect('#cfb271', 38 - n * 3, 16, 2, 2);
-    }
-    if (
-      (move.id === 'quick_slash' || move.id === 'attack') &&
-      (n === 2 || n === 3)
-    ) {
-      const [x, y] = grip;
-      polygon('#8cc4bc', [
-        [x - 9 * faceX - 6 * faceY, y - 9 * faceY - 5 * faceX],
-        [x + 5 * faceX + 9 * faceY, y + 5 * faceY + 4 * faceX],
-        [x + 10 * faceX + 4 * faceY, y + 10 * faceY - 4 * faceX],
-        [x + 2 * faceX - 5 * faceY, y + 2 * faceY - 7 * faceX],
-      ]);
-    }
-    if (move.id === 'precise_thrust' && (n === 3 || n === 4)) {
-      const [x, y] = grip;
-      for (let j = 5; j < 13; j += 3)
-        rect(
-          j === 8 ? '#f7e6ac' : '#93c6c9',
-          x + faceX * j + faceY * 2,
-          y + faceY * j + faceX * 3,
-          2,
-          1,
-        );
-    }
-    if (move.id === 'sidestep' && n > 0 && n < 5) {
-      for (let j = 0; j < 4; j++)
-        rect(
-          j % 2 ? '#72726d' : '#a5a18a',
-          29 - faceX * (n + j * 3) + j * faceY,
-          46 - faceY * (n + j * 3) - j * faceX,
-          2,
-          1,
-        );
-    }
-    if (move.id === 'smoke_bomb' && n >= 3) {
-      const age = n - 3;
-      for (const [dx, dy] of [
-        [-9, 0],
-        [8, 0],
-        [-13, -6],
-        [13, -7],
-        [-8, -13],
-        [8, -13],
-      ]) {
-        const x = 32 + dx + (dx < 0 ? -age : age);
-        const y = 46 + dy - age;
-        polygon('#55576c', [
-          [x - 4, y],
-          [x - 2, y - 3],
-          [x + 3, y - 3],
-          [x + 5, y],
-          [x + 3, y + 3],
-          [x - 3, y + 3],
-        ]);
-        rect('#8f899e', x - 2, y - 2, 4, 2);
-      }
-    }
-    if (move.id === 'respawn' && n < 5) {
-      const d = n * 2;
-      rect('#b0ceadc0', 22 - d, 46, 3, 1);
-      rect('#b0ceadc0', 39 + d, 46, 3, 1);
-      rect('#f1e5a8', 27, 40 - d, 1, 3);
-      rect('#f1e5a8', 38, 33 + d, 1, 2);
-    }
-  }
   const frames = {};
   const animations = {};
   let index = 0;
@@ -508,22 +376,7 @@ window.buildRogueAtlas = async function (sources, moves) {
       for (const [n, frame] of move.frames.entries()) {
         const pose = readPose(images[move.source + '-' + direction], frame);
         dress(pose, direction, move.source, frame);
-        const grip = holds[move.source]?.[direction][frame] ?? holds.walk[direction][frame % 6];
-        if (move.weapon && grip) {
-          const [x, y, angle] = grip;
-          const pixel = ctx.getImageData(x, y, 1, 1).data;
-          dagger(x, y, angle);
-          if (pixel[3])
-            rect(`rgb(${pixel[0]},${pixel[1]},${pixel[2]})`, x, y, 1, 1);
-          // A segunda adaga acompanha a mão oposta; nas costas inverte a leitura.
-          if (!(move.source === 'death' && frame >= 4)) {
-            const secondX = direction === 'side' ? x + 5 : 64 - x;
-            const secondY = direction === 'side' ? y - 3 : y;
-            dagger(secondX, secondY, -angle);
-            rect(leather[0], secondX - 1, secondY, 2, 2);
-          }
-        }
-        effects(move, n, direction, grip);
+        // Armas e VFX são camadas independentes no Phaser.
         if (move.source === 'death' && frame >= 4 && direction === 'down') {
           const fallen = ctx.getImageData(0, 0, size, size);
           ctx.clearRect(0, 0, size, size);
@@ -549,10 +402,69 @@ window.buildRogueAtlas = async function (sources, moves) {
         index++;
       }
       animations[`${move.id}-${facing}`] = {
-        name: move.id, direction: facing, frameCount: keys.length,
-        durationMs: Math.round(keys.length * 1000 / move.fps),
-        loop: !!move.loop, dimensions: [64, 64], footPivot: [32, 48],
+        name: move.id,
+        direction: facing,
+        frameCount: keys.length,
+        durationMs: Math.round((keys.length * 1000) / move.fps),
+        loop: !!move.loop,
+        dimensions: [64, 64],
+        footPivot: [32, 48],
         source: 'rogue-atlas-v2.png',
+        grips: move.frames.map((frame) => {
+          const p =
+            holds[move.source]?.[direction]?.[frame] ??
+            (() => {
+              const data = readPose(
+                  images[move.source + '-' + direction],
+                  frame,
+                ),
+                head = headOf(data);
+              if (!head) return holds.walk[direction][frame % 6];
+              let best = [head.cx + 8, head.top + 18, 0],
+                score = -1;
+              for (let y = 0; y < 44; y++)
+                for (let x = 8; x < 56; x++)
+                  if (
+                    tone(data, x, y) >= 0 &&
+                    !(
+                      Math.abs(x - head.cx) < 7 &&
+                      y >= head.top &&
+                      y < head.top + 12
+                    )
+                  ) {
+                    const distance =
+                      (x - head.cx) ** 2 + (y - head.top - 14) ** 2;
+                    if (distance > score) {
+                      score = distance;
+                      best = [
+                        x,
+                        y,
+                        direction === 'up'
+                          ? 0
+                          : direction === 'side'
+                            ? 90
+                            : 180,
+                      ];
+                    }
+                  }
+              return best;
+            })();
+          return {
+            x: facing === 'left' ? 64 - p[0] : p[0],
+            y: p[1],
+            angle: facing === 'left' ? -p[2] : p[2],
+            behind: direction === 'up',
+            visible: ![
+              'death',
+              'collect',
+              'watering',
+              'fishing',
+              'carry_idle',
+              'carry_run',
+              'carry_walk',
+            ].includes(move.id),
+          };
+        }),
         frames: keys,
         frameRate: move.fps,
         repeat: move.loop ? -1 : 0,

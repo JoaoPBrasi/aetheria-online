@@ -8,6 +8,7 @@ import {
 import {
   loadPortraitArt,
   portraitFrames,
+  loadRogueWeaponPreview,
 } from '../../game/characters/portrait-art';
 
 export function CharacterPortrait({
@@ -16,12 +17,14 @@ export function CharacterPortrait({
   walking = false,
   animated = true,
   characterClass,
+  weapon,
 }: {
   look: Cosmetics;
   direction?: Facing;
   walking?: boolean;
   animated?: boolean;
   characterClass?: string;
+  weapon?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
@@ -30,22 +33,41 @@ export function CharacterPortrait({
       request = 0;
     const target = canvas.current!;
     target.dataset.ready = 'false';
-    const isDirectAtlas = characterClass === 'rogue' || characterClass === 'mage' || characterClass === 'warrior';
-    const prefix = characterClass === 'mage' ? 'mage' : characterClass === 'warrior' ? 'warrior' : 'rogue';
-    void loadPortraitArt(characterClass)
-      .then(({ image, frames }) => {
+    const isDirectAtlas =
+      characterClass === 'rogue' ||
+      characterClass === 'mage' ||
+      characterClass === 'warrior';
+    const prefix =
+      characterClass === 'mage'
+        ? 'mage'
+        : characterClass === 'warrior'
+          ? 'warrior'
+          : 'rogue';
+    void Promise.all([
+      loadPortraitArt(characterClass),
+      characterClass === 'rogue'
+        ? loadRogueWeaponPreview(weapon)
+        : Promise.resolve(undefined),
+    ])
+      .then(([{ image, frames }, weaponArt]) => {
         if (disposed) return;
         setError(false);
         const state = walking ? 'walk' : 'idle',
-          count = animated ? (isDirectAtlas ? (walking ? 6 : 4) : PLAYER_ANIMATIONS[state].frames) : 1;
-        const keys = Array.from(
-          { length: count },
-          (_, i) => isDirectAtlas ? `${prefix}-${state}-${direction}-${i}` :
-            poseAt(
-              state,
-              direction,
-              (i * 1000) / PLAYER_ANIMATIONS[state].fps + 1,
-            ).key,
+          count = animated
+            ? isDirectAtlas
+              ? walking
+                ? 6
+                : 4
+              : PLAYER_ANIMATIONS[state].frames
+            : 1;
+        const keys = Array.from({ length: count }, (_, i) =>
+          isDirectAtlas
+            ? `${prefix}-${state}-${direction}-${i}`
+            : poseAt(
+                state,
+                direction,
+                (i * 1000) / PLAYER_ANIMATIONS[state].fps + 1,
+              ).key,
         );
         const sheet = portraitFrames(image, frames, look, keys, characterClass);
         const ctx = target.getContext('2d')!;
@@ -80,6 +102,33 @@ export function CharacterPortrait({
               128,
               176,
             );
+            if (weaponArt) {
+              const grip =
+                weaponArt.sequences[`${state}-${direction}`]?.grips?.[
+                  pose.frame
+                ];
+              if (grip?.visible) {
+                ctx.save();
+                ctx.globalCompositeOperation = grip.behind
+                  ? 'destination-over'
+                  : 'source-over';
+                ctx.translate((grip.x - 16) * 4, (grip.y - 4) * 4);
+                ctx.rotate((grip.angle * Math.PI) / 180);
+                if (direction === 'left') ctx.scale(-1, 1);
+                ctx.drawImage(
+                  weaponArt.image,
+                  32,
+                  16,
+                  16,
+                  32,
+                  -16,
+                  -48,
+                  32,
+                  64,
+                );
+                ctx.restore();
+              }
+            }
             ctx.restore();
             target.dataset.frame = String(pose.frame);
             target.dataset.ready = 'true';
@@ -96,7 +145,7 @@ export function CharacterPortrait({
       disposed = true;
       cancelAnimationFrame(request);
     };
-  }, [look, direction, walking, animated, characterClass]);
+  }, [look, direction, walking, animated, characterClass, weapon]);
   return (
     <>
       <canvas

@@ -26,3 +26,5 @@ export * from './data/WarriorConfig.js';
 export * from './data/HunterConfig.js';
 export * from './data/class-weapons.js';
 export * from './data/chests.js';
+
+export * from './data/rogue-art.js';
