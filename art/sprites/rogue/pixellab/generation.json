@@ -1,0 +1,30 @@
+{
+  "provider": "PixelLab MCP",
+  "tool": "rotate_image",
+  "jobId": "622376cb-7785-48df-84e1-d96aa8ecdd5b",
+  "seed": 280119,
+  "generationsCharged": 1,
+  "reference": "reference-east.png",
+  "referenceDirection": "east",
+  "preservedDirections": [
+    "east",
+    "west"
+  ],
+  "size": [
+    32,
+    32
+  ],
+  "images": {
+    "north": {
+      "file": "north.png",
+      "index": 2,
+      "sha256": "5ef3b280ef3fa9b55eb8b4d461712be021d9444a4e7287e273ef6ed0fc2862f6"
+    },
+    "south": {
+      "file": "south.png",
+      "index": 6,
+      "sha256": "e2f6da4788d719344dc12e663d306a580e58be050136554e55b32f7bcf8e718f"
+    }
+  },
+  "notes": "Poses base geradas a partir do Rogue original. Não são folhas de animação."
+}

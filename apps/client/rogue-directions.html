@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Aetheria · Vistas do Rogue</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui;
+      color: #e9dbb9;
+      background: #19251e;
+    }
+    body {
+      margin: 0;
+      padding: 36px 20px;
+    }
+    main {
+      max-width: 960px;
+      margin: auto;
+    }
+    small {
+      color: #c6a56c;
+      letter-spacing: 0.13em;
+    }
+    h1 {
+      font: 34px Georgia;
+      margin-bottom: 8px;
+    }
+    p {
+      color: #b8bfab;
+      line-height: 1.6;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin: 32px 0;
+    }
+    figure {
+      margin: 0;
+      padding: 30px 12px;
+      background: radial-gradient(ellipse, #41503a, #252e25);
+      border: 1px solid #85704c;
+      border-top: 3px solid #b19358;
+      border-radius: 6px;
+      text-align: center;
+    }
+    figure img {
+      width: 192px;
+      height: 192px;
+      max-width: 100%;
+      image-rendering: pixelated;
+      object-fit: contain;
+    }
+    figcaption {
+      font: 20px Georgia;
+      margin-top: 18px;
+    }
+    figcaption small {
+      display: block;
+      font: 12px system-ui;
+      color: #c8bd9f;
+      letter-spacing: 0;
+      margin-top: 8px;
+    }
+    a {
+      color: #e7c581;
+    }
+    nav {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .notice {
+      padding: 15px 20px;
+      border-left: 3px solid #a88b50;
+      background: #252e25;
+    }
+    @media (max-width: 640px) {
+      section {
+        grid-template-columns: 1fr;
+      }
+      figure img {
+        width: 160px;
+        height: 160px;
+      }
+      h1 {
+        font-size: 29px;
+      }
+    }
+  </style>
+  <main>
+    <small>AETHERIA ONLINE · PERSONAGEM</small>
+    <h1>Rogue · Norte e Sul</h1>
+    <p>
+      Novas vistas geradas no PixelLab a partir da sprite original do
+      personagem.
+    </p>
+    <section aria-label="Comparação de direções">
+      <figure>
+        <img
+          src="/sprites/rogue/directions/reference-east.png"
+          alt="Sprite original do Rogue, com capuz oliva e rosto oculto, voltada para a direita"
+        />
+        <figcaption>Leste<small>Referência original</small></figcaption>
+      </figure>
+      <figure>
+        <img
+          src="/sprites/rogue/directions/north.png"
+          alt="Rogue de costas, mostrando a parte traseira do capuz e da roupa"
+        />
+        <figcaption>Norte<small>Nova vista · costas</small></figcaption>
+      </figure>
+      <figure>
+        <img
+          src="/sprites/rogue/directions/south.png"
+          alt="Rogue de frente, com dois olhos azuis e detalhe roxo sob o capuz"
+        />
+        <figcaption>Sul<small>Nova vista · frente</small></figcaption>
+      </figure>
+    </section>
+    <p class="notice">
+      Poses base de 32 × 32 pixels com fundo transparente. As animações dessas
+      duas direções ainda precisam ser produzidas; esta página permite conferir
+      a aparência antes de integrá-las ao movimento do personagem.
+    </p>
+    <nav>
+      <a href="/rogue-lab.html">Voltar às animações</a
+      ><a href="/sprites/rogue/directions/north.png" download="rogue-north.png"
+        >Baixar Norte</a
+      ><a href="/sprites/rogue/directions/south.png" download="rogue-south.png"
+        >Baixar Sul</a
+      >
+    </nav>
+  </main>
+</html>

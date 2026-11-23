@@ -1,0 +1,11 @@
+{
+  "image_url": "reference-east.png",
+  "direction": "east",
+  "direction_images": {
+    "west": "reference-west.png"
+  },
+  "view": "low top-down",
+  "no_background": true,
+  "seed": 280119,
+  "description": "Rotate this exact existing small hooded Rogue game sprite. Preserve identity and proportions: olive yellow-green hood, completely black concealed face with small cyan eyes, purple scarf mask, orange tan belt and gloves, olive trousers, dark brown boots. Keep the same pixel art outlines, original low-resolution 32x32 canvas and full body size, 1-pixel details and palette. No exposed human face, no visible hair, no weapon, no additional costume or embellishments. North must show the back of the hood and outfit; south must face the viewer. Preserve the supplied east and west views."
+}
