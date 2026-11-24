@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath } from 'node:url';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -19,6 +20,14 @@ export default defineConfig({
     },
   },
   build: {
-    rollupOptions: { output: { manualChunks: { phaser: ['phaser'] } } },
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        brumavaleStudy: fileURLToPath(
+          new URL('./brumavale-study.html', import.meta.url),
+        ),
+      },
+      output: { manualChunks: { phaser: ['phaser'] } },
+    },
   },
 });

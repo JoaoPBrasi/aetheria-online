@@ -1,0 +1,197 @@
+{
+  "source": "Brumavale.tmx",
+  "width": 130,
+  "height": 130,
+  "tileSize": [
+    16,
+    16
+  ],
+  "layers": [
+    {
+      "name": "ground/base_ground",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "ground/water",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/base vila",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/vegetacion",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/rochas",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/minerio",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/arvores",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/taverna",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/Camada de Blocos 20",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/arvore anciã",
+      "type": "objectgroup",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/casa do mestre ferreiro",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/deco",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "centro brumavale/portas",
+      "type": "objectgroup",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/ground_mina",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/borda",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/mina",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/mount",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/rocks",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/minerios",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/deco",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/deco2",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "campo de mineração/arvores 1",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "nuvens",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 0.1
+    },
+    {
+      "name": "nuvens2",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 0.11
+    },
+    {
+      "name": "spots de orc/assentamento orc",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "spots de orc/base orcs",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "spots de orc/Camada de Blocos 25",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "spots de orc/bonfire",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "spots de orc/Camada de Blocos 27",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    },
+    {
+      "name": "spots de orc/Camada de Blocos 28",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1
+    }
+  ],
+  "tilesets": 28,
+  "images": 27,
+  "animations": 8,
+  "warnings": [
+    "O mapa não possui camada de colisões definida."
+  ]
+}

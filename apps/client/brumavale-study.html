@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><link rel="icon" href="data:," /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Aetheria · Novo Brumavale</title
+  ><style>
+    body {
+      margin: 0;
+      background: #18231c;
+      color: #f1e2bd;
+      font: 14px system-ui;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    header {
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #9c8050;
+    }
+    h1 {
+      font: 23px Georgia;
+      margin: 0 0 5px;
+    }
+    p {
+      margin: 5px 0;
+      color: #b8c5ac;
+      font-size: 12px;
+    }
+    button,
+    a {
+      border: 1px solid #92784d;
+      border-radius: 4px;
+      background: #303a2b;
+      color: #f1d99f;
+      padding: 7px 10px;
+      font: inherit;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #game {
+      min-height: 0;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+    #status {
+      color: #e1c78f;
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid #ffdf90;
+      outline-offset: 2px;
+    }
+  </style>
+  <header>
+    <div>
+      <h1>Brumavale em construção</h1>
+      <p>
+        WASD / setas · Shift para correr · M visão geral · R voltar ao início ·
+        Clique para posicionar o personagem
+      </p>
+      <p id="status" role="status">Carregando seu mapa…</p>
+    </div>
+    <nav>
+      <button id="overview">Visão geral</button
+      ><button id="zoom">Zoom 2×</button
+      ><button id="clouds" aria-pressed="true">Nuvens</button
+      ><a href="/">Voltar ao jogo</a>
+    </nav>
+  </header>
+  <div id="game"></div>
+  <script type="module" src="/src/brumavale-study.ts"></script>
+</html>

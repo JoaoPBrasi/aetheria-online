@@ -234,6 +234,13 @@ export function App() {
                 <header className="lobby-brand">
                   <span>✦</span> AETHERIA <small>ONLINE · BRUMAVALE</small>
                 </header>
+                <a
+                  href="/brumavale-study.html"
+                  className="text-button"
+                  style={{ color: '#efd39d', marginBottom: 12 }}
+                >
+                  Explorar novo Brumavale em construção →
+                </a>
                 <section className="lobby-card">
                   <div className="lobby-heading">
                     <span>UM MUNDO PARA CULTIVAR</span>
@@ -255,7 +262,11 @@ export function App() {
 
                   {!session && (
                     <div className="lobby-welcome">
-                      <div className="auth-tabs" role="tablist" aria-label="Acesso à conta">
+                      <div
+                        className="auth-tabs"
+                        role="tablist"
+                        aria-label="Acesso à conta"
+                      >
                         <button
                           type="button"
                           role="tab"
@@ -282,7 +293,10 @@ export function App() {
                         </button>
                       </div>
 
-                      <form className="auth-form" onSubmit={(e) => void handleAuthSubmit(e)}>
+                      <form
+                        className="auth-form"
+                        onSubmit={(e) => void handleAuthSubmit(e)}
+                      >
                         <div className="auth-field">
                           <label htmlFor="auth-username">Nome de Usuário</label>
                           <input
@@ -312,7 +326,11 @@ export function App() {
                               name="password"
                               type={showPassword ? 'text' : 'password'}
                               required
-                              autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                              autoComplete={
+                                authMode === 'login'
+                                  ? 'current-password'
+                                  : 'new-password'
+                              }
                               spellCheck={false}
                               minLength={6}
                               maxLength={100}
@@ -324,7 +342,9 @@ export function App() {
                             <button
                               type="button"
                               className="password-toggle-btn"
-                              aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}
+                              aria-label={
+                                showPassword ? 'Ocultar senha' : 'Exibir senha'
+                              }
                               aria-pressed={showPassword}
                               onClick={() => setShowPassword((prev) => !prev)}
                               tabIndex={-1}
@@ -419,15 +439,22 @@ export function App() {
                   {session?.character && !editing && (
                     <div className="returning-player">
                       <div className="portrait-stage">
-                        <CharacterPortrait look={session.character} characterClass={session.character.class} />
+                        <CharacterPortrait
+                          look={session.character}
+                          characterClass={session.character.class}
+                        />
                       </div>
                       <h2>{session.character.name}</h2>
                       <div className="character-class-badge">
-                        {session.character.class && session.character.class in CLASSES
-                          ? CLASSES[session.character.class as CharacterClass].name
+                        {session.character.class &&
+                        session.character.class in CLASSES
+                          ? CLASSES[session.character.class as CharacterClass]
+                              .name
                           : 'Aventureiro'}
                       </div>
-                      <p>Seu mundo e sua fazenda estão à sua espera em Brumavale.</p>
+                      <p>
+                        Seu mundo e sua fazenda estão à sua espera em Brumavale.
+                      </p>
                       <button
                         className="primary-button"
                         onClick={enter}
