@@ -32,7 +32,9 @@ COPY apps/client ./apps/client
 # Compila em etapas separadas para logs transparentes e otimização de memória
 RUN pnpm --filter @aetheria/shared build
 RUN pnpm --filter @aetheria/server build
-RUN pnpm --filter @aetheria/client build
+# O bundle do Phaser precisa de mais heap durante a renderização dos chunks.
+ARG CLIENT_BUILD_HEAP_MB=768
+RUN NODE_OPTIONS="--max-old-space-size=${CLIENT_BUILD_HEAP_MB}" pnpm --filter @aetheria/client build
 
 # Stage 2: Imagem final de execução (Runner)
 FROM base AS runner
