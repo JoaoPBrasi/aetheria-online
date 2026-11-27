@@ -5,6 +5,7 @@ import {
   QUARRY_RESOURCES,
   CRAFTING_STATIONS,
   ROASTED_TURNIP_HEAL,
+  type FoodId,
   treeStage,
 } from '@aetheria/shared';
 import { createDatabase } from '../src/database/client.js';
@@ -358,7 +359,7 @@ it('roasts turnips at the requested campfire and consumes one serving exactly on
       undefined,
       prepareConsumption,
     ),
-  ).rejects.toThrow('nabo assado');
+  ).rejects.toThrow('alimento preparado');
   const results = await Promise.all([
     service.act(id, eat, position, undefined, prepareConsumption),
     otherServer.act(id, eat, position, undefined, prepareConsumption),
@@ -368,6 +369,40 @@ it('roasts turnips at the requested campfire and consumes one serving exactly on
     expect(
       result.inventory.find((slot) => slot.index === food.index)?.quantity,
     ).toBe(1);
+});
+
+it('prepara e consome pratos de aventura com confirmação única por ação', async () => {
+  const id = await fixture();
+  const fire = CRAFTING_STATIONS.find((station) => station.id === 'campfire-plaza')!;
+  await db.inventorySlot.createMany({
+    data: [
+      { characterId: id, index: 10, itemId: 'turnip', quantity: 3 },
+      { characterId: id, index: 11, itemId: 'pumpkin', quantity: 3 },
+    ],
+  });
+  let snapshot = await service.sync(id);
+  const applyMeal = vi.fn();
+  const prepareMeal = vi.fn((food: FoodId) => () => applyMeal(food));
+  for (const recipe of ['pumpkin_broth', 'watch_stew'] as const) {
+    const craft = {
+      id: randomUUID(), revision: snapshot.revision, kind: 'craft',
+      recipeId: recipe, stationId: fire.id,
+    };
+    snapshot = await service.act(id, craft, at(fire));
+    const cooked = snapshot.inventory.find((slot) => slot.itemId === recipe)!;
+    expect(cooked.quantity).toBe(1);
+    const eat = { id: randomUUID(), revision: snapshot.revision, kind: 'consume', from: cooked.index };
+    await expect(service.act(id, eat, position, undefined, () => {
+      throw new Error('Bloqueado antes de consumir.');
+    })).rejects.toThrow('Bloqueado antes de consumir.');
+    expect(await service.sync(id)).toEqual(snapshot);
+    snapshot = await service.act(id, eat, position, undefined, prepareMeal);
+    expect(snapshot.inventory.some((slot) => slot.itemId === recipe)).toBe(false);
+    await service.act(id, eat, position, undefined, prepareMeal);
+  }
+  expect(prepareMeal.mock.calls).toEqual([['pumpkin_broth'], ['watch_stew']]);
+  expect(applyMeal.mock.calls).toEqual(prepareMeal.mock.calls);
+  expect(snapshot.inventory.some((slot) => slot.itemId === 'pumpkin' || slot.itemId === 'turnip')).toBe(false);
 });
 
 it('rolls back a full bag and permits the same uncommitted request after fixing space', async () => {

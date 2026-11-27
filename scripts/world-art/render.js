@@ -1,4 +1,4 @@
-window.WorldArtRenderer = async (plan, sourceURLs) => {
+window.WorldArtRenderer = async (plan, sourceURLs, quarry) => {
   const images = {};
   await Promise.all(
     Object.entries(sourceURLs).map(async ([id, url]) => {
@@ -25,11 +25,7 @@ window.WorldArtRenderer = async (plan, sourceURLs) => {
     (Math.imul(x + 127, 16777619) ^ Math.imul(y + 91, 374761393)) >>> 0;
   const inside = (x, y, r) =>
     x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-  const inCemetery = (x, y) =>
-    x >= plan.cemetery.x - 2 &&
-    x <= plan.cemetery.x + 19 &&
-    y >= plan.cemetery.y - 2 &&
-    y <= plan.cemetery.y + 23;
+  const inCemetery = (x, y) => inside(x, y, plan.cemeteryClearance);
   const blocked = (x, y) => plan.tiles[y]?.[x] === 4;
   function cut(id, crop) {
     const c = document.createElement('canvas');
@@ -91,6 +87,7 @@ window.WorldArtRenderer = async (plan, sourceURLs) => {
     place(id, key, cut(key.split(':')[0], crop), x, y, depth);
   }
   const bridgeAt = (x, y) => plan.bridges.some((b) => inside(x, y, b));
+  const villageStone = (x, y) => x >= 22 && x <= 45 && y >= 24 && y <= 42;
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const kind = plan.tiles[y][x],
@@ -109,26 +106,14 @@ window.WorldArtRenderer = async (plan, sourceURLs) => {
       else {
         draw(g, 'floors', 16 + (n % 3) * 16, 160, 16, 16, x * tile, y * tile);
         if (kind === 1) {
-          const village = x >= 22 && x <= 45 && y >= 24 && y <= 42;
           if (bridgeAt(x, y))
             draw(g, 'dungeon', 256, 16, 16, 16, x * tile, y * tile);
-          else if (village)
+          else if (villageStone(x, y))
             draw(
               g,
               'floors',
               256 + (n % 3) * 16,
               16 + ((n >>> 4) % 3) * 16,
-              16,
-              16,
-              x * tile,
-              y * tile,
-            );
-          else
-            draw(
-              g,
-              'floors',
-              176 + (n % 3) * 16,
-              160,
               16,
               16,
               x * tile,
@@ -147,28 +132,19 @@ window.WorldArtRenderer = async (plan, sourceURLs) => {
           );
       }
     }
-  // Source shore tiles have opaque water around a grass island; choose their
-  // edge orientation from the same grid used by authoritative movement.
-  const water = (x, y) => plan.tiles[y]?.[x] === 3;
-  for (let y = 1; y < size - 1; y++)
-    for (let x = 1; x < size - 1; x++) {
-      if (water(x, y) || bridgeAt(x, y)) continue;
-      const n = water(x, y - 1),
-        s = water(x, y + 1),
-        w = water(x - 1, y),
-        e = water(x + 1, y);
-      if (n || s || w || e)
-        draw(
-          g,
-          'water',
-          w ? 0 : e ? 64 : 32,
-          n ? 0 : s ? 64 : 32,
-          16,
-          16,
-          x * tile,
-          y * tile,
-        );
-    }
+  window.paintTerrainTransitions({
+    ground: g,
+    draw,
+    size,
+    tile,
+    hash,
+    bridgeAt,
+    stoneAt: (x, y) => plan.tiles[y]?.[x] === 1 && villageStone(x, y),
+    water: (x, y) => plan.tiles[y]?.[x] === 3,
+    dirt: (x, y) =>
+      plan.tiles[y]?.[x] === 1 && !bridgeAt(x, y) && !villageStone(x, y),
+  });
+  window.paintQuarryStudy({ plan, quarry, ground: g, tile, draw, place, frame });
   for (const plot of plan.farmPlots) {
     const x = plot.tileX * tile,
       y = plot.tileY * tile;
@@ -223,6 +199,7 @@ window.WorldArtRenderer = async (plan, sourceURLs) => {
       if (
         !blocked(x, y) ||
         inCemetery(x, y) ||
+        inside(x, y, plan.quarryStudy) ||
         plan.landmarks.some((b) => inside(x, y, b)) ||
         plan.villageProps.some((p) => inside(x, y, p)) ||
         plan.rocks.some((r) => r[0] === x && r[1] === y)
@@ -248,7 +225,7 @@ window.WorldArtRenderer = async (plan, sourceURLs) => {
     for (let x = 2; x < size - 2; x += 3) {
       if (
         plan.tiles[y][x] !== 0 ||
-        inside(x, y, plan.quarry) ||
+        inside(x, y, plan.quarryStudy) ||
         inCemetery(x, y) ||
         hash(x, y) % 5 > 1
       )
@@ -263,20 +240,11 @@ window.WorldArtRenderer = async (plan, sourceURLs) => {
         y * tile + 12,
       );
     }
-  // Marketplace and planting props have matching solid footprints in world.ts.
+  // Os adereços têm a mesma área sólida em world.ts.
   for (const p of plan.villageProps) {
     const x = (p.x + p.w / 2) * tile,
       foot = (p.y + p.h) * tile;
-    if (p.kind === 'stall') {
-      const c = document.createElement('canvas');
-      c.width = 64;
-      c.height = 40;
-      const q = c.getContext('2d');
-      draw(q, 'buildingProps', 80, 160, 64, 32, 0, 8);
-      draw(q, 'farm', 80, 48, 16, 16, 12, 6);
-      draw(q, 'farm', 112, 112, 16, 16, 35, 6);
-      place(p.id, 'stall', c, x - 32, foot - 28, foot);
-    } else if (p.kind === 'bench') {
+    if (p.kind === 'bench') {
       const c = document.createElement('canvas');
       c.width = 28;
       c.height = 14;
@@ -430,7 +398,14 @@ window.WorldArtRenderer = async (plan, sourceURLs) => {
   oc.imageSmoothingEnabled = false;
   oc.drawImage(world, 0, 0);
   props.sort((a, b) => a.depth - b.depth);
-  for (const p of props) {
+  const previewProps = [...props];
+  for (const node of plan.quarryResources) {
+    const frame = `mine:${node.id}`;
+    const f = atlasFrames[frame].frame;
+    previewProps.push({ frame, x: node.x - f.w / 2, y: node.y - f.h + plan.tileSize / 2, depth: node.y });
+  }
+  previewProps.sort((a, b) => a.depth - b.depth);
+  for (const p of previewProps) {
     const f = atlasFrames[p.frame].frame;
     oc.drawImage(atlas, f.x, f.y, f.w, f.h, p.x, p.y, f.w, f.h);
   }

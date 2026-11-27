@@ -42,6 +42,9 @@ export const CosmeticsSchema = z
     skinColor: color.default('#e1b68c'),
     eyeColor: color.default('#2b4d59'),
     hairStyle: z.enum(['short', 'long', 'bun', 'none']).default('short'),
+    gender: z.enum(['male', 'female']).default('male'),
+    outfit: z.string().default('roupa-viajante'),
+    weapon: z.string().default('espada'),
   })
   .strict();
 export const CreateCharacterSchema = z

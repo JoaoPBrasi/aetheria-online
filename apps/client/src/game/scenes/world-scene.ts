@@ -1,12 +1,9 @@
 import Phaser from 'phaser';
 import {
-  landmarks,
   MAP_SIZE,
   TILE_SIZE,
   WORLD_SPAWN,
   WORLD_ART_REVISION,
-  WORLD_REGIONS,
-  QUARRY,
   CAMPFIRE,
   PLAZA_CAMPFIRE,
   TREASURE_CHESTS,
@@ -26,9 +23,11 @@ import {
   type CombatFeedback,
 } from '@aetheria/shared';
 import { paintFarmPlot } from '../farm-plot-art';
+import { WorldAmbience } from '../world-ambience';
 import { gameBridge } from '../managers/game-bridge';
 import { movement } from '../networking/movement';
 import { PlayerAvatar } from '../characters/player-avatar';
+import { loadModularAvatar } from '../characters/modular-avatar';
 import { showRogueEffects } from '../RogueEffects';
 import { makeNameplate } from '../ui/nameplate';
 import type { Cosmetics } from '@aetheria/shared';
@@ -126,14 +125,6 @@ export class WorldScene extends Phaser.Scene {
       seed: number;
       shape: Phaser.GameObjects.Arc;
     }[];
-    mists: {
-      x: number;
-      y: number;
-      vx: number;
-      minX: number;
-      maxX: number;
-      shape: Phaser.GameObjects.Ellipse;
-    }[];
     ripples: {
       x: number;
       y: number;
@@ -141,16 +132,18 @@ export class WorldScene extends Phaser.Scene {
       shape: Phaser.GameObjects.Ellipse;
     }[];
   };
+  private ambience?: WorldAmbience;
   private lightHalos: {
     halo: Phaser.GameObjects.Ellipse;
     baseX: number;
     baseY: number;
     seed: number;
   }[] = [];
-  constructor() {
+  constructor(private readonly selectedLook?: () => Cosmetics | undefined) {
     super('world');
   }
   preload() {
+    loadModularAvatar(this);
     this.load.image('rogue-wood-sheet', '/sprites/rogue/wood-weapons.png');
     this.load.image('rogue-bone-sheet', '/sprites/rogue/bone-weapons.png');
     this.load.atlas(
@@ -171,6 +164,36 @@ export class WorldScene extends Phaser.Scene {
       '/sprites/warrior/warrior-atlas.json',
     );
     this.load.json('warrior-atlas-data', '/sprites/warrior/warrior-atlas.json');
+    this.load.spritesheet(
+      'warrior-spritecook-idle',
+      '/sprites/warrior/warrior-idle-sheet.png',
+      {
+        frameWidth: 36,
+        frameHeight: 36,
+      },
+    );
+    const knightSheets = [
+      { key: 'knight-idle', path: '/sprites/warrior/knight/idle.png' },
+      { key: 'knight-walk', path: '/sprites/warrior/knight/walk.png' },
+      { key: 'knight-run', path: '/sprites/warrior/knight/run.png' },
+      { key: 'knight-attack1', path: '/sprites/warrior/knight/attack1.png' },
+      { key: 'knight-attack2', path: '/sprites/warrior/knight/attack2.png' },
+      { key: 'knight-attack3', path: '/sprites/warrior/knight/attack3.png' },
+      { key: 'knight-block', path: '/sprites/warrior/knight/block.png' },
+      { key: 'knight-hurt', path: '/sprites/warrior/knight/hurt.png' },
+      { key: 'knight-death', path: '/sprites/warrior/knight/death.png' },
+    ];
+    for (const { key, path } of knightSheets) {
+      this.load.spritesheet(key, path, { frameWidth: 112, frameHeight: 96 });
+    }
+    this.load.spritesheet('knight-run-north', '/sprites/warrior/knight/run-north.png', {
+      frameWidth: 64,
+      frameHeight: 64,
+    });
+    this.load.spritesheet('knight-run-south', '/sprites/warrior/knight/run-south.png', {
+      frameWidth: 64,
+      frameHeight: 64,
+    });
     this.load.atlas(
       'arcane-orb',
       '/sprites/skills/arcane-orb.png',
@@ -286,6 +309,7 @@ export class WorldScene extends Phaser.Scene {
     this.game.canvas.dataset.worldWidth = String(artwork.width);
     this.game.canvas.dataset.worldHeight = String(artwork.height);
     this.add.image(0, 0, 'world-ground').setOrigin(0).setDepth(-1);
+    this.ambience = new WorldAmbience(this);
     for (const p of artwork.props) {
       const prop = this.add
         .image(p.x, p.y, 'world-props', p.frame)
@@ -293,6 +317,7 @@ export class WorldScene extends Phaser.Scene {
         .setDepth(p.depth);
       if (p.frame.startsWith('tree:') || p.frame.startsWith('house:'))
         this.registerCover(prop);
+      if (p.frame.startsWith('tree:')) this.ambience.addTree(prop);
     }
     for (const kind of ['orc', 'skeleton'])
       if (!this.anims.exists(`${kind}-idle`))
@@ -337,6 +362,46 @@ export class WorldScene extends Phaser.Scene {
         }),
         frameRate: 10,
         repeat: 0,
+      });
+    }
+
+    if (!this.anims.exists('warrior-spritecook-idle')) {
+      this.anims.create({
+        key: 'warrior-spritecook-idle',
+        frames: this.anims.generateFrameNumbers('warrior-spritecook-idle', {
+          start: 0,
+          end: 7,
+        }),
+        frameRate: 8,
+        repeat: -1,
+      });
+    }
+
+    const knightAnims = [
+      { key: 'knight-idle', sheet: 'knight-idle', start: 0, end: 13, fps: 10, repeat: -1 },
+      { key: 'knight-walk', sheet: 'knight-walk', start: 0, end: 7, fps: 10, repeat: -1 },
+      { key: 'knight-run', sheet: 'knight-run', start: 0, end: 7, fps: 12, repeat: -1 },
+      { key: 'knight-attack1', sheet: 'knight-attack1', start: 0, end: 7, fps: 14, repeat: 0 },
+      { key: 'knight-attack2', sheet: 'knight-attack2', start: 0, end: 8, fps: 14, repeat: 0 },
+      { key: 'knight-attack3', sheet: 'knight-attack3', start: 0, end: 10, fps: 14, repeat: 0 },
+      { key: 'knight-block', sheet: 'knight-block', start: 0, end: 5, fps: 8, repeat: 0 },
+      { key: 'knight-hurt', sheet: 'knight-hurt', start: 0, end: 7, fps: 10, repeat: 0 },
+      { key: 'knight-death', sheet: 'knight-death', start: 0, end: 14, fps: 10, repeat: 0 },
+      { key: 'knight-run-north', sheet: 'knight-run-north', start: 0, end: 7, fps: 12, repeat: -1 },
+      { key: 'knight-run-south', sheet: 'knight-run-south', start: 0, end: 7, fps: 12, repeat: -1 },
+    ];
+    for (const def of knightAnims) {
+      if (this.anims.exists(def.key) || !this.textures.exists(def.sheet)) continue;
+      const frames = this.anims.generateFrameNumbers(def.sheet, {
+        start: def.start,
+        end: def.end,
+      });
+      if (frames.length === 0) continue;
+      this.anims.create({
+        key: def.key,
+        frames,
+        frameRate: def.fps,
+        repeat: def.repeat,
       });
     }
 
@@ -565,13 +630,6 @@ export class WorldScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true })
         .on('pointerdown', () => gameBridge.interact?.(post.id));
 
-      makeNameplate(
-        this,
-        '🪧 Placa de Direções',
-        'object',
-        post.x,
-        post.y - 48,
-      );
     }
 
     for (const chest of TREASURE_CHESTS) {
@@ -680,28 +738,6 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    const mists: NonNullable<typeof this.ambientParticles>['mists'] = [];
-    for (let i = 0; i < 10; i++) {
-      const shape = this.add
-        .ellipse(
-          2500 + Math.random() * 320,
-          340 + Math.random() * 260,
-          48 + Math.random() * 24,
-          20 + Math.random() * 10,
-          0xd4e2e0,
-          0.16,
-        )
-        .setDepth(3);
-      mists.push({
-        x: shape.x,
-        y: shape.y,
-        vx: 0.15 + Math.random() * 0.2,
-        minX: 2460,
-        maxX: 2860,
-        shape,
-      });
-    }
-
     const leaves: NonNullable<typeof this.ambientParticles>['leaves'] = [];
     for (let i = 0; i < 14; i++) {
       const color = i % 2 === 0 ? 0x769e40 : 0xb58b42;
@@ -743,32 +779,7 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    this.ambientParticles = { embers, mists, leaves, ripples };
-    for (const b of landmarks)
-      this.label(
-        b.name,
-        (b.x + b.w / 2) * TILE_SIZE,
-        (b.y + b.h) * TILE_SIZE + 24,
-      );
-    this.label('BRUMAVALE · PRAÇA', 1040, 910);
-    this.label('LAGO DOS JUNCOS', 1600, 250);
-    this.label('HORTA DE BRUMAVALE', 440, 1100);
-    this.label('BOSQUE ANTIGO', 370, 300);
-    this.label(
-      'PEDREIRA',
-      (QUARRY.x + QUARRY.w / 2) * TILE_SIZE,
-      (QUARRY.y + 0.5) * TILE_SIZE,
-    );
-    this.label('ACAMPAMENTO DO BOSQUE', CAMPFIRE.x, CAMPFIRE.y - 104);
-    this.label('ZONA DE PROFISSÕES', 1552, 720);
-    for (const r of WORLD_REGIONS.filter((r) => r.danger !== 'safe'))
-      this.label(
-        r.name.toUpperCase(),
-        (r.x + r.w / 2) * TILE_SIZE,
-        r.y * TILE_SIZE - 24,
-      );
-    this.label('CAMPOS DO SUL ↓', 1040, 2030);
-    this.label('ORCS →', 2260, 1040);
+    this.ambientParticles = { embers, leaves, ripples };
     this.avatar = new PlayerAvatar(this);
     gameBridge.rogueFeedback = (event, local, sessionId) => {
       const actor = local
@@ -896,9 +907,6 @@ export class WorldScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.BLUR, clear);
     });
   }
-  private label(text: string, x: number, y: number) {
-    makeNameplate(this, text, 'place', x, y).setDepth(5000);
-  }
   private registerCover(prop: Phaser.GameObjects.Image) {
     const size = 128;
     const left = Math.floor(prop.x / size);
@@ -941,6 +949,7 @@ export class WorldScene extends Phaser.Scene {
           .setPosition(node.x - adult.width / 2, node.y - adult.height)
           .setDepth(node.y);
         this.registerCover(adult);
+        this.ambience?.addTree(adult);
         const young = this.add
           .image(node.x, node.y, 'tree-young')
           .setOrigin(0.5, 1)
@@ -974,13 +983,16 @@ export class WorldScene extends Phaser.Scene {
     const shadow = this.add
       .ellipse(node.x, node.y + 8, 26, 8, 0x132b24, 0.32)
       .setDepth(node.y - 1);
+    const frame = `mine:${node.id}`;
+    const quarryNode = this.textures.get('world-props').has(frame);
     const image = this.add
-      .image(node.x, node.y, texture)
+      .image(node.x, node.y, quarryNode ? 'world-props' : texture, quarryNode ? frame : undefined)
       .setDepth(node.y)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => gameBridge.interact?.(node.id));
-    if (node.kind === 'ore') image.setTint(0xd8a786);
-    const label = makeNameplate(this, node.name, 'object', node.x, node.y - 29)
+    if (quarryNode) image.setOrigin(0.5, 1 - TILE_SIZE / 2 / image.height);
+    else if (node.kind === 'ore') image.setTint(0xd8a786);
+    const label = makeNameplate(this, node.name, 'object', node.x, node.y - (quarryNode ? image.height - TILE_SIZE / 2 + 4 : 29))
       .setDepth(node.y + 1)
       .setVisible(false);
     this.gatherSprites.set(node.id, { image, label, shadow });
@@ -1332,7 +1344,7 @@ export class WorldScene extends Phaser.Scene {
       next.x,
       next.y,
       movement.direction,
-      movement.cosmetics,
+      { ...movement.cosmetics, ...this.selectedLook?.() },
       equippedWeapon(farmState.gameplay?.equipment ?? []),
     );
     this.walking = this.avatar.state === 'walk';
@@ -1387,6 +1399,7 @@ export class WorldScene extends Phaser.Scene {
       }
     this.syncForage(farmState.forage);
     this.updateResources(farmState.resources ?? {}, Date.now());
+    this.ambience?.update(time, this.cameras.main.worldView);
     this.updateCover();
 
     if (farmState.health !== undefined && farmState.health <= 0) {
@@ -1741,13 +1754,6 @@ export class WorldScene extends Phaser.Scene {
         e.shape.setPosition(e.x, e.y);
         e.shape.setAlpha((1 - progress) * 0.85);
         e.shape.setScale(1 - progress * 0.5);
-      }
-
-      for (const m of this.ambientParticles.mists) {
-        m.x += m.vx * dt;
-        if (m.x > m.maxX) m.x = m.minX;
-        m.shape.setPosition(m.x, m.y);
-        m.shape.setAlpha(0.14 + Math.sin(time / 1000 + m.x) * 0.04);
       }
 
       for (const l of this.ambientParticles.leaves) {

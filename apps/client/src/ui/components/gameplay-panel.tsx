@@ -3,7 +3,8 @@ import {
   ITEMS,
   RESOURCES,
   WEAPON_DAMAGE,
-  ROASTED_TURNIP_HEAL,
+  isFood,
+  foodDescription,
   interaction,
   PROFESSION_NAMES,
   levelForXp,
@@ -106,8 +107,8 @@ export function GameplayPanel({
                 melhor da mochila ao atacar.
               </p>
             )}
-            {source?.itemId === 'roasted_turnip' && (
-              <p>Recupera até {ROASTED_TURNIP_HEAL} pontos de vida.</p>
+            {source && isFood(source.itemId) && (
+              <p>{foodDescription(source.itemId)}</p>
             )}
             {source && (
               <div className="inventory-controls">
@@ -165,12 +166,12 @@ export function GameplayPanel({
                     Equipar
                   </button>
                 )}
-                {source?.itemId === 'roasted_turnip' && (
+                {isFood(source.itemId) && (
                   <button
                     type="button"
                     disabled={
                       disabled ||
-                      (state.health ?? 100) >= (state.maxHealth ?? 100)
+                      (source.itemId === 'roasted_turnip' && (state.health ?? 100) >= (state.maxHealth ?? 100))
                     }
                     onClick={() =>
                       connection?.action({
@@ -179,9 +180,9 @@ export function GameplayPanel({
                       })
                     }
                   >
-                    {(state.health ?? 100) >= (state.maxHealth ?? 100)
+                    {source.itemId === 'roasted_turnip' && (state.health ?? 100) >= (state.maxHealth ?? 100)
                       ? 'Vida cheia'
-                      : 'Comer nabo assado'}
+                      : `Comer ${ITEMS[source.itemId].name.toLowerCase()}`}
                   </button>
                 )}
               </div>

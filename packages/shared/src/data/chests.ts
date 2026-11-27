@@ -1,4 +1,5 @@
 import type { ItemId } from './gameplay.js';
+import { cemeteryPosition } from './cemetery.js';
 
 export interface TreasureChest {
   id: string;
@@ -16,8 +17,7 @@ export const TREASURE_CHESTS: readonly TreasureChest[] = [
   {
     id: 'chest-cemetery',
     name: 'Baú dos Antigos Fundadores',
-    x: 2672,
-    y: 352,
+    ...cemeteryPosition(8, 5),
     gold: 45,
     items: [
       { itemId: 'forest_amulet', quantity: 1 },

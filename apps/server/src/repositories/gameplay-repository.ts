@@ -16,6 +16,7 @@ import {
   HARVEST_YIELD,
   plotPosition,
   hasTool,
+  isFood,
   CRAFTING_RECIPES,
   CRAFTING_STATIONS,
   CRAFTING_SERVER_MAX_RANGE,
@@ -30,6 +31,7 @@ import {
   type CropId,
   type FarmSnapshot,
   type GameAction,
+  type FoodId,
   type GameplaySnapshot,
   type ItemId,
   type Slot,
@@ -80,10 +82,10 @@ export class GameplayRepository {
     },
     position?: Position,
     gatherNode?: ResourceDefinition,
-    onConsumed?: () => void,
+    prepareConsumption?: (food: FoodId) => () => void,
     rogueCommit?: RogueState,
   ): Promise<GameplaySnapshot> {
-    let consumed = false;
+    let commitConsumption: (() => void) | undefined;
     const result = await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Character" WHERE "id"=${characterId}::uuid FOR UPDATE`;
       const c = await tx.character.findUniqueOrThrow({
@@ -368,13 +370,13 @@ export class GameplayRepository {
       }
       if (action?.kind === 'consume') {
         const item = slots.find((slot) => slot.index === action.from);
-        if (!item || item.itemId !== 'roasted_turnip')
-          throw new Error('Escolha um nabo assado.');
-        if (!onConsumed) throw new Error('Entre na vila para agir.');
+        if (!item || !isFood(item.itemId))
+          throw new Error('Escolha um alimento preparado.');
+        if (!prepareConsumption) throw new Error('Entre na vila para agir.');
+        commitConsumption = prepareConsumption(item.itemId);
         item.quantity -= 1;
         slots = slots.filter((slot) => slot.quantity > 0);
         changed = true;
-        consumed = true;
       }
       if (action?.kind === 'gather') {
         const node = gatherNode;
@@ -654,7 +656,7 @@ export class GameplayRepository {
         })).sort((a, b) => a.profession.localeCompare(b.profession)),
       };
     });
-    if (consumed) onConsumed?.();
+    commitConsumption?.();
     return result;
   }
   async receipt(characterId: string, actionId: string) {

@@ -89,6 +89,6 @@ export class MagePlayer {
       this.aura.strokeEllipse(0, -2, 28, 12);
     }
 
-    return pose;
+    return { ...pose, facing: activeFacing };
   }
 }

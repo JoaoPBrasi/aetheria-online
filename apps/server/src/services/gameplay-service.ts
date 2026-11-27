@@ -16,6 +16,7 @@ import {
   type SkillId,
   type CombatFeedback,
   type GameplaySnapshot,
+  type FoodId,
   type ItemId,
   type ResourceStates,
   QuestCommandSchema,
@@ -110,7 +111,7 @@ export class GameplayService {
     raw: unknown,
     getPosition: () => RoguePosition | undefined,
     onStrike?: (feedback: CombatFeedback) => void,
-    prepareConsumption?: () => () => void,
+    prepareConsumption?: (food: FoodId) => () => void,
   ): Promise<GameplaySnapshot> {
     const parsed = GameActionSchema.safeParse(raw);
     if (!parsed.success) return Promise.reject(new Error('Comando inválido.'));
@@ -133,7 +134,7 @@ export class GameplayService {
           undefined,
           position,
           undefined,
-          prepareConsumption(),
+          prepareConsumption,
         );
       }
       if (action.kind === 'attack') {

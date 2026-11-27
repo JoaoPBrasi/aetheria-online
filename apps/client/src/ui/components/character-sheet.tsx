@@ -43,13 +43,11 @@ const WEAPON_ACCESSORY_SLOTS: {
 
 export function CharacterSheet({
   view,
-  onView,
   connection,
   name,
   look,
 }: {
   view: CharacterView;
-  onView: (view: CharacterView) => void;
   connection: WorldConnection | null;
   name: string;
   look: Cosmetics;
@@ -86,248 +84,233 @@ export function CharacterSheet({
 
   return (
     <div className="character-sheet" data-view={view}>
-      <nav
-        className="character-sheet-switch"
-        aria-label="Painéis do personagem"
-      >
-        <button
-          type="button"
-          aria-pressed={view === 'bag'}
-          onClick={() => onView('bag')}
+      {view === 'bag' ? (
+        <section
+          className="character-sheet-bag medieval-frame"
+          aria-labelledby="character-bag-title"
         >
-          <kbd>B</kbd> Inventário
-        </button>
-        <button
-          type="button"
-          aria-pressed={view === 'equipment'}
-          onClick={() => onView('equipment')}
-        >
-          <kbd>C</kbd> Equipamentos
-        </button>
-      </nav>
-
-      {/* Seção da Mochila / Inventário */}
-      <section
-        className="character-sheet-bag medieval-frame"
-        aria-labelledby="character-bag-title"
-      >
-        <MetalCorners />
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            margin: '0 4px 8px',
-          }}
-        >
-          <h2
-            className="medieval-plaque"
-            id="character-bag-title"
-            style={{ margin: 0 }}
-          >
-            <span aria-hidden="true">▦</span> Inventário
-          </h2>
-          <span
-            className="shop-wallet"
-            style={{ fontSize: '13px', padding: '2px 8px' }}
-            title="Moedas de ouro"
-          >
-            <span aria-hidden="true">🪙</span>
-            <strong>{gameplay?.gold ?? 0}</strong>
-            <small>ouro</small>
-          </span>
-        </div>
-        <GameplayPanel connection={connection} section="bag" />
-      </section>
-
-      {/* Seção de Equipamentos (Paper Doll Completa) */}
-      <section
-        className="character-sheet-equipment medieval-frame"
-        aria-labelledby="character-equipment-title"
-      >
-        <MetalCorners />
-        <h2 className="medieval-plaque" id="character-equipment-title">
-          <span aria-hidden="true">⚔</span> Equipamentos do Herói
-        </h2>
-        {gameplay && (
-          <button
-            type="button"
-            className="attribute-jump"
-            onClick={() => {
-              attributeSection.current?.focus({ preventScroll: true });
-              attributeSection.current?.scrollIntoView({ block: 'start' });
+          <MetalCorners />
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              margin: '0 4px 8px',
             }}
           >
-            Atributos
-            {points > 0 &&
-              ` · ${points} ${points === 1 ? 'ponto disponível' : 'pontos disponíveis'}`}
-          </button>
-        )}
-
-        <div className="paper-doll-layout">
-          {/* Coluna Esquerda: Armaduras */}
-          <div className="paper-doll-column left">
-            {ARMOR_SLOTS.map(({ slot, label, placeholderIcon }) => {
-              const piece = equipment.find((e) => e.slot === slot);
-              const def = piece
-                ? EQUIPMENT_DEFINITIONS[piece.itemId]
-                : undefined;
-              return (
-                <div
-                  key={slot}
-                  className={`equipment-piece ${piece ? 'equipped' : 'empty'}`}
-                  data-testid={`equipped-${slot}`}
-                  onClick={() => piece && handleUnequipSlot(slot)}
-                  title={
-                    piece
-                      ? `${ITEMS[piece.itemId].name} (${label})\n${def ? `+${def.bonusHp} HP · +${def.armor} Defesa` : ''}\nClique para desequipar`
-                      : `Slot de ${label} (Vazio)`
-                  }
-                >
-                  <span className="piece-label">{label}</span>
-                  <div className="medieval-slot gear-socket">
-                    {piece ? (
-                      <ItemIcon item={piece.itemId} />
-                    ) : (
-                      <span className="slot-placeholder" aria-hidden="true">
-                        {placeholderIcon}
-                      </span>
-                    )}
-                  </div>
-                  <strong className="piece-name">
-                    {piece ? ITEMS[piece.itemId].name : 'Vazio'}
-                  </strong>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Coluna Central: Retrato do Personagem */}
-          <div className="paper-doll-portrait-center">
-            <div className="paper-doll-portrait">
-              <CharacterPortrait
-                look={look}
-                characterClass={gameplay?.class}
-                weapon={
-                  gameplay?.equipment.find((piece) => piece.slot === 'tool')
-                    ?.itemId
-                }
-              />
-            </div>
-            <strong className="character-hero-name">{name}</strong>
-            <span className="character-title-badge">
-              Aventureiro de Brumavale
+            <h2
+              className="medieval-plaque"
+              id="character-bag-title"
+              style={{ margin: 0 }}
+            >
+              <span aria-hidden="true">▦</span> Inventário
+            </h2>
+            <span
+              className="shop-wallet"
+              style={{ fontSize: '13px', padding: '2px 8px' }}
+              title="Moedas de ouro"
+            >
+              <span aria-hidden="true">🪙</span>
+              <strong>{gameplay?.gold ?? 0}</strong>
+              <small>ouro</small>
             </span>
           </div>
+          <GameplayPanel connection={connection} section="bag" />
+        </section>
+      ) : (
+        <section
+          className="character-sheet-equipment medieval-frame"
+          aria-labelledby="character-equipment-title"
+        >
+          <MetalCorners />
+          <h2 className="medieval-plaque" id="character-equipment-title">
+            <span aria-hidden="true">⚔</span> Equipamentos do Herói
+          </h2>
+          {gameplay && (
+            <button
+              type="button"
+              className="attribute-jump"
+              onClick={() => {
+                attributeSection.current?.focus({ preventScroll: true });
+                attributeSection.current?.scrollIntoView({ block: 'start' });
+              }}
+            >
+              Atributos
+              {points > 0 &&
+                ` · ${points} ${points === 1 ? 'ponto disponível' : 'pontos disponíveis'}`}
+            </button>
+          )}
 
-          {/* Coluna Direita: Amuleto, Mão Principal e Secundária */}
-          <div className="paper-doll-column right">
-            {WEAPON_ACCESSORY_SLOTS.map(({ slot, label, placeholderIcon }) => {
-              const piece = equipment.find((e) => e.slot === slot);
-              const def = piece
-                ? EQUIPMENT_DEFINITIONS[piece.itemId]
-                : undefined;
-              return (
-                <div
-                  key={slot}
-                  className={`equipment-piece ${piece ? 'equipped' : 'empty'}`}
-                  data-testid={`equipped-${slot}`}
-                  onClick={() => piece && handleUnequipSlot(slot)}
-                  title={
-                    piece
-                      ? `${ITEMS[piece.itemId].name} (${label})\n${def ? `+${def.bonusHp} HP · +${def.armor} Defesa · +${def.bonusAttack} Ataque` : ''}\nClique para desequipar`
-                      : `Slot de ${label} (Vazio)`
-                  }
-                >
-                  <span className="piece-label">{label}</span>
-                  <div className="medieval-slot gear-socket">
-                    {piece ? (
-                      <ItemIcon item={piece.itemId} />
-                    ) : (
-                      <span className="slot-placeholder" aria-hidden="true">
-                        {placeholderIcon}
-                      </span>
-                    )}
+          <div className="paper-doll-layout">
+            {/* Coluna Esquerda: Armaduras */}
+            <div className="paper-doll-column left">
+              {ARMOR_SLOTS.map(({ slot, label, placeholderIcon }) => {
+                const piece = equipment.find((e) => e.slot === slot);
+                const def = piece
+                  ? EQUIPMENT_DEFINITIONS[piece.itemId]
+                  : undefined;
+                return (
+                  <div
+                    key={slot}
+                    className={`equipment-piece ${piece ? 'equipped' : 'empty'}`}
+                    data-testid={`equipped-${slot}`}
+                    onClick={() => piece && handleUnequipSlot(slot)}
+                    title={
+                      piece
+                        ? `${ITEMS[piece.itemId].name} (${label})\n${def ? `+${def.bonusHp} HP · +${def.armor} Defesa` : ''}\nClique para desequipar`
+                        : `Slot de ${label} (Vazio)`
+                    }
+                  >
+                    <span className="piece-label">{label}</span>
+                    <div className="medieval-slot gear-socket">
+                      {piece ? (
+                        <ItemIcon item={piece.itemId} />
+                      ) : (
+                        <span className="slot-placeholder" aria-hidden="true">
+                          {placeholderIcon}
+                        </span>
+                      )}
+                    </div>
+                    <strong className="piece-name">
+                      {piece ? ITEMS[piece.itemId].name : 'Vazio'}
+                    </strong>
                   </div>
-                  <strong className="piece-name">
-                    {piece ? ITEMS[piece.itemId].name : 'Vazio'}
-                  </strong>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                );
+              })}
+            </div>
 
-        {/* Painel de Atributos do Personagem */}
-        {gameplay && (
-          <AttributePanel
-            gameplay={gameplay}
-            busy={!!busy}
-            points={points}
-            sectionRef={attributeSection}
-            onAllocate={(attribute) =>
-              connection?.action({ kind: 'allocate_attribute', attribute })
-            }
-          />
-        )}
-        <div className="character-attributes medieval-attributes">
-          <h3 className="attributes-title">Atributos de Combate</h3>
-          <dl className="attributes-grid">
-            <div className="attribute-card">
-              <dt>
-                <span aria-hidden="true">♥</span> Vida Máxima
-              </dt>
-              <dd>
-                {state.health ?? 100} / {stats.maxHealth}
-                {stats.bonusHp > 0 && (
-                  <small className="stat-bonus"> (+{stats.bonusHp})</small>
-                )}
-              </dd>
+            {/* Coluna Central: Retrato do Personagem */}
+            <div className="paper-doll-portrait-center">
+              <div className="paper-doll-portrait">
+                <CharacterPortrait
+                  look={look}
+                  characterClass={gameplay?.class}
+                  weapon={
+                    gameplay?.equipment.find((piece) => piece.slot === 'tool')
+                      ?.itemId
+                  }
+                />
+              </div>
+              <strong className="character-hero-name">{name}</strong>
+              <span className="character-title-badge">
+                Aventureiro de Brumavale
+              </span>
             </div>
-            <div className="attribute-card">
-              <dt>
-                <span aria-hidden="true">🛡️</span> Defesa Física
-              </dt>
-              <dd>
-                {stats.defense}
-                <small className="stat-hint">
-                  {' '}
-                  (−{stats.defense} absorvido)
-                </small>
-              </dd>
+
+            {/* Coluna Direita: Amuleto, Mão Principal e Secundária */}
+            <div className="paper-doll-column right">
+              {WEAPON_ACCESSORY_SLOTS.map(
+                ({ slot, label, placeholderIcon }) => {
+                  const piece = equipment.find((e) => e.slot === slot);
+                  const def = piece
+                    ? EQUIPMENT_DEFINITIONS[piece.itemId]
+                    : undefined;
+                  return (
+                    <div
+                      key={slot}
+                      className={`equipment-piece ${piece ? 'equipped' : 'empty'}`}
+                      data-testid={`equipped-${slot}`}
+                      onClick={() => piece && handleUnequipSlot(slot)}
+                      title={
+                        piece
+                          ? `${ITEMS[piece.itemId].name} (${label})\n${def ? `+${def.bonusHp} HP · +${def.armor} Defesa · +${def.bonusAttack} Ataque` : ''}\nClique para desequipar`
+                          : `Slot de ${label} (Vazio)`
+                      }
+                    >
+                      <span className="piece-label">{label}</span>
+                      <div className="medieval-slot gear-socket">
+                        {piece ? (
+                          <ItemIcon item={piece.itemId} />
+                        ) : (
+                          <span className="slot-placeholder" aria-hidden="true">
+                            {placeholderIcon}
+                          </span>
+                        )}
+                      </div>
+                      <strong className="piece-name">
+                        {piece ? ITEMS[piece.itemId].name : 'Vazio'}
+                      </strong>
+                    </div>
+                  );
+                },
+              )}
             </div>
-            <div className="attribute-card">
-              <dt>
-                <span aria-hidden="true">⚔️</span> Poder de Ataque
-              </dt>
-              <dd>
-                {stats.attack}
-                {stats.bonusAttack > 0 && (
-                  <small className="stat-bonus"> (+{stats.bonusAttack})</small>
-                )}
-                <small className="stat-hint"> por golpe</small>
-              </dd>
-            </div>
-            <div className="attribute-card">
-              <dt>
-                <span aria-hidden="true">⚡</span> Chance de Crítico
-              </dt>
-              <dd>
-                {Math.round(bonuses.basicCritChance * 100)}% básico ·{' '}
-                {stats.critChance}% habilidade
-              </dd>
-            </div>
-            <div className="attribute-card">
-              <dt>Esquiva</dt>
-              <dd>{Math.round(stats.dodgeChance * 100)}%</dd>
-            </div>
-            <div className="attribute-card">
-              <dt>Saque raro</dt>
-              <dd>{Math.round(bonuses.rareDropChance * 100)}%</dd>
-            </div>
-          </dl>
-        </div>
-      </section>
+          </div>
+
+          {/* Painel de Atributos do Personagem */}
+          {gameplay && (
+            <AttributePanel
+              gameplay={gameplay}
+              busy={!!busy}
+              points={points}
+              sectionRef={attributeSection}
+              onAllocate={(attribute) =>
+                connection?.action({ kind: 'allocate_attribute', attribute })
+              }
+            />
+          )}
+          <div className="character-attributes medieval-attributes">
+            <h3 className="attributes-title">Atributos de Combate</h3>
+            <dl className="attributes-grid">
+              <div className="attribute-card">
+                <dt>
+                  <span aria-hidden="true">♥</span> Vida Máxima
+                </dt>
+                <dd>
+                  {state.health ?? 100} / {stats.maxHealth}
+                  {stats.bonusHp > 0 && (
+                    <small className="stat-bonus"> (+{stats.bonusHp})</small>
+                  )}
+                </dd>
+              </div>
+              <div className="attribute-card">
+                <dt>
+                  <span aria-hidden="true">🛡️</span> Defesa Física
+                </dt>
+                <dd>
+                  {stats.defense}
+                  <small className="stat-hint">
+                    {' '}
+                    (−{stats.defense} absorvido)
+                  </small>
+                </dd>
+              </div>
+              <div className="attribute-card">
+                <dt>
+                  <span aria-hidden="true">⚔️</span> Poder de Ataque
+                </dt>
+                <dd>
+                  {stats.attack}
+                  {stats.bonusAttack > 0 && (
+                    <small className="stat-bonus">
+                      {' '}
+                      (+{stats.bonusAttack})
+                    </small>
+                  )}
+                  <small className="stat-hint"> por golpe</small>
+                </dd>
+              </div>
+              <div className="attribute-card">
+                <dt>
+                  <span aria-hidden="true">⚡</span> Chance de Crítico
+                </dt>
+                <dd>
+                  {Math.round(bonuses.basicCritChance * 100)}% básico ·{' '}
+                  {stats.critChance}% habilidade
+                </dd>
+              </div>
+              <div className="attribute-card">
+                <dt>Esquiva</dt>
+                <dd>{Math.round(stats.dodgeChance * 100)}%</dd>
+              </div>
+              <div className="attribute-card">
+                <dt>Saque raro</dt>
+                <dd>{Math.round(bonuses.rareDropChance * 100)}%</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#172c29" />
+    <title>Bosque de formas · Aetheria</title>
+    <link rel="stylesheet" href="/src/procedural-art.css" />
+  </head>
+  <body>
+    <header class="masthead">
+      <a href="/" class="brand">aetheria<span>ESTUDOS DE MUNDO / 01</span></a>
+      <a class="back" href="/">Voltar ao jogo ↗</a>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">DIREÇÃO DE ARTE EXPERIMENTAL</p>
+          <h1>Bosque de formas<span>.</span></h1>
+          <p class="lede">
+            Uma pequena clareira. Um novo jeito de construir nosso mundo.
+          </p>
+        </div>
+        <span class="live"><i></i> EXPLORÁVEL EM PHASER</span>
+      </section>
+      <div class="workspace">
+        <section
+          class="viewport"
+          aria-label="Demonstração interativa de arte procedural"
+        >
+          <div class="scene-top">
+            <span>BRUMAVALE / CLAREIRA DO VIAJANTE</span
+            ><span id="style-badge">CARTOON ORGÂNICO</span>
+          </div>
+          <div
+            id="art-stage"
+            tabindex="0"
+            aria-label="Use WASD ou setas para caminhar e espaço para atacar"
+          ></div>
+          <div class="scene-bottom">
+            <span
+              ><i></i>
+              <span id="action-status" aria-live="polite"
+                >O bosque está tranquilo.</span
+              ></span
+            ><span>SEMENTE <b id="seed-value">2741</b></span>
+          </div>
+        </section>
+        <aside>
+          <p class="eyebrow">A MESA DE CRIAÇÃO</p>
+          <h2>Menos quadros.<br />Mais possibilidades.</h2>
+          <p class="description">
+            Formas suaves, peças reutilizáveis e movimento. Toda a arte desta
+            clareira nasce de regras.
+          </p>
+          <fieldset>
+            <legend>01 / ACABAMENTO</legend>
+            <div class="segmented">
+              <button data-style="cartoon" class="selected" aria-pressed="true">
+                Cartoon</button
+              ><button data-style="paper" aria-pressed="false">Papel</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>02 / COR DO AVENTUREIRO</legend>
+            <div class="swatches">
+              <button
+                class="swatch selected"
+                data-color="#427b78"
+                style="--swatch: #427b78"
+                aria-label="Túnica verde"
+                aria-pressed="true"
+              ></button
+              ><button
+                class="swatch"
+                data-color="#ad644d"
+                style="--swatch: #ad644d"
+                aria-label="Túnica terracota"
+                aria-pressed="false"
+              ></button
+              ><button
+                class="swatch"
+                data-color="#7670a0"
+                style="--swatch: #7670a0"
+                aria-label="Túnica violeta"
+                aria-pressed="false"
+              ></button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>03 / EXPERIMENTE O MOVIMENTO</legend>
+            <div class="actions">
+              <button id="walk">Ver caminhada</button
+              ><button id="attack">Atacar <span>↗</span></button>
+            </div>
+            <button id="regenerate" class="regenerate">
+              ↻ &nbsp; Gerar outra vegetação
+            </button>
+          </fieldset>
+          <div class="recipe">
+            <span>A RECEITA DESTA CENA</span>
+            <p>
+              1 aventureiro articulado<br />1 slime com movimento elástico<br />3
+              árvores de silhuetas diferentes<br />1 casa feita de módulos
+            </p>
+            <small>Estudo visual local · sem progresso de jogo</small>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        <p>
+          <kbd>W A S D</kbd> ou <kbd>↑ ← ↓ →</kbd> caminhar <span>·</span>
+          <kbd>ESPAÇO</kbd> atacar <span>·</span> toque no chão para mover
+        </p>
+        <p>DESENHADO POR REGRAS. ANIMADO POR PEÇAS.</p>
+      </footer>
+      <section class="notes">
+        <article>
+          <span>01</span>
+          <h3>Uma forma, muitas variações</h3>
+          <p>
+            Copas, cores e pequenos detalhes mudam com a semente. O mesmo
+            conjunto de regras produz novas árvores.
+          </p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>Movimento sem spritesheet</h3>
+          <p>
+            Cabeça, corpo, pés e arma são peças separadas. Caminhada, respiração
+            e ataque movimentam essas peças.
+          </p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Uma direção em teste</h3>
+          <p>
+            Compare os acabamentos em movimento. A clareza do personagem e o
+            ritmo da produção guiam a escolha.
+          </p>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="/src/procedural-art.ts"></script>
+  </body>
+</html>

@@ -145,7 +145,14 @@ test('collects with a carried tool and manages inventory inside the game', async
   await page.keyboard.press('b');
   const dialog = page.getByRole('dialog', { name: 'Mochila', exact: true });
   await expect(dialog).toBeVisible();
-  await expect(page.getByTestId('equipped-tool')).toContainText('Nenhuma');
+  await expect(page.getByTestId('equipped-tool')).toHaveCount(0);
+  await page.keyboard.press('c');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Equipamentos', exact: true }))
+    .toBeVisible();
+  await expect(page.locator('.inventory-grid')).toHaveCount(0);
+  await page.keyboard.press('b');
+  await expect(dialog).toBeVisible();
   const wood = page.getByRole('button', { name: /Slot \d+: Madeira, 3$/ });
   await wood.click();
   await page.getByLabel('Slot de destino', { exact: true }).fill('10');
@@ -340,7 +347,10 @@ test('crosses the plaza, mines the quarry, forges iron equipment and recuts a re
   await expect(bag.getByRole('button', { name: /Madeira, 2$/ })).toBeVisible();
   await bag.getByRole('button', { name: /Machado de ferro, 1$/ }).click();
   await bag.getByRole('button', { name: 'Equipar', exact: true }).click();
-  await expect(bag.getByTestId('equipped-tool')).toContainText(
+  await page.keyboard.press('c');
+  const hero = page.getByRole('dialog', { name: 'Equipamentos', exact: true });
+  await expect(bag).toHaveCount(0);
+  await expect(hero.getByTestId('equipped-tool')).toContainText(
     'Machado de ferro',
   );
   await page.keyboard.press('Escape');

@@ -7,6 +7,7 @@ import { makeNameplate } from '../ui/nameplate';
 import { makeSpeechBubble } from '../ui/speech-bubble';
 import type { Cosmetics, WeaponId } from '@aetheria/shared';
 import { weaponGrip } from './weapon-pose';
+import { ModularAvatar } from './modular-avatar';
 import {
   appearanceLayers,
   PLAYER_LAYERS,
@@ -141,6 +142,8 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
     this.rogue?.event(event, time);
   }
   private layers = new Map<string, Phaser.GameObjects.Sprite>();
+  private modular?: ModularAvatar;
+  private modularActive = false;
   private weapon: Phaser.GameObjects.Sprite;
   private trail: Phaser.GameObjects.Sprite;
   private lookKey = '';
@@ -208,6 +211,7 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
     durationMs?: number,
     weapon?: WeaponId | null,
   ) {
+    this.modular?.restart();
     if (
       state === 'hit' &&
       (this.action?.state === 'cleave' ||
@@ -273,6 +277,28 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
     this.state = state;
     this.frameKey = '';
   }
+  private updateClassAppearance(
+    driver: RoguePlayer | MagePlayer | WarriorPlayer,
+    time: number,
+    facing: Facing,
+    look: Cosmetics,
+    equipped?: WeaponId,
+  ) {
+    const state = driver.state;
+    const clip = this.state === 'walk' && state !== 'stealth_walk' ? 'walk'
+      : state === 'idle' ? 'idle'
+      : ['attack_01', 'slice', 'crush'].includes(state) ? 'attack' : undefined;
+    if (!clip || !this.scene.textures.exists('modular:base-masculina') ||
+      !this.scene.textures.exists('modular:base-feminina')) {
+      this.modular?.hide();
+      driver.sprite.setVisible(true);
+      return undefined;
+    }
+    this.modular ??= new ModularAvatar(this);
+    driver.sprite.setVisible(false);
+    if (driver instanceof RoguePlayer) driver.hideWeapon();
+    return this.modular.update(clip, time, facing, look, equipped);
+  }
   showSpeechBubble(message: string, durationMs = 5000) {
     if (this.currentSpeechBubble) {
       this.currentSpeechBubble.destroy();
@@ -303,14 +329,14 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       this.state = ['walk', 'run', 'stealth_walk'].includes(this.rogue.state)
         ? 'walk'
         : 'idle';
-      return pose;
+      return { ...pose, frame: this.updateClassAppearance(this.rogue, time, pose.facing, look, equipped) ?? pose.frame };
     }
     if (this.mage) {
       this.setPosition(x, y).setDepth(y);
       this.facing = facing;
       const pose = this.mage.update(time, distance, facing);
       this.state = ['walk', 'run'].includes(this.mage.state) ? 'walk' : 'idle';
-      return pose;
+      return { ...pose, frame: this.updateClassAppearance(this.mage, time, pose.facing, look, equipped) ?? pose.frame };
     }
     if (this.warrior) {
       this.setPosition(x, y).setDepth(y);
@@ -319,7 +345,7 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       this.state = ['walk', 'run'].includes(this.warrior.state)
         ? 'walk'
         : 'idle';
-      return pose;
+      return { ...pose, frame: this.updateClassAppearance(this.warrior, time, pose.facing, look, equipped) ?? pose.frame };
     }
     if (distance > 0.02 && distance < 80) {
       this.movingUntil = time + 120;
@@ -343,6 +369,30 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       if (!action) this.startedAt = time;
       this.state = state;
       this.facing = facing;
+    }
+    const modularClip = state === 'idle' || state === 'walk' ? state
+      : ['attack', 'cleave', 'iron_thrust'].includes(state) ? 'attack' : undefined;
+    if (
+      modularClip &&
+      this.scene.textures.exists('modular:base-masculina') &&
+      this.scene.textures.exists('modular:base-feminina')
+    ) {
+      this.modular ??= new ModularAvatar(this);
+      if (!this.modularActive) {
+        for (const sprite of this.layers.values()) sprite.setVisible(false);
+        this.weapon.setVisible(false);
+        this.trail.setVisible(false);
+        this.lookKey = '';
+        this.frameKey = '';
+      }
+      this.modularActive = true;
+      const weapon = action?.weapon !== undefined ? action.weapon ?? undefined : equipped;
+      const frame = this.modular.update(modularClip, time, facing, look, weapon);
+      return { ...poseAt(state, facing, time - this.startedAt, action?.durationMs), frame };
+    }
+    if (this.modularActive) {
+      this.modular?.hide();
+      this.modularActive = false;
     }
     const key = [
       look.clothingColor,

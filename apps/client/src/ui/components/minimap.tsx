@@ -5,6 +5,8 @@ import {
   TILE_SIZE,
   WORLD_SPAWN,
   TREASURE_CHESTS,
+  CEMETERY_ANCHOR,
+  QUARRY_MINE,
   worldTiles,
 } from '@aetheria/shared';
 import {
@@ -58,9 +60,9 @@ const STATIC_LANDMARKS: MinimapMarker[] = [
   },
   {
     id: 'quarry',
-    name: 'Pedreira do Lago',
-    x: 1920,
-    y: 320,
+    name: 'Mina da Pedreira do Lago',
+    x: (QUARRY_MINE.x + QUARRY_MINE.w / 2) * TILE_SIZE,
+    y: (QUARRY_MINE.y + QUARRY_MINE.h) * TILE_SIZE,
     color: '#d1c7bd',
     symbol: '⛏️',
   },
@@ -75,8 +77,7 @@ const STATIC_LANDMARKS: MinimapMarker[] = [
   {
     id: 'cemetery',
     name: 'Cemitério da Vigia',
-    x: 2200,
-    y: 2200,
+    ...CEMETERY_ANCHOR,
     color: '#8b839c',
     symbol: '🪦',
   },

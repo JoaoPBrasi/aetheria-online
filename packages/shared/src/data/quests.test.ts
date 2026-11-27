@@ -11,9 +11,28 @@ import {
   CharacterQuestStateSchema,
   QuestCommandSchema,
   questsForClass,
+  QUESTS,
+  WOODLAND_PROVISIONS_QUEST_ID,
+  WATCH_PATROL_QUEST_ID,
 } from './quests.js';
 import { CLASS_QUEST_WEAPONS } from './class-weapons.js';
 import { CRAFTING_RECIPES, type ItemId } from './gameplay.js';
+
+it.each([
+  { id: WOODLAND_PROVISIONS_QUEST_ID, food: 'pumpkin_broth', enemy: 'slime', monsterId: 'slime-1' },
+  { id: WATCH_PATROL_QUEST_ID, food: 'watch_stew', enemy: 'skeleton', monsterId: 'skeleton-1' },
+] as const)('exige cozinhar antes de contar os abates em $id', ({ id, food, enemy, monsterId }) => {
+  const quest = QUESTS[id]!;
+  const initial = createInitialQuestState(id);
+  expect(QuestCommandSchema.safeParse({ questId: id }).success).toBe(true);
+  expect(advanceQuestObjective(initial, quest, 'defeat', enemy, 1, { monsterId }).changed).toBe(false);
+  const cooked = advanceQuestObjective(initial, quest, 'craft', food).updatedState;
+  expect(cooked.status).toBe('in_progress');
+  if (enemy === 'skeleton') {
+    expect(advanceQuestObjective(cooked, quest, 'defeat', enemy, 1, { monsterId: 'outside' }).changed).toBe(false);
+  }
+  expect(advanceQuestObjective(cooked, quest, 'defeat', enemy, 3, { monsterId }).updatedState.status).toBe('ready_to_turn_in');
+});
 
 for (const characterClass of ['warrior', 'rogue', 'mage'] as const) {
   it(`exige fabricação e arma equivalente para ${characterClass}, preservando progresso concluído`, () => {

@@ -149,36 +149,6 @@ window.CemeteryStudy = (() => {
     const rail = isolate('dungeon', [144, 64, 16, 32]);
     const gate = isolate('dungeon', [0, 160, 32, 48]);
 
-    // Restore the old ruin rectangle and its margins before placing the new grid.
-    for (let y = 4; y <= 23; y++)
-      for (let x = 60; x <= 78; x++) {
-        draw(
-          ground,
-          'floors',
-          16 + ((x + y) % 3) * tile,
-          160,
-          tile,
-          tile,
-          x * tile,
-          y * tile,
-        );
-      }
-    // Two-tile approach follows the outside of the fence into the south gate.
-    for (let y = 22; y <= 23; y++)
-      for (let x = 60; x <= 70; x++) {
-        draw(
-          ground,
-          'floors',
-          176 + ((x + y) % 3) * tile,
-          160,
-          tile,
-          tile,
-          x * tile,
-          y * tile,
-        );
-        if (y === 23)
-          draw(ground, 'floors', 32, 64, 16, 16, x * tile, y * tile);
-      }
     for (let r = 0; r < rows.length; r++)
       for (let col = 0; col < rows[r].length; col++) {
         const symbol = rows[r][col],

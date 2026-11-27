@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aetheria · Laboratório do Guerreiro & Cavaleiro</title>
+  <style>
+    body {
+      margin: 0;
+      background: #121815;
+      color: #ede2c5;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      text-align: center;
+      padding-bottom: 50px;
+    }
+
+    header {
+      padding: 24px 16px 14px;
+      border-bottom: 1px solid #28362e;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      color: #f59e0b;
+    }
+
+    p {
+      margin: 4px 0 14px;
+      font-size: 14px;
+      color: #9ca3af;
+    }
+
+    a {
+      color: #60a5fa;
+      text-decoration: none;
+      margin: 0 10px;
+      font-size: 13px;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: #1a241f;
+      max-width: 960px;
+      margin: 16px auto;
+      border-radius: 8px;
+      border: 1px solid #2f4036;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    select,
+    button {
+      background: #27372e;
+      color: #f3f4f6;
+      border: 1px solid #415a4c;
+      padding: 7px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    select:focus,
+    button:focus {
+      outline: 2px solid #f59e0b;
+    }
+
+    button:hover {
+      background: #32473b;
+    }
+
+    #game-container {
+      display: inline-block;
+      margin: 16px auto;
+      border: 2px solid #42584b;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+      background: #1a241f;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .info-badge {
+      display: inline-block;
+      margin: 8px auto;
+      padding: 6px 14px;
+      background: #212e27;
+      border-radius: 20px;
+      font-size: 13px;
+      color: #a7f3d0;
+      border: 1px solid #2f4036;
+    }
+
+    .frames-view {
+      margin: 24px auto;
+      max-width: 960px;
+      padding: 16px;
+      background: #1a241f;
+      border-radius: 8px;
+      border: 1px solid #2f4036;
+    }
+
+    .frames-view h3 {
+      margin-top: 0;
+      color: #fbbf24;
+      font-size: 16px;
+    }
+
+    .frames-strip {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .frame-card {
+      background: #24332a;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #364b3e;
+      text-align: center;
+    }
+
+    .frame-card img {
+      width: 70px;
+      height: 60px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .frame-card span {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.88.2/dist/phaser.min.js"></script>
+</head>
+
+<body>
+  <header>
+    <h1>⚔️ Aetheria · Laboratório do Guerreiro & Cavaleiro</h1>
+    <p>Inspeção e teste das novas animações em alta fidelidade para a classe Guerreiro</p>
+    <div>
+      <a href="/">← Voltar ao Jogo</a>
+      <a href="/modular-lab.html" style="color: #fbbf24; font-weight: 600;">✨ Sprites Modulares</a>
+      <a href="/character-lab.html">Atelier do Personagem</a>
+      <a href="/brumavale-study.html">🌲 Estudo de Brumavale</a>
+      <a href="/rogue-lab.html">Laboratório do Rogue</a>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="anim-select"><strong>Ação / Movimento:</strong></label>
+      <select id="anim-select">
+        <option value="knight-idle">⏳ Repouso (Idle - 14 frames)</option>
+        <option value="knight-walk">🚶 Caminhada (Walk - 8 frames)</option>
+        <option value="knight-run">🏃 Corrida Lateral (Run - 8 frames)</option>
+        <option value="knight-run-north">🏃 Corrida Norte (Costas - 8 frames)</option>
+        <option value="knight-run-south">🏃 Corrida Sul (Frente - 8 frames)</option>
+        <option value="knight-attack1">⚔️ Ataque 1 (Corte Ágil - 8 frames)</option>
+        <option value="knight-attack2">⚔️ Ataque 2 (Combo Duplo - 9 frames)</option>
+        <option value="knight-attack3">🔨 Ataque 3 (Golpe Pesado - 11 frames)</option>
+        <option value="knight-block">🛡️ Bloqueio (Defesa - 6 frames)</option>
+        <option value="knight-hurt">💥 Dano (Hurt - 8 frames)</option>
+        <option value="knight-death">💀 Derrota (Death - 15 frames)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="facing-select">Direção:</label>
+      <select id="facing-select">
+        <option value="right">Direita (Normal)</option>
+        <option value="left">Esquerda (Espelhado)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="scale-select">Escala:</label>
+      <select id="scale-select">
+        <option value="1">1x (112×96)</option>
+        <option value="1.5">1.5x (Jogo)</option>
+        <option value="2" selected>2x (Ampla)</option>
+        <option value="3">3x (Detalhe)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="bg-select">Fundo:</label>
+      <select id="bg-select">
+        <option value="#1a241f">Masmorra Escura</option>
+        <option value="#4d723e">Grama de Brumavale</option>
+        <option value="#9e774d">Estrada de Terra</option>
+        <option value="#283240">Cinza Neutro</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <button id="toggle-anim-btn">Pausar</button>
+    </div>
+  </div>
+
+  <div id="badge" class="info-badge">Animação ativa: knight-idle · 14 quadros a 10 FPS</div>
+
+  <div id="game-container"></div>
+
+  <div class="frames-view">
+    <h3 id="frames-title">Tira de Quadros da Animação Ativa</h3>
+    <div class="frames-strip" id="frames-strip"></div>
+  </div>
+
+  <script>
+    let warriorSprite;
+    let isPlaying = true;
+    let currentAnimKey = 'knight-idle';
+
+    const animConfigMap = {
+      'knight-idle': { sheet: 'knight-idle', frames: 14, fps: 10, repeat: -1, label: 'Repouso (Idle)' },
+      'knight-walk': { sheet: 'knight-walk', frames: 8, fps: 10, repeat: -1, label: 'Caminhada (Walk)' },
+      'knight-run': { sheet: 'knight-run', frames: 8, fps: 12, repeat: -1, label: 'Corrida Lateral (Run)', originX: 54 / 112, originY: 83 / 96 },
+      'knight-run-north': { sheet: 'knight-run-north', frames: 8, fps: 12, repeat: -1, label: 'Corrida Norte (Costas)', originX: 0.5, originY: 0.82 },
+      'knight-run-south': { sheet: 'knight-run-south', frames: 8, fps: 12, repeat: -1, label: 'Corrida Sul (Frente)', originX: 0.5, originY: 0.82 },
+      'knight-attack1': { sheet: 'knight-attack1', frames: 8, fps: 14, repeat: 0, label: 'Ataque 1 (Corte Ágil)', originX: 54 / 112, originY: 83 / 96 },
+      'knight-attack2': { sheet: 'knight-attack2', frames: 9, fps: 14, repeat: 0, label: 'Ataque 2 (Combo Duplo)', originX: 54 / 112, originY: 83 / 96 },
+      'knight-attack3': { sheet: 'knight-attack3', frames: 11, fps: 14, repeat: 0, label: 'Ataque 3 (Golpe Pesado)', originX: 54 / 112, originY: 83 / 96 },
+      'knight-block': { sheet: 'knight-block', frames: 6, fps: 8, repeat: 0, label: 'Bloqueio (Defesa)', originX: 54 / 112, originY: 83 / 96 },
+      'knight-hurt': { sheet: 'knight-hurt', frames: 8, fps: 10, repeat: 0, label: 'Dano (Hurt)', originX: 54 / 112, originY: 83 / 96 },
+      'knight-death': { sheet: 'knight-death', frames: 15, fps: 10, repeat: 0, label: 'Derrota (Death)', originX: 54 / 112, originY: 83 / 96 }
+    };
+
+    const config = {
+      type: Phaser.AUTO,
+      width: 440,
+      height: 320,
+      parent: 'game-container',
+      pixelArt: true,
+      backgroundColor: '#1a241f',
+      scene: {
+        preload() {
+          this.load.spritesheet('knight-idle', '/sprites/warrior/knight/idle.png', { frameWidth: 112, frameHeight: 96 });
+          this.load.spritesheet('knight-walk', '/sprites/warrior/knight/walk.png', { frameWidth: 112, frameHeight: 96 });
+          this.load.spritesheet('knight-run', '/sprites/warrior/knight/run.png', { frameWidth: 112, frameHeight: 96 });
+          this.load.spritesheet('knight-run-north', '/sprites/warrior/knight/run-north.png', { frameWidth: 84, frameHeight: 84 });
+          this.load.spritesheet('knight-run-south', '/sprites/warrior/knight/run-south.png', { frameWidth: 84, frameHeight: 84 });
+          this.load.spritesheet('knight-attack1', '/sprites/warrior/knight/attack1.png', { frameWidth: 112, frameHeight: 96 });
+          this.load.spritesheet('knight-attack2', '/sprites/warrior/knight/attack2.png', { frameWidth: 112, frameHeight: 96 });
+          this.load.spritesheet('knight-attack3', '/sprites/warrior/knight/attack3.png', { frameWidth: 112, frameHeight: 96 });
+          this.load.spritesheet('knight-block', '/sprites/warrior/knight/block.png', { frameWidth: 112, frameHeight: 96 });
+          this.load.spritesheet('knight-hurt', '/sprites/warrior/knight/hurt.png', { frameWidth: 112, frameHeight: 96 });
+          this.load.spritesheet('knight-death', '/sprites/warrior/knight/death.png', { frameWidth: 112, frameHeight: 96 });
+        },
+        create() {
+          // Criar todas as animações
+          for (const [key, def] of Object.entries(animConfigMap)) {
+            this.anims.create({
+              key: key,
+              frames: this.anims.generateFrameNumbers(def.sheet, { start: 0, end: def.frames - 1 }),
+              frameRate: def.fps,
+              repeat: def.repeat
+            });
+          }
+
+          // Sprite principal no centro
+          warriorSprite = this.add.sprite(220, 180, 'knight-idle');
+          warriorSprite.setOrigin(54 / 112, 83 / 96);
+          warriorSprite.setScale(2);
+          warriorSprite.play(currentAnimKey);
+
+          renderStrip(this, currentAnimKey);
+        }
+      }
+    };
+
+    const game = new Phaser.Game(config);
+
+    function renderStrip(scene, animKey) {
+      const def = animConfigMap[animKey];
+      if (!def) return;
+
+      const stripContainer = document.getElementById('frames-strip');
+      stripContainer.innerHTML = '';
+      document.getElementById('badge').innerText = `Animação ativa: ${def.label} · ${def.frames} quadros a ${def.fps} FPS`;
+      document.getElementById('frames-title').innerText = `Tira de Quadros: ${def.label} (${def.frames} quadros)`;
+
+      const texture = scene.textures.get(def.sheet);
+      if (!texture) return;
+      const srcImg = texture.getSourceImage();
+
+      for (let i = 0; i < def.frames; i++) {
+        const frame = scene.textures.getFrame(def.sheet, i);
+        if (!frame) continue;
+
+        const card = document.createElement('div');
+        card.className = 'frame-card';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = frame.cutWidth;
+        canvas.height = frame.cutHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(srcImg, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, 0, 0, frame.cutWidth, frame.cutHeight);
+
+        const img = document.createElement('img');
+        img.src = canvas.toDataURL();
+
+        const label = document.createElement('span');
+        label.innerText = `Q${i + 1}`;
+
+        card.appendChild(img);
+        card.appendChild(label);
+        stripContainer.appendChild(card);
+      }
+    }
+
+    // Seletor de Animações
+    document.getElementById('anim-select').addEventListener('change', (e) => {
+      currentAnimKey = e.target.value;
+      const def = animConfigMap[currentAnimKey];
+      if (warriorSprite && game.scene.scenes[0]) {
+        if (def) {
+          warriorSprite.setOrigin(def.originX || 0.5, def.originY || 0.85);
+        }
+        warriorSprite.play(currentAnimKey);
+        isPlaying = true;
+        document.getElementById('toggle-anim-btn').innerText = 'Pausar';
+        renderStrip(game.scene.scenes[0], currentAnimKey);
+      }
+    });
+
+    // Seletor de Direção (Espelhamento)
+    document.getElementById('facing-select').addEventListener('change', (e) => {
+      if (warrrSp
+        warriorSprite.setFlipX(e.target.value === 'left');
+      }
+    });
+
+    // Escala
+    document.getElementById('scale-select').addEventListener('change', (e) => {
+      const scale = parseFloat(e.target.value);
+      if (warriorSprite) warriorSprite.setScale(scale);
+    });
+
+    // Fundo
+    document.getElementById('bg-select').addEventListener('change', (e) => {
+      const color = e.target.value;
+      document.getElementById('game-container').style.backgroundColor = color;
+      if (game.scene.scenes[0]) {
+        game.scene.scenes[0].cameras.main.setBackgroundColor(color);
+      }
+    });
+
+    // Play / Pause
+    document.getElementById('toggle-anim-btn').addEventListener('click', (e) => {
+      if (!warriorSprite) return;
+      if (isPlaying) {
+        warriorSprite.anims.pause();
+        e.target.innerText = 'Continuar';
+        isPlaying = false;
+      } else {
+        warriorSprite.anims.resume();
+        e.target.innerText = 'Pausar';
+        isPlaying = true;
+      }
+    });
+  </script>
+</body>
+
+</html>

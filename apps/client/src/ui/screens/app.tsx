@@ -215,7 +215,7 @@ export function App() {
       <div className="layout">
         <section className="world-panel">
           <div className="world-frame">
-            <WorldPreview />
+            <WorldPreview look={playing ? session?.character ?? undefined : undefined} />
             {playing ? (
               <GameHud
                 key={session!.character!.id}

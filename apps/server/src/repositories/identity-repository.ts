@@ -95,12 +95,18 @@ export class IdentityRepository {
         'CHARACTER_REQUIRED',
         'Crie seu personagem primeiro.',
       );
-    return CharacterSummarySchema.parse(
-      await this.db.character.update({
-        where: { id: account.character.id },
-        data: parsed.data,
-      }),
-    );
+    const { clothingColor, hairColor, skinColor, eyeColor, hairStyle } =
+      parsed.data;
+    const updated = await this.db.character.update({
+      where: { id: account.character.id },
+      data: { clothingColor, hairColor, skinColor, eyeColor, hairStyle },
+    });
+    return CharacterSummarySchema.parse({
+      ...updated,
+      gender: parsed.data.gender,
+      outfit: parsed.data.outfit,
+      weapon: parsed.data.weapon,
+    });
   }
   async authenticate(token: string) {
     if (!/^[a-f0-9]{64}$/.test(token))

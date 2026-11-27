@@ -29,7 +29,7 @@ class TiledTest extends Phaser.Scene {
     document.querySelector('#forest').onclick = () => this.openMap(1);
     this.openMap(0);
   }
-  openMap(index) {
+  openMap(index, entryName) {
     this.children.removeAll(true);
     this.map?.destroy();
     this.index = index;
@@ -41,11 +41,28 @@ class TiledTest extends Phaser.Scene {
       if (o.polygon) return new Phaser.Geom.Polygon(o.polygon.map(p => ({x:o.x+p.x, y:o.y+p.y})));
       return new Phaser.Geom.Polygon([{x:o.x,y:o.y},{x:o.x+o.width,y:o.y},{x:o.x+o.width,y:o.y+o.height},{x:o.x,y:o.y+o.height}]);
     });
-    const entry = data.layers.flatMap(l => l.objects ?? []).find(o => o.name === (index ? 'EntradaDaTrilha' : 'Inicio do jogador'));
+    const entry = data.layers.flatMap(l => l.objects ?? []).find(o => o.name === (entryName ?? (index ? 'EntradaDaTrilha' : 'Inicio do jogador')));
     this.hero = this.add.sprite(Math.max(16, entry?.x ?? 112), entry?.y ?? 112, 'hero', 'warrior-idle-down-0').setOrigin(.5,.75).setDepth(20);
     this.direction = 'down';
-    this.portal = index ? new Phaser.Geom.Rectangle(0,144,32,32) : new Phaser.Geom.Rectangle(240,192,16,32);
-    this.add.rectangle(this.portal.centerX,this.portal.centerY,this.portal.width,this.portal.height,0xe7c46b,.2).setStrokeStyle(1,0xffdc89).setDepth(21);
+    this.portals = data.layers.filter(l => l.type === 'objectgroup').flatMap(l => (l.objects ?? []).flatMap(o => {
+      const properties = Object.fromEntries((o.properties ?? []).map(p => [p.name,p.value]));
+      if (!properties.destino || !properties.entrada || o.width <= 0 || o.height <= 0) return [];
+      const target = sources.indexOf(properties.destino);
+      const targetEntry = maps[target]?.layers.flatMap(layer => layer.objects ?? []).find(item => item.name === properties.entrada);
+      if (target < 0 || !targetEntry) {
+        document.querySelector('#status').textContent = `Evento ${o.name}: destino ou entrada não encontrado.`;
+        return [];
+      }
+      return [{area:new Phaser.Geom.Rectangle(o.x+(l.offsetx ?? 0),o.y+(l.offsety ?? 0),o.width,o.height),target,entry:properties.entrada}];
+    }));
+    // Retorno exclusivo do laboratório: a floresta original só define uma entrada.
+    if (index === 1 && this.portals.length === 0) this.portals.push({area:new Phaser.Geom.Rectangle(0,144,32,32),target:0,entry:'Inicio do jogador'});
+    for (const portal of this.portals) {
+      const area=portal.area;
+      this.add.rectangle(area.centerX,area.centerY,area.width,area.height,0xe7c46b,.2).setStrokeStyle(1,0xffdc89).setDepth(21);
+    }
+    // Não dispara a área de chegada até o jogador sair dela e entrar novamente.
+    this.insidePortals = new Set(this.portals.filter(p => Phaser.Geom.Rectangle.Contains(p.area,this.hero.x,this.hero.y)));
     this.debug = this.add.graphics().setDepth(30).setVisible(false).lineStyle(1,0xff4444);
     for (const polygon of this.obstacles) this.debug.strokePoints(polygon.points,true);
     document.querySelector('#map-name').textContent = sources[index];
@@ -70,7 +87,10 @@ class TiledTest extends Phaser.Scene {
     this.hero.play(`${dx||dy?'walk':'idle'}-${this.direction}`,true);
     if (Phaser.Input.Keyboard.JustDown(k.C)) this.debug.setVisible(!this.debug.visible);
     if (Phaser.Input.Keyboard.JustDown(k.R)) this.openMap(this.index);
-    if (Phaser.Input.Keyboard.JustDown(k.E) && Phaser.Geom.Rectangle.Contains(this.portal,this.hero.x,this.hero.y)) this.openMap(1-this.index);
+    const inside = this.portals.filter(p => Phaser.Geom.Rectangle.Contains(p.area,this.hero.x,this.hero.y));
+    const triggered = inside.find(p => !this.insidePortals.has(p));
+    this.insidePortals = new Set(inside);
+    if (triggered) this.openMap(triggered.target,triggered.entry);
   }
 }
 new Phaser.Game({type:Phaser.AUTO,parent:'game',width:640,height:480,pixelArt:true,backgroundColor:'#253d25',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_HORIZONTALLY},scene:TiledTest});

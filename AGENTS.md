@@ -48,6 +48,23 @@ flowchart TD
   - Cria novas lógicas de itens, nós de coleta e helpers no `@aetheria/shared`.
   - Refatora códigos seguindo o plano arquitetural desenhado nas notas do Obsidian.
 
+### 🎭 2.1 Tríade de Agentes Especializados (Pipeline Automatizado)
+
+Para maximizar a produtividade e a qualidade em novas features, o projeto opera com 3 subagentes pré-configurados:
+
+1. **`aetheria-po` (Product Owner & Game Designer):**
+   - Traduz intenções em especificações de gameplay balanceadas.
+   - Consulta e atualiza o cofre do Obsidian (`C:\Dev\Projeto RPG\projeto RPG`).
+   - Define os critérios de aceitação e parâmetros numéricos de cada entrega.
+2. **`aetheria-artist` (Artista Técnico & Pixel Art):**
+   - Cria e padroniza spritesheets, direções (Norte, Sul, Leste/Oeste), âncoras/pivôs nos pés (`0.5, 0.75`) e taxas de FPS.
+   - Opera via PixelLab MCP, SpriteCook MCP e scripts em `scripts/`.
+   - Valida visualmente cada asset nos laboratórios HTML (`warrior-lab.html`, `brumavale-study.html`) antes da integração.
+3. **`aetheria-engineer` (Engenheiro de Mecânicas Fullstack):**
+   - Constrói a lógica com autoridade de servidor no Colyseus (`WorldRoom`) e schemas Zod no `@aetheria/shared`.
+   - Implementa a física de colisão com deslizamento de eixos (*wall sliding*) e profundidade visual (*Y-sorting*).
+   - Valida obrigatoriamente a integridade de tipos (`tsc --noEmit`) e a suíte de testes Vitest (`pnpm test`).
+
 ---
 
 ## 🌿 3. Estratégia Estrita de Branches no Git

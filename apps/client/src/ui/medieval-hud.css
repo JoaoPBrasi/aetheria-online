@@ -904,27 +904,260 @@
   display: flex;
   font-size: 9px !important;
 }
-.medieval-hud .hud-dock {
-  gap: 5px;
-  padding: 7px 9px;
+/* ==========================================================================
+   SUBMENU RETRÁTIL ELEGANTE & HUD MENU SYSTEM (SEM COLISÃO COM HOTBAR)
+   ========================================================================== */
+.medieval-hud .hud-menu-system {
+  position: absolute;
+  bottom: 28px;
+  right: 18px;
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: auto;
 }
-.medieval-hud .hud-dock > button {
-  width: clamp(39px, 8vw, 60px);
-  height: 53px;
-  color: #f4dbb4;
-  border-radius: 5px;
+
+.medieval-hud .hud-menu-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  background: radial-gradient(ellipse at 50% 20%, #4a3421, #25160d);
+  border: 1.5px solid #d4a359;
+  border-radius: 8px;
+  color: #f7e7c4;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.7),
+    inset 0 1px 1px rgba(255, 255, 255, 0.15),
+    inset 0 0 8px rgba(0, 0, 0, 0.4);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
 }
-.medieval-hud .hud-dock button span {
-  color: var(--medieval-gold);
-  font-size: 20px;
-  line-height: 23px;
+
+.medieval-hud .hud-menu-trigger-btn:hover:not(:disabled) {
+  background: radial-gradient(ellipse at 50% 20%, #5f4129, #321c10);
+  border-color: #f59e0b;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.8),
+    0 0 12px rgba(245, 158, 11, 0.35);
 }
-.medieval-hud .dock-divider {
-  background: #97673d;
-  margin-inline: 3px;
+
+.medieval-hud .hud-menu-trigger-btn.active {
+  background: radial-gradient(ellipse at 50% 20%, #6d4b2e, #3a2214);
+  border-color: #fbbf24;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.9),
+    0 0 14px rgba(251, 191, 36, 0.45);
 }
+
+.medieval-hud .hud-menu-trigger-btn .trigger-icon {
+  font-size: 16px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
+.medieval-hud .hud-menu-trigger-btn .trigger-label {
+  letter-spacing: 0.02em;
+}
+
+.medieval-hud .hud-menu-trigger-btn .trigger-kbd {
+  font-size: 10px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid #8c673d;
+  color: #ffdeb3;
+}
+
+/* Submenu Popover Medieval Suspenso */
+.medieval-hud .hud-dock.hud-menu-popover {
+  position: absolute !important;
+  bottom: calc(100% + 10px) !important;
+  right: 0 !important;
+  left: auto !important;
+  transform: none !important;
+  min-width: 200px !important;
+  max-width: 240px !important;
+  background:
+    radial-gradient(ellipse at 50% 10%, rgba(120, 75, 40, 0.4), transparent 75%),
+    linear-gradient(160deg, #2b1b11 0%, #150d08 100%) !important;
+  border: 2px solid #d4a359 !important;
+  border-radius: 10px !important;
+  padding: 8px 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  box-shadow:
+    0 14px 35px rgba(0, 0, 0, 0.95),
+    inset 0 0 0 1px rgba(212, 163, 89, 0.25),
+    0 0 20px rgba(212, 163, 89, 0.15) !important;
+  z-index: 105 !important;
+  transition: opacity 0.18s ease, transform 0.18s ease !important;
+}
+
+.medieval-hud .hud-dock.hud-menu-popover.collapsed,
+.medieval-hud .hud-dock.hud-menu-popover.menu-collapsed,
+.medieval-hud .hud-dock.hud-menu-popover.mobile-collapsed {
+  display: none !important;
+}
+
+.medieval-hud .hud-dock.hud-menu-popover.open,
+.medieval-hud .hud-dock.hud-menu-popover.menu-open,
+.medieval-hud .hud-dock.hud-menu-popover.mobile-open {
+  display: flex !important;
+  animation: menu-slide-up 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+@keyframes menu-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.medieval-hud .hud-menu-popover-title {
+  padding: 4px 6px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #d4a359;
+  text-transform: uppercase;
+  border-bottom: 1px solid #4a301d;
+  margin-bottom: 3px;
+  text-align: center;
+}
+
+.medieval-hud .hud-menu-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+}
+
+.medieval-hud .hud-dock.hud-menu-popover button {
+  width: 100% !important;
+  height: 36px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding: 4px 10px !important;
+  border-radius: 6px !important;
+  border: 1px solid #5a3c22 !important;
+  background: linear-gradient(155deg, #3d2817, #21140b) !important;
+  color: #ede2c5 !important;
+  font-size: 12px !important;
+  cursor: pointer;
+  transition: all 0.14s ease !important;
+  text-align: left !important;
+  position: static !important;
+}
+
+.medieval-hud .hud-dock.hud-menu-popover button:hover:not(:disabled) {
+  background: linear-gradient(#5a3b22, #321d10) !important;
+  border-color: #f59e0b !important;
+  color: #ffffff !important;
+  transform: translateX(3px) !important;
+}
+
+.medieval-hud .hud-dock.hud-menu-popover button .item-icon {
+  font-size: 16px !important;
+  line-height: 1 !important;
+  color: #f59e0b !important;
+  width: 22px !important;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.medieval-hud .hud-dock.hud-menu-popover button .item-text {
+  flex: 1;
+  font-weight: 500;
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+.medieval-hud .hud-dock.hud-menu-popover button kbd {
+  position: static !important;
+  margin-left: auto;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  border-radius: 4px;
+  background: #170d07 !important;
+  border: 1px solid #73502b !important;
+  color: #ffebc2 !important;
+}
+
+.medieval-hud .hud-dock.hud-menu-popover .dock-divider {
+  height: 1px;
+  width: 100%;
+  background: #4a301d;
+  margin: 3px 0;
+}
+
 .medieval-hud .dock-muted-btn {
-  background: linear-gradient(#532c24, #321d17);
+  background: linear-gradient(#532c24, #321d17) !important;
+}
+
+/* ==========================================================================
+   PERSONALIZAÇÃO MODULAR DE PERSONAGEM
+   ========================================================================== */
+.medieval-hud .modular-options-group {
+  border: 1px solid #8c673d;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: rgba(22, 14, 9, 0.6);
+}
+
+.medieval-hud .modular-options-group legend {
+  color: var(--medieval-gold);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0 6px;
+}
+
+.medieval-hud .modular-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 10px;
+}
+
+.medieval-hud .modular-controls-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: #e4d5be;
+  font-weight: 600;
+}
+
+.medieval-hud .modular-controls-grid select {
+  padding: 6px 8px;
+  font-size: 12px;
+  background: #25160d;
+  color: #f7e7c4;
+  border: 1px solid #7a5533;
+  border-radius: 5px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.medieval-hud .modular-controls-grid select:focus {
+  border-color: #f59e0b;
 }
 .medieval-hud .hud-chat-box input {
   background: #21150e;
@@ -3201,4 +3434,37 @@
     max-height: 75vh !important;
     overflow-y: auto !important;
   }
+}
+.medieval-hud .character-window .character-sheet {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.medieval-hud .bag-window .inventory-grid {
+  grid-template-columns: repeat(6, minmax(0, 40px));
+}
+
+.medieval-hud .bag-window .inventory-grid button {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.hud-layout-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+  padding: 10px;
+  background: #39261b;
+  color: #fff0dd;
+}
+
+.hud-layout-settings label {
+  display: grid;
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.hud-layout-settings input {
+  min-width: 0;
+  width: 100%;
 }

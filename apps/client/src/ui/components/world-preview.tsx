@@ -1,12 +1,17 @@
 import { useEffect, useRef } from 'react';
-export function WorldPreview() {
+import type { Cosmetics } from '@aetheria/shared';
+export function WorldPreview({ look }: { look?: Cosmetics }) {
   const host = useRef<HTMLDivElement>(null);
+  const selectedLook = useRef(look);
+  useEffect(() => {
+    selectedLook.current = look;
+  }, [look]);
   useEffect(() => {
     let disposed = false;
     let destroy: (() => void) | undefined;
     void import('../../game/create-game').then(({ createGame }) => {
       if (disposed || !host.current) return;
-      const game = createGame(host.current);
+      const game = createGame(host.current, () => selectedLook.current);
       const element = host.current;
       const resize = () => {
         if (game.isBooted && element.clientWidth && element.clientHeight)

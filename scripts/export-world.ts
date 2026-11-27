@@ -12,8 +12,19 @@ import {
   WORLD_ART_REVISION,
   QUARRY,
 } from '../packages/shared/src/data/world.js';
-import { CEMETERY } from '../packages/shared/src/data/cemetery.js';
-import { MONSTERS } from '../packages/shared/src/data/gameplay.js';
+import {
+  CEMETERY,
+  CEMETERY_CLEARANCE,
+} from '../packages/shared/src/data/cemetery.js';
+import {
+  QUARRY_CLIFF,
+  QUARRY_NODES,
+  QUARRY_STUDY,
+} from '../packages/shared/src/data/quarry.js';
+import {
+  MONSTERS,
+  QUARRY_RESOURCES,
+} from '../packages/shared/src/data/gameplay.js';
 import { FARM_PLOTS } from '../packages/shared/src/data/index.js';
 import { TILE_SIZE } from '../packages/shared/src/constants/index.js';
 const dir = new URL('../apps/client/public/maps/', import.meta.url);
@@ -127,8 +138,13 @@ await writeFile(
     bridges: BRIDGES,
     rocks: ROCKS,
     quarry: QUARRY,
+    quarryStudy: QUARRY_STUDY,
+    quarryCliff: QUARRY_CLIFF,
+    quarryNodes: QUARRY_NODES,
+    quarryResources: QUARRY_RESOURCES,
     villageProps: VILLAGE_PROPS,
     cemetery: CEMETERY,
+    cemeteryClearance: CEMETERY_CLEARANCE,
     monsters: MONSTERS,
     farmPlots: FARM_PLOTS,
   }),

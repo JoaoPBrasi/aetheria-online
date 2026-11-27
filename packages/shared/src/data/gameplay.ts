@@ -7,6 +7,7 @@ import { CAMPFIRE, CAMPFIRE_REST_RANGE, PLAZA_CAMPFIRE } from './world.js';
 import { EQUIPMENT_SLOTS } from './equipment.js';
 import { TALENT_IDS, type TalentRanks } from './talents.js';
 import { ATTRIBUTE_IDS, type AttributeRanks } from './attributes.js';
+import { cemeteryPosition } from './cemetery.js';
 export * from './resources.js';
 export const ITEMS = {
   wood_daggers: { name: 'Adagas de madeira', stack: 1, tool: true },
@@ -28,6 +29,8 @@ export const ITEMS = {
   pumpkin_seed: { name: 'Semente de abóbora', stack: 99, tool: false },
   turnip: { name: 'Nabo', stack: 99, tool: false },
   roasted_turnip: { name: 'Nabo assado', stack: 99, tool: false },
+  pumpkin_broth: { name: 'Caldo de abóbora', stack: 99, tool: false },
+  watch_stew: { name: 'Ensopado da Vigia', stack: 99, tool: false },
   pumpkin: { name: 'Abóbora', stack: 99, tool: false },
   plank: { name: 'Tábua de madeira', stack: 99, tool: false },
   sword: { name: 'Espada de treino', stack: 1, tool: true },
@@ -52,7 +55,7 @@ export const ITEMS = {
   orc_leather: { name: 'Couro de saqueador', stack: 99, tool: false },
 } as const;
 export type ItemId = keyof typeof ITEMS;
-export const ROASTED_TURNIP_HEAL = 20;
+export { ROASTED_TURNIP_HEAL } from './food.js';
 export const PLAYER_ATTACK_RANGE = 64;
 export const PLAYER_ATTACK_COOLDOWN_MS = 400;
 export const UNARMED_DAMAGE = 20;
@@ -196,6 +199,8 @@ const recipeIds = [
   'oak_staff',
   'hunting_bow',
   'roasted_turnip',
+  'pumpkin_broth',
+  'watch_stew',
 ] as const;
 export type RecipeId = (typeof recipeIds)[number];
 
@@ -283,6 +288,30 @@ export const CRAFTING_RECIPES: Record<RecipeId, CraftingRecipe> = {
     profession: 'farmer',
     xp: 5,
   },
+  pumpkin_broth: {
+    id: 'pumpkin_broth',
+    name: ITEMS.pumpkin_broth.name,
+    station: 'campfire',
+    inputs: [
+      { itemId: 'pumpkin', quantity: 2 },
+      { itemId: 'turnip', quantity: 1 },
+    ],
+    output: { itemId: 'pumpkin_broth', quantity: 1 },
+    profession: 'farmer',
+    xp: 15,
+  },
+  watch_stew: {
+    id: 'watch_stew',
+    name: ITEMS.watch_stew.name,
+    station: 'campfire',
+    inputs: [
+      { itemId: 'pumpkin', quantity: 1 },
+      { itemId: 'turnip', quantity: 2 },
+    ],
+    output: { itemId: 'watch_stew', quantity: 1 },
+    profession: 'farmer',
+    xp: 15,
+  },
   plank: {
     id: 'plank',
     name: 'Tábua de madeira',
@@ -352,6 +381,11 @@ export const CRAFTING_RECIPES: Record<RecipeId, CraftingRecipe> = {
 };
 
 export type MonsterKind = 'slime' | 'orc' | 'skeleton';
+
+function cemeterySpawn(column: number, row: number) {
+  const { x, y } = cemeteryPosition(column, row);
+  return { spawnX: x, spawnY: y };
+}
 export interface MonsterDefinition {
   id: string;
   kind: MonsterKind;
@@ -523,8 +557,7 @@ export const MONSTERS: readonly MonsterDefinition[] = [
     id: 'skeleton-1',
     kind: 'skeleton',
     name: 'Vigia Esquecido',
-    spawnX: 2672,
-    spawnY: 400,
+    ...cemeterySpawn(8, 7),
     maxHealth: 85,
     damage: 13,
     speed: 68,
@@ -538,8 +571,7 @@ export const MONSTERS: readonly MonsterDefinition[] = [
     id: 'skeleton-2',
     kind: 'skeleton',
     name: 'Vigia Esquecido',
-    spawnX: 2544,
-    spawnY: 400,
+    ...cemeterySpawn(4, 7),
     maxHealth: 85,
     damage: 13,
     speed: 68,
@@ -553,8 +585,7 @@ export const MONSTERS: readonly MonsterDefinition[] = [
     id: 'skeleton-3',
     kind: 'skeleton',
     name: 'Vigia Esquecido',
-    spawnX: 2800,
-    spawnY: 400,
+    ...cemeterySpawn(12, 7),
     maxHealth: 85,
     damage: 13,
     speed: 68,
@@ -568,8 +599,7 @@ export const MONSTERS: readonly MonsterDefinition[] = [
     id: 'skeleton-4',
     kind: 'skeleton',
     name: 'Vigia Esquecido',
-    spawnX: 2672,
-    spawnY: 592,
+    ...cemeterySpawn(8, 13),
     maxHealth: 85,
     damage: 13,
     speed: 68,

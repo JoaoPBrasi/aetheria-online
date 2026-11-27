@@ -6,6 +6,7 @@ export * from './data/index.js';
 export * from './data/world.js';
 export * from './data/movement.js';
 export * from './data/gameplay.js';
+export * from './data/food.js';
 export * from './data/talents.js';
 export * from './data/attributes.js';
 export * from './data/farming.js';

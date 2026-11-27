@@ -97,6 +97,10 @@ export class RoguePlayer {
   setWeapon(item?: WeaponId) {
     this.weaponId = item;
   }
+  hideWeapon() {
+    this.weapon.setVisible(false);
+  }
+
   gesture(
     animation: RogueAnimation,
     time: number,
@@ -274,7 +278,7 @@ export class RoguePlayer {
     }
     if (this.poisonUntil > Date.now()) this.weapon.setTint(0x91c95c);
     else this.weapon.clearTint();
-    return pose;
+    return { ...pose, facing: direction };
   }
   destroy() {
     this.tween?.stop();

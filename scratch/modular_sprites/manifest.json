@@ -1,0 +1,439 @@
+{
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "origin": {
+    "x": 0.5,
+    "y": 0.75
+  },
+  "directions": [
+    "down",
+    "right",
+    "up",
+    "left"
+  ],
+  "layers": {
+    "base-masculina": "base-masculina.png",
+    "base-feminina": "base-feminina.png",
+    "cabelo-curto": "cabelo-curto.png",
+    "rabo-de-cavalo": "rabo-de-cavalo.png",
+    "roupa-viajante": "roupa-viajante.png",
+    "armadura-couro": "armadura-couro.png",
+    "espada": "espada.png",
+    "machado": "machado.png",
+    "cajado": "cajado.png"
+  },
+  "frames": {
+    "total": 72,
+    "columns": 8,
+    "rows": 12
+  },
+  "animations": {
+    "idle-down": {
+      "row": 0,
+      "count": 4,
+      "fps": 6,
+      "loop": true,
+      "grips": [
+        {
+          "x": 37,
+          "y": 37
+        },
+        {
+          "x": 37,
+          "y": 38
+        },
+        {
+          "x": 37,
+          "y": 38
+        },
+        {
+          "x": 37,
+          "y": 37
+        }
+      ]
+    },
+    "idle-right": {
+      "row": 1,
+      "count": 4,
+      "fps": 6,
+      "loop": true,
+      "grips": [
+        {
+          "x": 35,
+          "y": 37
+        },
+        {
+          "x": 35,
+          "y": 38
+        },
+        {
+          "x": 35,
+          "y": 38
+        },
+        {
+          "x": 35,
+          "y": 37
+        }
+      ]
+    },
+    "idle-up": {
+      "row": 2,
+      "count": 4,
+      "fps": 6,
+      "loop": true,
+      "grips": [
+        {
+          "x": 37,
+          "y": 37
+        },
+        {
+          "x": 37,
+          "y": 38
+        },
+        {
+          "x": 37,
+          "y": 38
+        },
+        {
+          "x": 37,
+          "y": 37
+        }
+      ]
+    },
+    "idle-left": {
+      "row": 3,
+      "count": 4,
+      "fps": 6,
+      "loop": true,
+      "grips": [
+        {
+          "x": 28,
+          "y": 37
+        },
+        {
+          "x": 28,
+          "y": 38
+        },
+        {
+          "x": 28,
+          "y": 38
+        },
+        {
+          "x": 28,
+          "y": 37
+        }
+      ]
+    },
+    "walk-down": {
+      "row": 4,
+      "count": 6,
+      "fps": 10,
+      "loop": true,
+      "grips": [
+        {
+          "x": 37,
+          "y": 37
+        },
+        {
+          "x": 37,
+          "y": 38
+        },
+        {
+          "x": 37,
+          "y": 39
+        },
+        {
+          "x": 37,
+          "y": 37
+        },
+        {
+          "x": 37,
+          "y": 37
+        },
+        {
+          "x": 37,
+          "y": 37
+        }
+      ]
+    },
+    "walk-right": {
+      "row": 5,
+      "count": 6,
+      "fps": 10,
+      "loop": true,
+      "grips": [
+        {
+          "x": 35,
+          "y": 35
+        },
+        {
+          "x": 34,
+          "y": 37
+        },
+        {
+          "x": 32,
+          "y": 39
+        },
+        {
+          "x": 35,
+          "y": 36
+        },
+        {
+          "x": 35,
+          "y": 36
+        },
+        {
+          "x": 35,
+          "y": 35
+        }
+      ]
+    },
+    "walk-up": {
+      "row": 6,
+      "count": 6,
+      "fps": 10,
+      "loop": true,
+      "grips": [
+        {
+          "x": 37,
+          "y": 38
+        },
+        {
+          "x": 37,
+          "y": 39
+        },
+        {
+          "x": 37,
+          "y": 37
+        },
+        {
+          "x": 37,
+          "y": 36
+        },
+        {
+          "x": 37,
+          "y": 38
+        },
+        {
+          "x": 37,
+          "y": 39
+        }
+      ]
+    },
+    "walk-left": {
+      "row": 7,
+      "count": 6,
+      "fps": 10,
+      "loop": true,
+      "grips": [
+        {
+          "x": 28,
+          "y": 35
+        },
+        {
+          "x": 29,
+          "y": 37
+        },
+        {
+          "x": 31,
+          "y": 39
+        },
+        {
+          "x": 28,
+          "y": 36
+        },
+        {
+          "x": 28,
+          "y": 36
+        },
+        {
+          "x": 28,
+          "y": 35
+        }
+      ]
+    },
+    "attack-down": {
+      "row": 8,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "grips": [
+        {
+          "x": 27,
+          "y": 17
+        },
+        {
+          "x": 27,
+          "y": 16
+        },
+        {
+          "x": 28,
+          "y": 15
+        },
+        {
+          "x": 42,
+          "y": 30
+        },
+        {
+          "x": 42,
+          "y": 31
+        },
+        {
+          "x": 41,
+          "y": 31
+        },
+        {
+          "x": 22,
+          "y": 35
+        },
+        {
+          "x": 25,
+          "y": 26
+        }
+      ]
+    },
+    "attack-right": {
+      "row": 9,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "grips": [
+        {
+          "x": 38,
+          "y": 35
+        },
+        {
+          "x": 37,
+          "y": 36
+        },
+        {
+          "x": 35,
+          "y": 36
+        },
+        {
+          "x": 48,
+          "y": 36
+        },
+        {
+          "x": 47,
+          "y": 35
+        },
+        {
+          "x": 42,
+          "y": 38
+        },
+        {
+          "x": 35,
+          "y": 37
+        },
+        {
+          "x": 38,
+          "y": 37
+        }
+      ]
+    },
+    "attack-up": {
+      "row": 10,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "grips": [
+        {
+          "x": 36,
+          "y": 28
+        },
+        {
+          "x": 35,
+          "y": 33
+        },
+        {
+          "x": 35,
+          "y": 34
+        },
+        {
+          "x": 31,
+          "y": 24
+        },
+        {
+          "x": 32,
+          "y": 29
+        },
+        {
+          "x": 36,
+          "y": 30
+        },
+        {
+          "x": 39,
+          "y": 33
+        },
+        {
+          "x": 39,
+          "y": 36
+        }
+      ]
+    },
+    "attack-left": {
+      "row": 11,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "grips": [
+        {
+          "x": 25,
+          "y": 35
+        },
+        {
+          "x": 26,
+          "y": 36
+        },
+        {
+          "x": 28,
+          "y": 36
+        },
+        {
+          "x": 15,
+          "y": 36
+        },
+        {
+          "x": 16,
+          "y": 35
+        },
+        {
+          "x": 21,
+          "y": 38
+        },
+        {
+          "x": 28,
+          "y": 37
+        },
+        {
+          "x": 25,
+          "y": 37
+        }
+      ]
+    }
+  },
+  "layerOrder": [
+    "base",
+    "roupa",
+    "cabelo",
+    "arma"
+  ],
+  "combinations": [
+    [
+      "cabelo-curto",
+      "roupa-viajante",
+      "espada"
+    ],
+    [
+      "rabo-de-cavalo",
+      "armadura-couro",
+      "machado"
+    ],
+    [
+      "rabo-de-cavalo",
+      "roupa-viajante",
+      "cajado"
+    ]
+  ]
+}

@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
+import { FOOD_BUFF_DURATION_MS } from '@aetheria/shared';
 import type {
   ForageNode,
   GameplaySnapshot,
@@ -63,6 +64,39 @@ afterAll(async () => {
   await db.end();
 });
 describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
+  it('replica o bônus do prato e substitui a velocidade ao consumir outro', async () => {
+    const owner = await identity('Cozinheira do Bosque');
+    await db.query(
+      'INSERT INTO "InventorySlot" ("id", "characterId", "index", "itemId", "quantity") VALUES ($2, $1, 10, $3, 1), ($4, $1, 11, $5, 1)',
+      [owner.character.id, randomUUID(), 'pumpkin_broth', randomUUID(), 'watch_stew'],
+    );
+    const room = await join(owner.token);
+    try {
+      let snapshot: GameplaySnapshot | undefined;
+      room.onMessage('gameplay', (value: GameplaySnapshot) => { snapshot = value; });
+      room.onMessage('quests', () => undefined);
+      room.send('sync');
+      await expect.poll(() => snapshot?.revision).toBeTypeOf('number');
+      const player = () => room.state.players.get(room.sessionId)!;
+      const speed = player().movementSpeed;
+      await expect.poll(() => player().health).toEqual(player().maxHealth);
+      const eat = (from: number) =>
+        room.send('action', { id: randomUUID(), revision: snapshot!.revision, kind: 'consume', from });
+      const start = Date.now();
+      eat(10);
+      await expect.poll(() => player().foodBuff).toBe('pumpkin_broth');
+      await expect.poll(() => player().movementSpeed).toBeCloseTo(speed * 1.1);
+      expect(player().foodBuffUntil).toBeGreaterThanOrEqual(start + FOOD_BUFF_DURATION_MS);
+      await expect.poll(() => snapshot?.inventory.some((slot) => slot.index === 10)).toBe(false);
+      eat(11);
+      await expect.poll(() => player().foodBuff).toBe('watch_stew');
+      await expect.poll(() => player().movementSpeed).toBeCloseTo(speed);
+      await expect.poll(() => snapshot?.inventory.some((slot) => slot.index === 11)).toBe(false);
+    } finally {
+      await room.leave();
+    }
+  });
+
   it('sends the same wild plants to both players and broadcasts a new location after harvest', async () => {
     const observer = await identity('Observa Flores');
     const watcher = await join(observer.token);

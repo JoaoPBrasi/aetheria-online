@@ -2,12 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   server: {
     host: true,
-    port: 5173,
-    strictPort: true,
+    port: mode === 'art-study' ? 5180 : 5175,
+    strictPort: false,
+    open: mode === 'art-study' ? '/procedural-art.html' : false,
     proxy: {
       '/api': 'http://127.0.0.1:2567',
       '/health': 'http://127.0.0.1:2567',
@@ -23,6 +24,9 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        proceduralArt: fileURLToPath(
+          new URL('./procedural-art.html', import.meta.url),
+        ),
         brumavaleStudy: fileURLToPath(
           new URL('./brumavale-study.html', import.meta.url),
         ),
@@ -30,4 +34,4 @@ export default defineConfig({
       output: { manualChunks: { phaser: ['phaser'] } },
     },
   },
-});
+}));

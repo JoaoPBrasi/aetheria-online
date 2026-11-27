@@ -1,5 +1,6 @@
 import { TILE_SIZE } from '../constants/index.js';
 import type { ItemId } from './gameplay.js';
+import { QUARRY_NODES, QUARRY_STUDY } from './quarry.js';
 
 export const DEFAULT_TREE_GROWTH_MS = 120_000;
 
@@ -94,24 +95,12 @@ export const GROVE_RESOURCES: readonly ResourceDefinition[] = [
   profession: 'lumberjack',
 }));
 
-const quarryTiles = [
-  [69, 13, 'ore'],
-  [71, 14, 'ore'],
-  [63, 6, 'ore'],
-  [67, 9, 'ore'],
-  [63, 12, 'ore'],
-  [67, 6, 'rock'],
-  [72, 6, 'rock'],
-  [62, 9, 'rock'],
-  [69, 10, 'rock'],
-  [65, 12, 'rock'],
-] as const;
-export const QUARRY_RESOURCES: readonly ResourceDefinition[] = quarryTiles.map(
-  ([x, y, kind]) => ({
+export const QUARRY_RESOURCES: readonly ResourceDefinition[] = QUARRY_NODES.map(
+  ({ id, x, y, w, h, kind }) => ({
     ...quarryTypes[kind],
-    id: `quarry-${kind}-${x}-${y}`,
-    x: (x + 0.5) * TILE_SIZE,
-    y: (y + 0.5) * TILE_SIZE,
+    id,
+    x: (x - QUARRY_STUDY.sourceX + QUARRY_STUDY.x + w / 2) * TILE_SIZE,
+    y: (y - QUARRY_STUDY.sourceY + QUARRY_STUDY.y + h - 0.5) * TILE_SIZE,
   }),
 );
 export const RESOURCES = [...GROVE_RESOURCES, ...QUARRY_RESOURCES];

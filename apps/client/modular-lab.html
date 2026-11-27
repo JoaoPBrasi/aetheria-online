@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aetheria · Laboratório de Sprites Modulares</title>
+  <style>
+    :root {
+      --bg-main: #111714;
+      --bg-panel: #18231d;
+      --bg-card: #223028;
+      --border: #2d3e34;
+      --border-focus: #f59e0b;
+      --text: #ede2c5;
+      --text-muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-subtle: #34483d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-main);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      text-align: center;
+      padding-bottom: 60px;
+    }
+
+    header {
+      padding: 24px 16px 16px;
+      background: #141c18;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+
+    p.subtitle {
+      margin: 4px 0 16px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    nav.lab-nav {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    nav.lab-nav a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    nav.lab-nav a:hover {
+      background: #25362d;
+      color: #ffffff;
+      border-color: #486353;
+      text-decoration: none;
+    }
+
+    nav.lab-nav a.active {
+      background: #2b3a30;
+      color: #fbbf24;
+      border-color: #d97706;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      background: var(--bg-panel);
+      padding: 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-item label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #fbbf24;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    select,
+    button {
+      background: var(--bg-card);
+      color: #f3f4f6;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: border-color 0.15s ease;
+    }
+
+    select:focus,
+    button:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+
+    button:hover {
+      background: #2d3f35;
+      border-color: #4a6757;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .canvas-container {
+      position: relative;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      background-color: #1a241f;
+    }
+
+    .canvas-container.checkerboard {
+      background-image:
+        linear-gradient(45deg, #242f27 25%, transparent 25%),
+        linear-gradient(-45deg, #242f27 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #242f27 75%),
+        linear-gradient(-45deg, transparent 75%, #242f27 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #17201b;
+    }
+
+    #stageCanvas {
+      display: block;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .info-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      font-size: 13px;
+      color: #9ca3af;
+      background: #141c18;
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .info-bar strong {
+      color: #f59e0b;
+    }
+
+    .layers-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .layer-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .layer-card h4 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      color: #fbbf24;
+    }
+
+    .layer-canvas-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #101613;
+      border: 1px solid #233128;
+      border-radius: 4px;
+      padding: 6px;
+    }
+
+    .layer-canvas-wrap canvas {
+      image-rendering: pixelated;
+    }
+
+    .frames-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: left;
+    }
+
+    .frames-panel h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: #fbbf24;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .frames-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 8px 4px 12px;
+    }
+
+    .frame-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 76px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .frame-card:hover {
+      border-color: #fbbf24;
+    }
+
+    .frame-card.active-frame {
+      border-color: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+      background: #2a3d31;
+    }
+
+    .frame-card canvas {
+      image-rendering: pixelated;
+      background: #121815;
+      border-radius: 3px;
+    }
+
+    .frame-card span {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .technical-specs {
+      margin-top: 24px;
+      background: #141c18;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 12px;
+      color: #9ca3af;
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .technical-specs h4 {
+      margin: 0 0 8px;
+      color: #fbbf24;
+      font-size: 13px;
+    }
+
+    .technical-specs code {
+      background: #233128;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #a7f3d0;
+      font-family: monospace;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>✨ Aetheria · Laboratório de Sprites Modulares</h1>
+    <p class="subtitle">Auditoria e validação em tempo real das 4 camadas (Base + Roupa + Cabelo + Arma) em 64×64 px</p>
+    <nav class="lab-nav">
+      <a href="/">← Voltar ao Jogo</a>
+      <a href="/modular-lab.html" class="active">✨ Sprites Modulares</a>
+      <a href="/warrior-lab.html">⚔️ Laboratório do Guerreiro</a>
+      <a href="/character-lab.html">🎨 Atelier do Personagem</a>
+      <a href="/brumavale-study.html">🌲 Estudo de Brumavale</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <!-- Controles de Camadas e Parâmetros -->
+    <div class="controls-grid">
+      <!-- Camada 1: Base -->
+      <div class="control-item">
+        <label for="baseSelect">1. Base do Corpo</label>
+        <select id="baseSelect">
+          <option value="base-masculina">Base Masculina</option>
+          <option value="base-feminina">Base Feminina</option>
+        </select>
+      </div>
+
+      <!-- Camada 2: Roupa -->
+      <div class="control-item">
+        <label for="outfitSelect">2. Roupa / Armadura</label>
+        <select id="outfitSelect">
+          <option value="roupa-viajante">Túnica de Viajante</option>
+          <option value="armadura-couro">Armadura de Couro</option>
+          <option value="none">Nenhuma (Apenas Base)</option>
+        </select>
+      </div>
+
+      <!-- Camada 3: Cabelo -->
+      <div class="control-item">
+        <label for="hairSelect">3. Cabelo</label>
+        <select id="hairSelect">
+          <option value="cabelo-curto">Cabelo Curto</option>
+          <option value="rabo-de-cavalo">Rabo de Cavalo</option>
+          <option value="none">Nenhum (Careca)</option>
+        </select>
+      </div>
+
+      <!-- Camada 4: Arma -->
+      <div class="control-item">
+        <label for="weaponSelect">4. Arma Empunhada</label>
+        <select id="weaponSelect">
+          <option value="espada">Espada de Aço</option>
+          <option value="machado">Machado de Batalha</option>
+          <option value="cajado">Cajado Arcano</option>
+          <option value="none">Nenhuma (Desarmado)</option>
+        </select>
+      </div>
+
+      <!-- Ação -->
+      <div class="control-item">
+        <label for="actionSelect">Ação / Movimento</label>
+        <select id="actionSelect">
+          <option value="idle">⏳ Parado (Idle - 4 quadros / 6 FPS)</option>
+          <option value="walk">🚶 Caminhada (Walk - 6 quadros / 10 FPS)</option>
+          <option value="attack">⚔️ Ataque (Attack - 8 quadros / 12 FPS)</option>
+        </select>
+      </div>
+
+      <!-- Direção -->
+      <div class="control-item">
+        <label for="directionSelect">Direção (Vistas)</label>
+        <select id="directionSelect">
+          <option value="down">Frente / Sul (Down)</option>
+          <option value="right">Direita / Leste (Right)</option>
+          <option value="up">Costas / Norte (Up)</option>
+          <option value="left">Esquerda / Oeste (Left)</option>
+        </select>
+      </div>
+
+      <!-- Zoom -->
+      <div class="control-item">
+        <label for="zoomSelect">Escala de Exibição</label>
+        <select id="zoomSelect">
+          <option value="1">1x (64×64 px - Nativo)</option>
+          <option value="2">2x (128×128 px)</option>
+          <option value="3" selected>3x (192×192 px - Amplo)</option>
+          <option value="4">4x (256×256 px - Macro)</option>
+        </select>
+      </div>
+
+      <!-- Fundo -->
+      <div class="control-item">
+        <label for="bgSelect">Cor de Fundo</label>
+        <select id="bgSelect">
+          <option value="#1a241f">Masmorra Escura (#1a241f)</option>
+          <option value="#3a5a40">Verde Brumavale (#3a5a40)</option>
+          <option value="#7f5539">Estrada de Terra (#7f5539)</option>
+          <option value="#1e293b">Azul Noturno (#1e293b)</option>
+          <option value="#121815">Preto Neutro (#121815)</option>
+          <option value="checkerboard">Xadrez de Transparência</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Barra de Ações & Playback -->
+    <div class="action-bar">
+      <button id="togglePlayBtn">⏸️ Pausar</button>
+      <button id="prevFrameBtn">⏮️ Quadro Anterior</button>
+      <button id="nextFrameBtn">⏭️ Próximo Quadro</button>
+      <label class="checkbox-label">
+        <input type="checkbox" id="showPivotCheck" checked />
+        Exibir Pivô no Pé (32, 48)
+      </label>
+      <label class="checkbox-label">
+        <input type="checkbox" id="showGripCheck" checked />
+        Exibir Pega da Arma (Grip)
+      </label>
+      <label class="checkbox-label">
+        <input type="checkbox" id="showGridCheck" />
+        Grade 64×64
+      </label>
+      <select id="speedSelect" style="padding: 5px 10px;">
+        <option value="0.5">0.5x Velocidade</option>
+        <option value="1.0" selected>1.0x Normal</option>
+        <option value="1.5">1.5x Rápido</option>
+      </select>
+    </div>
+
+    <!-- Palco Principal de Renderização -->
+    <div class="stage-wrapper">
+      <div class="canvas-container" id="canvasContainer">
+        <canvas id="stageCanvas" width="192" height="192"></canvas>
+      </div>
+
+      <div class="info-bar">
+        <span>Animação: <strong id="infoAnimKey">idle-down</strong></span>
+        <span>Quadro: <strong id="infoFrameNum">1 / 4</strong></span>
+        <span>Taxa: <strong id="infoFps">6 FPS</strong></span>
+        <span>Origem: <strong>(32, 48) [0.5, 0.75]</strong></span>
+        <span id="infoGrip">Pega: <strong>(37, 37)</strong></span>
+      </div>
+    </div>
+
+    <!-- Miniaturas de Decomposição das 4 Camadas -->
+    <div class="layers-preview-grid">
+      <div class="layer-card">
+        <h4>1. Base</h4>
+        <div class="layer-canvas-wrap">
+          <canvas id="layerBaseCanvas" width="64" height="64"></canvas>
+        </div>
+      </div>
+      <div class="layer-card">
+        <h4>2. Roupa</h4>
+        <div class="layer-canvas-wrap">
+          <canvas id="layerOutfitCanvas" width="64" height="64"></canvas>
+        </div>
+      </div>
+      <div class="layer-card">
+        <h4>3. Cabelo</h4>
+        <div class="layer-canvas-wrap">
+          <canvas id="layerHairCanvas" width="64" height="64"></canvas>
+        </div>
+      </div>
+      <div class="layer-card">
+        <h4>4. Arma</h4>
+        <div class="layer-canvas-wrap">
+          <canvas id="layerWeaponCanvas" width="64" height="64"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tira de Quadros da Ação Atual -->
+    <div class="frames-panel">
+      <h3>
+        <span>🎞️ Tira de Quadros da Animação Composta</span>
+        <small style="font-size: 11px; color: #9ca3af; font-weight: normal;">Clique em um quadro para pausar nele</small>
+      </h3>
+      <div class="frames-strip" id="framesStrip"></div>
+    </div>
+
+    <!-- Especificações Técnicas -->
+    <div class="technical-specs">
+      <h4>📐 Especificações de Padronização Técnica (Aetheria Pixel Art v2.12)</h4>
+      <ul>
+        <li><strong>Resolução de Sprite:</strong> Todas as 9 camadas possuem matriz de <code>512×768 pixels</code> (8 colunas × 12 linhas de células de 64×64 px).</li>
+        <li><strong>Origem Vertical e Ponto de Solo:</strong> Calibrado no pé do personagem em <code>x: 32, y: 48</code> (originX: <code>0.5</code>, originY: <code>0.75</code>).</li>
+        <li><strong>Mapeamento das 12 Linhas:</strong>
+          Linhas 0 a 3 = <em>Idle</em> (frente, direita, costas, esquerda a 6 FPS);
+          Linhas 4 a 7 = <em>Walk</em> (frente, direita, costas, esquerda a 10 FPS);
+          Linhas 8 a 11 = <em>Attack</em> (frente, direita, costas, esquerda a 12 FPS).
+        </li>
+        <li><strong>Empilhamento de Renderização:</strong> <code>Base → Roupa → Cabelo → Arma</code>. As coordenadas de empunhadura (grips) sincronizam a fixação das armas em cada frame.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Configurações do Manifest e Camadas
+      const CELL_SIZE = 64;
+      const COLS = 8;
+      const ROWS = 12;
+      const ORIGIN_X = 32;
+      const ORIGIN_Y = 48;
+
+      // Mapeamento das 12 linhas
+      // 0-3: idle (down, right, up, left)
+      // 4-7: walk (down, right, up, left)
+      // 8-11: attack (down, right, up, left)
+      const ACTION_CONFIG = {
+        idle: {
+          startRow: 0,
+          frameCount: 4,
+          fps: 6,
+          directions: { down: 0, right: 1, up: 2, left: 3 }
+        },
+        walk: {
+          startRow: 4,
+          frameCount: 6,
+          fps: 10,
+          directions: { down: 4, right: 5, up: 6, left: 7 }
+        },
+        attack: {
+          startRow: 8,
+          frameCount: 8,
+          fps: 12,
+          directions: { down: 8, right: 9, up: 10, left: 11 }
+        }
+      };
+
+      // Manifest com grips de arma
+      let manifestData = null;
+
+      // Elementos do DOM
+      const baseSelect = document.getElementById('baseSelect');
+      const outfitSelect = document.getElementById('outfitSelect');
+      const hairSelect = document.getElementById('hairSelect');
+      const weaponSelect = document.getElementById('weaponSelect');
+      const actionSelect = document.getElementById('actionSelect');
+      const directionSelect = document.getElementById('directionSelect');
+      const zoomSelect = document.getElementById('zoomSelect');
+      const bgSelect = document.getElementById('bgSelect');
+      const togglePlayBtn = document.getElementById('togglePlayBtn');
+      const prevFrameBtn = document.getElementById('prevFrameBtn');
+      const nextFrameBtn = document.getElementById('nextFrameBtn');
+      const showPivotCheck = document.getElementById('showPivotCheck');
+      const showGripCheck = document.getElementById('showGripCheck');
+      const showGridCheck = document.getElementById('showGridCheck');
+      const speedSelect = document.getElementById('speedSelect');
+
+      const canvasContainer = document.getElementById('canvasContainer');
+      const stageCanvas = document.getElementById('stageCanvas');
+      const stageCtx = stageCanvas.getContext('2d');
+
+      const layerBaseCanvas = document.getElementById('layerBaseCanvas');
+      const layerOutfitCanvas = document.getElementById('layerOutfitCanvas');
+      const layerHairCanvas = document.getElementById('layerHairCanvas');
+      const layerWeaponCanvas = document.getElementById('layerWeaponCanvas');
+
+      const infoAnimKey = document.getElementById('infoAnimKey');
+      const infoFrameNum = document.getElementById('infoFrameNum');
+      const infoFps = document.getElementById('infoFps');
+      const infoGrip = document.getElementById('infoGrip');
+      const framesStrip = document.getElementById('framesStrip');
+
+      // Estado da animação
+      let isPlaying = true;
+      let currentFrameIndex = 0;
+      let lastFrameTime = 0;
+      let playbackSpeed = 1.0;
+      let zoom = 3;
+
+      // Cache de imagens carregadas
+      const imageCache = {};
+
+      const layerKeys = [
+        'base-masculina', 'base-feminina',
+        'roupa-viajante', 'armadura-couro',
+        'cabelo-curto', 'rabo-de-cavalo',
+        'espada', 'machado', 'cajado'
+      ];
+
+      // Busca caminhos com fallback automático caso esteja servindo em subpasta
+      function getSpritePath(key) {
+        return `/sprites/modular/${key}.png`;
+      }
+
+      function loadAllImages() {
+        const promises = layerKeys.map(key => {
+          return new Promise(resolve => {
+            const img = new Image();
+            img.onload = () => {
+              imageCache[key] = img;
+              resolve({ key, success: true });
+            };
+            img.onerror = () => {
+              // Fallback para caminho relativo
+              const fallbackImg = new Image();
+              fallbackImg.onload = () => {
+                imageCache[key] = fallbackImg;
+                resolve({ key, success: true });
+              };
+              fallbackImg.onerror = () => {
+                console.error(`Falha ao carregar sprite: ${key}`);
+                resolve({ key, success: false });
+              };
+              fallbackImg.src = `public/sprites/modular/${key}.png`;
+            };
+            img.src = getSpritePath(key);
+          });
+        });
+
+        // Carregar manifest.json
+        const manifestPromise = fetch('/sprites/modular/manifest.json')
+          .then(res => res.json())
+          .then(data => { manifestData = data; })
+          .catch(() => {
+            return fetch('public/sprites/modular/manifest.json')
+              .then(res => res.json())
+              .then(data => { manifestData = data; })
+              .catch(err => console.warn('Manifest não pôde ser carregado via fetch', err));
+          });
+
+        return Promise.all([...promises, manifestPromise]);
+      }
+
+      function getCurrentRow() {
+        const action = actionSelect.value;
+        const dir = directionSelect.value;
+        return ACTION_CONFIG[action].directions[dir];
+      }
+
+      function getFrameCount() {
+        const action = actionSelect.value;
+        return ACTION_CONFIG[action].frameCount;
+      }
+
+      function getBaseFps() {
+        const action = actionSelect.value;
+        return ACTION_CONFIG[action].fps;
+      }
+
+      function getAnimKey() {
+        return `${actionSelect.value}-${directionSelect.value}`;
+      }
+
+      function getGripCoordinate(frameIdx) {
+        if (!manifestData || !manifestData.animations) return null;
+        const key = getAnimKey();
+        const animInfo = manifestData.animations[key];
+        if (animInfo && animInfo.grips && animInfo.grips[frameIdx]) {
+          return animInfo.grips[frameIdx];
+        }
+        return null;
+      }
+
+      function updateCanvasDimensions() {
+        zoom = parseInt(zoomSelect.value, 10);
+        stageCanvas.width = CELL_SIZE * zoom;
+        stageCanvas.height = CELL_SIZE * zoom;
+        stageCtx.imageSmoothingEnabled = false;
+      }
+
+      function updateBackground() {
+        const bgVal = bgSelect.value;
+        if (bgVal === 'checkerboard') {
+          canvasContainer.style.backgroundColor = '';
+          canvasContainer.classList.add('checkerboard');
+        } else {
+          canvasContainer.classList.remove('checkerboard');
+          canvasContainer.style.backgroundColor = bgVal;
+        }
+      }
+
+      // Renderiza um quadro específico para um canvas de destino
+      function drawFrameToContext(ctx, row, col, targetWidth, targetHeight, options = {}) {
+        const {
+          baseKey = baseSelect.value,
+          outfitKey = outfitSelect.value,
+          hairKey = hairSelect.value,
+          weaponKey = weaponSelect.value,
+          showPivot = false,
+          showGrip = false,
+          showGrid = false
+        } = options;
+
+        ctx.clearRect(0, 0, targetWidth, targetHeight);
+        ctx.imageSmoothingEnabled = false;
+
+        const sx = col * CELL_SIZE;
+        const sy = row * CELL_SIZE;
+
+        const layersToDraw = [
+          baseKey !== 'none' ? imageCache[baseKey] : null,
+          outfitKey !== 'none' ? imageCache[outfitKey] : null,
+          hairKey !== 'none' ? imageCache[hairKey] : null,
+          weaponKey !== 'none' ? imageCache[weaponKey] : null
+        ];
+
+        layersToDraw.forEach(img => {
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.drawImage(
+              img,
+              sx, sy, CELL_SIZE, CELL_SIZE,
+              0, 0, targetWidth, targetHeight
+            );
+          }
+        });
+
+        const scale = targetWidth / CELL_SIZE;
+
+        // Grade 64x64
+        if (showGrid) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(0, 0, targetWidth, targetHeight);
+        }
+
+        // Pivô dos Pés (32, 48)
+        if (showPivot) {
+          const px = ORIGIN_X * scale;
+          const py = ORIGIN_Y * scale;
+
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px - 6 * scale, py);
+          ctx.lineTo(px + 6 * scale, py);
+          ctx.moveTo(px, py - 6 * scale);
+          ctx.lineTo(px, py + 6 * scale);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(px, py, 2 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Pega da Arma (Grip)
+        if (showGrip) {
+          const grip = getGripCoordinate(col);
+          if (grip) {
+            const gx = grip.x * scale;
+            const gy = grip.y * scale;
+
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(gx, gy, 3 * scale, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#60a5fa';
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Renderiza miniatura de camada isolada
+      function drawSingleLayer(canvas, imageKey, row, col) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, CELL_SIZE, CELL_SIZE);
+        ctx.imageSmoothingEnabled = false;
+
+        if (imageKey !== 'none' && imageCache[imageKey]) {
+          const sx = col * CELL_SIZE;
+          const sy = row * CELL_SIZE;
+          ctx.drawImage(
+            imageCache[imageKey],
+            sx, sy, CELL_SIZE, CELL_SIZE,
+            0, 0, CELL_SIZE, CELL_SIZE
+          );
+        }
+      }
+
+      // Atualiza a tira de frames
+      function renderFrameStrip() {
+        framesStrip.innerHTML = '';
+        const row = getCurrentRow();
+        const totalFrames = getFrameCount();
+
+        for (let i = 0; i < totalFrames; i++) {
+          const card = document.createElement('div');
+          card.className = `frame-card ${i === currentFrameIndex ? 'active-frame' : ''}`;
+          card.dataset.frameIndex = i;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = 64;
+          canvas.height = 64;
+          const ctx = canvas.getContext('2d');
+
+          drawFrameToContext(ctx, row, i, 64, 64, {
+            showPivot: false,
+            showGrip: false,
+            showGrid: false
+          });
+
+          const span = document.createElement('span');
+          span.textContent = `Q ${i + 1}`;
+
+          card.appendChild(canvas);
+          card.appendChild(span);
+
+          card.addEventListener('click', () => {
+            currentFrameIndex = i;
+            isPlaying = false;
+            togglePlayBtn.textContent = '▶️ Reproduzir';
+            renderStage();
+            highlightCurrentStripCard();
+          });
+
+          framesStrip.appendChild(card);
+        }
+      }
+
+      function highlightCurrentStripCard() {
+        const cards = framesStrip.querySelectorAll('.frame-card');
+        cards.forEach((card, idx) => {
+          if (idx === currentFrameIndex) {
+            card.classList.add('active-frame');
+          } else {
+            card.classList.remove('active-frame');
+          }
+        });
+      }
+
+      function renderStage() {
+        const row = getCurrentRow();
+        const totalFrames = getFrameCount();
+        if (currentFrameIndex >= totalFrames) {
+          currentFrameIndex = 0;
+        }
+
+        // Desenhar palco principal
+        drawFrameToContext(
+          stageCtx,
+          row,
+          currentFrameIndex,
+          stageCanvas.width,
+          stageCanvas.height,
+          {
+            showPivot: showPivotCheck.checked,
+            showGrip: showGripCheck.checked,
+            showGrid: showGridCheck.checked
+          }
+        );
+
+        // Atualizar miniaturas das 4 camadas
+        drawSingleLayer(layerBaseCanvas, baseSelect.value, row, currentFrameIndex);
+        drawSingleLayer(layerOutfitCanvas, outfitSelect.value, row, currentFrameIndex);
+        drawSingleLayer(layerHairCanvas, hairSelect.value, row, currentFrameIndex);
+        drawSingleLayer(layerWeaponCanvas, weaponSelect.value, row, currentFrameIndex);
+
+        // Atualizar telemetria
+        infoAnimKey.textContent = getAnimKey();
+        infoFrameNum.textContent = `${currentFrameIndex + 1} / ${totalFrames}`;
+        infoFps.textContent = `${(getBaseFps() * playbackSpeed).toFixed(1)} FPS`;
+
+        const grip = getGripCoordinate(currentFrameIndex);
+        if (grip) {
+          infoGrip.innerHTML = `Pega: <strong>(${grip.x}, ${grip.y})</strong>`;
+          infoGrip.style.display = 'inline';
+        } else {
+          infoGrip.style.display = 'none';
+        }
+
+        highlightCurrentStripCard();
+      }
+
+      // Loop de Animação
+      function animationLoop(timestamp) {
+        if (!lastFrameTime) lastFrameTime = timestamp;
+
+        if (isPlaying) {
+          const effectiveFps = getBaseFps() * playbackSpeed;
+          const frameInterval = 1000 / effectiveFps;
+          const elapsed = timestamp - lastFrameTime;
+
+          if (elapsed >= frameInterval) {
+            const totalFrames = getFrameCount();
+            currentFrameIndex = (currentFrameIndex + 1) % totalFrames;
+            lastFrameTime = timestamp - (elapsed % frameInterval);
+            renderStage();
+          }
+        }
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      // Event Listeners
+      baseSelect.addEventListener('change', () => { renderStage(); renderFrameStrip(); });
+      outfitSelect.addEventListener('change', () => { renderStage(); renderFrameStrip(); });
+      hairSelect.addEventListener('change', () => { renderStage(); renderFrameStrip(); });
+      weaponSelect.addEventListener('change', () => { renderStage(); renderFrameStrip(); });
+
+      actionSelect.addEventListener('change', () => {
+        currentFrameIndex = 0;
+        renderStage();
+        renderFrameStrip();
+      });
+
+      directionSelect.addEventListener('change', () => {
+        renderStage();
+        renderFrameStrip();
+      });
+
+      zoomSelect.addEventListener('change', () => {
+        updateCanvasDimensions();
+        renderStage();
+      });
+
+      bgSelect.addEventListener('change', updateBackground);
+
+      togglePlayBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        togglePlayBtn.textContent = isPlaying ? '⏸️ Pausar' : '▶️ Reproduzir';
+      });
+
+      prevFrameBtn.addEventListener('click', () => {
+        isPlaying = false;
+        togglePlayBtn.textContent = '▶️ Reproduzir';
+        const total = getFrameCount();
+        currentFrameIndex = (currentFrameIndex - 1 + total) % total;
+        renderStage();
+      });
+
+      nextFrameBtn.addEventListener('click', () => {
+        isPlaying = false;
+        togglePlayBtn.textContent = '▶️ Reproduzir';
+        const total = getFrameCount();
+        currentFrameIndex = (currentFrameIndex + 1) % total;
+        renderStage();
+      });
+
+      showPivotCheck.addEventListener('change', renderStage);
+      showGripCheck.addEventListener('change', renderStage);
+      showGridCheck.addEventListener('change', renderStage);
+
+      speedSelect.addEventListener('change', () => {
+        playbackSpeed = parseFloat(speedSelect.value);
+        infoFps.textContent = `${(getBaseFps() * playbackSpeed).toFixed(1)} FPS`;
+      });
+
+      // Inicialização
+      updateCanvasDimensions();
+      updateBackground();
+
+      loadAllImages().then(() => {
+        renderStage();
+        renderFrameStrip();
+        requestAnimationFrame(animationLoop);
+      });
+    })();
+  </script>
+</body>
+
+</html>

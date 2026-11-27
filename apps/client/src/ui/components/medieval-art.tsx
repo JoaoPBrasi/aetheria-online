@@ -44,6 +44,8 @@ const drawnIcons = new Set<ItemId>([
 ]);
 
 export function ItemIcon({ item }: { item: ItemId }) {
+  if (item === 'pumpkin_broth' || item === 'watch_stew')
+    return <span aria-hidden="true">{item === 'pumpkin_broth' ? '🥣' : '🍲'}</span>;
   if (item === 'wood_daggers' || item === 'bone_daggers')
     return (
       <span

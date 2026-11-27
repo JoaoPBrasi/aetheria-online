@@ -7,6 +7,8 @@ export const TUTORIAL_QUEST_ID = 'tutorial_first_steps';
 export const IRON_BLADE_QUEST_ID = 'first_iron_blade';
 export const FARM_HARVEST_QUEST_ID = 'farm_first_harvest';
 export const CEMETERY_WATCHERS_QUEST_ID = 'cemetery_watchers';
+export const WOODLAND_PROVISIONS_QUEST_ID = 'woodland_provisions';
+export const WATCH_PATROL_QUEST_ID = 'watch_patrol';
 export const IRON_BLADE_SCOUTS = ['orc-1', 'orc-3'] as const;
 export const CEMETERY_SKELETONS = [
   'skeleton-1',
@@ -217,14 +219,14 @@ export const CEMETERY_WATCHERS_QUEST: QuestDefinition = {
   id: CEMETERY_WATCHERS_QUEST_ID,
   title: 'Os Vigias do Cemitério Antigo',
   description:
-    'Esqueletos ancestrais despertaram no Cemitério Antigo ao norte da vila. Elimine 2 Vigias Esquecidos e colha fibras silvestres para reforçar as proteções de Brumavale.',
+    'Esqueletos ancestrais despertaram no Cemitério da Vigia, a sudoeste da vila. Elimine 2 Vigias Esquecidos e colha fibras silvestres para reforçar as proteções de Brumavale.',
   giverNpcId: 'elder-eldrin',
   requires: IRON_BLADE_QUEST_ID,
   dialogues: {
     offer:
-      'Uma névoa sobrenatural cobriu o Cemitério Antigo, além do lago ao norte. Antigos guardiões esqueletos — os Vigias Esquecidos — levantaram-se de seus túmulos. Com sua espada de ferro, derrote 2 desses vigias e recolha 3 fibras silvestres para renovarmos os laços de proteção.',
+      'Uma névoa sobrenatural cobriu o Cemitério da Vigia, no fim da trilha que sai da estrada do sul. Antigos guardiões esqueletos levantaram-se de seus túmulos. Com sua espada de ferro, derrote 2 Vigias Esquecidos e recolha 3 fibras silvestres para renovarmos os laços de proteção.',
     inProgress:
-      'Siga para o norte contornando as águas do Lago dos Juncos até avistar as lápides sombrias. Vigias atacam com precisão sombria, mantenha distância quando armarem seus golpes e use a foice nas moitas para recolher fibras silvestres.',
+      'Siga pela estrada do sul e tome a trilha que segue para sudoeste até o cemitério. Mantenha distância quando os Vigias armarem seus golpes e use a foice nas moitas para recolher fibras silvestres.',
     readyToTurnIn:
       'O silêncio pacífico finalmente voltou às sepulturas antigas. Você provou ser um guardião implacável tanto contra os vivos quanto contra os mortos-vivos!',
     completed:
@@ -256,11 +258,51 @@ export const CEMETERY_WATCHERS_QUEST: QuestDefinition = {
   },
 };
 
+const WOODLAND_PROVISIONS: QuestDefinition = {
+  id: WOODLAND_PROVISIONS_QUEST_ID,
+  title: 'Provisões para o Bosque',
+  description: 'Prepare um caldo de abóbora na fogueira e abra caminho no Prado dos Slimes.',
+  giverNpcId: 'elder-eldrin',
+  requires: FARM_HARVEST_QUEST_ID,
+  dialogues: {
+    offer: 'Leve duas abóboras e um nabo a uma fogueira para fazer um caldo. Ele dá cinco minutos de passos mais ligeiros. Depois do preparo, derrote três slimes no prado ao sul do bosque.',
+    inProgress: 'Prepare o caldo numa fogueira antes de partir para o Prado dos Slimes. Volte depois de derrotar três slimes.',
+    readyToTurnIn: 'A estrada do bosque agradece. Leve estas sementes para a próxima jornada.',
+    completed: 'Agora você sabe preparar provisões para cruzar os arredores de Brumavale.',
+  },
+  objectives: [
+    { id: 'cook_broth', type: 'craft', targetId: 'pumpkin_broth', description: 'Preparar 1 caldo de abóbora na fogueira', required: 1 },
+    { id: 'clear_meadow', type: 'defeat', targetId: 'slime', description: 'Derrotar 3 slimes após preparar o caldo', required: 3, after: 'cook_broth' },
+  ],
+  rewards: { xp: { profession: 'warrior', amount: 45 }, items: [{ itemId: 'pumpkin_seed', quantity: 2 }] },
+};
+
+const WATCH_PATROL: QuestDefinition = {
+  id: WATCH_PATROL_QUEST_ID,
+  title: 'Ronda da Vigia',
+  description: 'Cozinhe um ensopado para a ronda e enfrente os Vigias Esquecidos no cemitério a sudoeste.',
+  giverNpcId: 'elder-eldrin',
+  requires: WOODLAND_PROVISIONS_QUEST_ID,
+  dialogues: {
+    offer: 'Misture dois nabos e uma abóbora na fogueira. O ensopado dá cinco minutos de defesa extra. Depois do preparo, siga pela estrada do sul e derrote três Vigias no cemitério.',
+    inProgress: 'A trilha do cemitério parte da estrada do sul. Prepare o ensopado antes da ronda e recue quando vir um Vigia preparar o golpe.',
+    readyToTurnIn: 'A ronda abriu caminho para os guardas. Leve estas provisões para a próxima vigília.',
+    completed: 'As rondas do cemitério voltaram a Brumavale.',
+  },
+  objectives: [
+    { id: 'cook_stew', type: 'craft', targetId: 'watch_stew', description: 'Preparar 1 ensopado da Vigia na fogueira', required: 1 },
+    { id: 'patrol_graves', type: 'defeat', targetId: 'skeleton', monsterIds: CEMETERY_SKELETONS, description: 'Derrotar 3 Vigias após preparar o ensopado', required: 3, after: 'cook_stew' },
+  ],
+  rewards: { xp: { profession: 'warrior', amount: 70 }, items: [{ itemId: 'watch_stew', quantity: 2 }] },
+};
+
 export const QUESTS: Record<string, QuestDefinition> = {
   [TUTORIAL_QUEST.id]: TUTORIAL_QUEST,
   [IRON_BLADE_QUEST.id]: IRON_BLADE_QUEST,
   [FARM_HARVEST_QUEST.id]: FARM_HARVEST_QUEST,
   [CEMETERY_WATCHERS_QUEST.id]: CEMETERY_WATCHERS_QUEST,
+  [WOODLAND_PROVISIONS.id]: WOODLAND_PROVISIONS,
+  [WATCH_PATROL.id]: WATCH_PATROL,
 };
 
 /** Mantém IDs e progresso persistido; altera apenas os requisitos futuros da classe. */
@@ -307,6 +349,8 @@ export const QuestCommandSchema = z
       IRON_BLADE_QUEST_ID,
       FARM_HARVEST_QUEST_ID,
       CEMETERY_WATCHERS_QUEST_ID,
+      WOODLAND_PROVISIONS_QUEST_ID,
+      WATCH_PATROL_QUEST_ID,
     ]),
   })
   .strict();

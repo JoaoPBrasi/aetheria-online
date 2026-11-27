@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   hasTool,
+  isFood,
   ITEMS,
   interaction,
   nearbyFarmTarget,
@@ -39,6 +40,7 @@ import { QuestTracker } from './quest-tracker';
 import { QuestJournal } from './quest-journal';
 import { SeedPicker } from './seed-picker';
 import { CharacterSheet } from './character-sheet';
+import { usePanelLayout } from './panel-layout';
 import { TalentPanel } from './talent-panel';
 import { CharacterIdentityPanel } from './character-identity-panel';
 import { CharacterStatusPanel } from './character-status-panel';
@@ -92,6 +94,7 @@ export function GameHud({
     | null
   >(null);
   const characterPanel = panel === 'bag' || panel === 'equipment';
+  const layout = usePanelLayout(characterPanel ? panel : null);
   const showModal =
     panel !== 'dialogue' &&
     panel !== 'audio' &&
@@ -112,7 +115,8 @@ export function GameHud({
   const [dialogueNpc, setDialogueNpc] = useState<string | null>(null);
   const [activeSignpost, setActiveSignpost] = useState<Signpost | null>(null);
   const [seedPlotId, setSeedPlotId] = useState<string>();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [skillCooldowns, setSkillCooldowns] = useState<
     Partial<Record<SkillId, number>>
   >({});
@@ -565,11 +569,16 @@ export function GameHud({
     gameBridge.interact = act;
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (menuOpen) {
+          setMenuOpen(false);
+          return;
+        }
         if (activeSignpost) {
           setActiveSignpost(null);
           return;
         }
-        setPanel(null);
+        if (panel) setPanel(null);
+        else if (gameBridge.getSnapshot().currentTargetId) gameBridge.selectTarget(null);
         return;
       }
       // Deixa Espaço e Enter ativarem os botões da lista normalmente.
@@ -581,10 +590,6 @@ export function GameHud({
         return;
       if (e.repeat) return;
       const k = e.key.toLowerCase();
-      if (k === 'escape') {
-        setPanel(null);
-        return;
-      }
       const num = parseInt(k, 10);
       if (!panel && !isNaN(num) && num >= 1 && num <= 8) {
         e.preventDefault();
@@ -602,7 +607,7 @@ export function GameHud({
             const equippedTool = currentSnap.equipment.find(
               (eq) => eq.slot === 'tool',
             )?.itemId;
-            if (slotItem?.itemId === 'roasted_turnip') {
+            if (slotItem && isFood(slotItem.itemId)) {
               connection?.action({ kind: 'consume', from: inventoryIndex });
             } else if (slotItem && ITEMS[slotItem.itemId]?.tool) {
               if (slotItem.itemId === equippedTool) {
@@ -617,6 +622,7 @@ export function GameHud({
       }
       if (k === 'm') {
         e.preventDefault();
+        setMenuOpen(false);
         audioManager.unlockAudio();
         audioManager.toggleMute();
         return;
@@ -631,6 +637,7 @@ export function GameHud({
         k === 'o'
       ) {
         e.preventDefault();
+        setMenuOpen(false);
         audioManager.unlockAudio();
         const next =
           k === 'b'
@@ -652,7 +659,7 @@ export function GameHud({
           return res;
         });
       }
-      if (k === 'tab') {
+      if (k === 'tab' && !panel) {
         e.preventDefault();
         const snap = gameBridge.getSnapshot();
         const nextId = cycleNextTarget(
@@ -668,16 +675,6 @@ export function GameHud({
         }
         return;
       }
-      if (k === 'escape') {
-        if (panel) {
-          setPanel(null);
-          return;
-        }
-        if (gameBridge.getSnapshot().currentTargetId) {
-          gameBridge.selectTarget(null);
-          return;
-        }
-      }
       if (k === 'e' || k === ' ') {
         e.preventDefault();
         if (k === ' ') {
@@ -692,7 +689,23 @@ export function GameHud({
       window.removeEventListener('keydown', key);
       gameBridge.interact = undefined;
     };
-  }, [connection, panel, seedPlotId]);
+  }, [connection, panel, seedPlotId, menuOpen, activeSignpost]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(e.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsideClick);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick);
+    };
+  }, [menuOpen]);
   return (
     <div className="game-hud medieval-hud">
       <TargetFrame />
@@ -719,6 +732,8 @@ export function GameHud({
           playerCount={s.players}
           poisonUntil={s.poisonUntil}
           stealthUntil={s.stealthUntil}
+          foodBuff={s.foodBuff}
+          foodBuffUntil={s.foodBuffUntil}
         />
       </div>
       <Minimap
@@ -836,8 +851,8 @@ export function GameHud({
       <MobileControls
         onInteract={() => gameBridge.interact?.()}
         onAttack={handlePlayerAttack}
-        onToggleMenu={() => setMobileMenuOpen((v) => !v)}
-        menuOpen={mobileMenuOpen}
+        onToggleMenu={() => setMenuOpen((v) => !v)}
+        menuOpen={menuOpen}
         onCycleTarget={() => {
           const snap = gameBridge.getSnapshot();
           const nextId = cycleNextTarget(
@@ -853,104 +868,159 @@ export function GameHud({
           }
         }}
       />
-      <nav
-        className={`hud-dock ${mobileMenuOpen ? 'mobile-open' : 'mobile-collapsed'}`}
-        aria-label="Atalhos do jogo"
-      >
+      <div ref={menuRef} className="hud-menu-system">
         <button
           type="button"
-          aria-label="Abrir talentos"
-          aria-expanded={panel === 'talents'}
+          className={`hud-menu-trigger-btn ${menuOpen ? 'active' : ''}`}
+          aria-label="Menu principal de atalhos (Esc)"
+          aria-expanded={menuOpen}
           onClick={() => {
-            setMobileMenuOpen(false);
-            setPanel((p) => (p === 'talents' ? null : 'talents'));
-          }}
-        >
-          <kbd>N</kbd>
-          <span>✦</span>Talentos
-        </button>
-        <button
-          aria-label="Abrir mochila"
-          aria-expanded={panel === 'bag'}
-          onClick={() => {
-            setMobileMenuOpen(false);
-            setPanel((p) => (p === 'bag' ? null : 'bag'));
-          }}
-        >
-          <kbd>B</kbd>
-          <span>▦</span>Mochila
-        </button>
-        <button
-          type="button"
-          aria-label="Abrir equipamentos"
-          aria-expanded={panel === 'equipment'}
-          onClick={() => {
-            setMobileMenuOpen(false);
-            setPanel((p) => (p === 'equipment' ? null : 'equipment'));
-          }}
-        >
-          <kbd>C</kbd>
-          <span>⚔</span>Herói
-        </button>
-        <div className="dock-divider" />
-        <button
-          aria-label="Abrir ofícios"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            setPanel((p) => (p === 'skills' ? null : 'skills'));
-          }}
-        >
-          <kbd>L</kbd>
-          <span>⚒</span>Ofícios
-        </button>
-        <button
-          aria-label="Abrir horta"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            setPanel((p) => (p === 'farm' ? null : 'farm'));
-          }}
-        >
-          <kbd>H</kbd>
-          <span>♧</span>Horta
-        </button>
-        <div className="dock-divider" />
-        <button
-          aria-label="Abrir diário de missões"
-          aria-expanded={panel === 'quests'}
-          onClick={() => {
-            setMobileMenuOpen(false);
             audioManager.unlockAudio();
             audioManager.playSfx('ui_click');
-            setPanel((p) => (p === 'quests' ? null : 'quests'));
+            setMenuOpen((v) => !v);
           }}
         >
-          <kbd>J</kbd>
-          <span>◇</span>Missões
+          <span className="trigger-icon">📜</span>
+          <span className="trigger-label">Menu</span>
+          <kbd className="trigger-kbd">Esc</kbd>
         </button>
-        <button
-          aria-label={
-            audioSettings.muted
-              ? 'Áudio silenciado (clique para opções, botão direito ou tecla M para desmutar)'
-              : 'Opções de áudio (clique para opções, botão direito ou tecla M para silenciar)'
-          }
-          aria-expanded={panel === 'audio'}
-          className={audioSettings.muted ? 'dock-muted-btn' : ''}
-          onClick={() => {
-            setMobileMenuOpen(false);
-            audioManager.unlockAudio();
-            audioManager.playSfx('ui_click');
-            setPanel((p) => (p === 'audio' ? null : 'audio'));
-          }}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            audioManager.toggleMute();
-          }}
+
+        <nav
+          className={`hud-dock hud-menu-popover ${menuOpen ? 'mobile-open menu-open' : 'mobile-collapsed menu-collapsed'}`}
+          aria-label="Atalhos do jogo"
         >
-          <kbd>{audioSettings.muted ? 'M' : 'O'}</kbd>
-          <span>{audioSettings.muted ? '🔇' : '🔊'}</span>
-          {audioSettings.muted ? 'Mudo' : 'Som'}
-        </button>
-      </nav>
+          <div className="hud-menu-popover-title">
+            <span>PAINÉIS & ATALHOS</span>
+          </div>
+          <div className="hud-menu-popover-list">
+            <button type="button" onClick={() => {
+              setPanel(characterPanel ? panel : 'bag');
+              layout.setEditing(true);
+              setMenuOpen(false);
+            }}>Configurar interface</button>
+            <button
+              type="button"
+              aria-label="Abrir talentos"
+              aria-expanded={panel === 'talents'}
+              onClick={() => {
+                setMenuOpen(false);
+                audioManager.unlockAudio();
+                audioManager.playSfx('ui_click');
+                setPanel((p) => (p === 'talents' ? null : 'talents'));
+              }}
+            >
+              <span className="item-icon">✦</span>
+              <span className="item-text">Talentos</span>
+              <kbd>N</kbd>
+            </button>
+            <button
+              type="button"
+              aria-label="Abrir mochila"
+              aria-expanded={panel === 'bag'}
+              onClick={() => {
+                setMenuOpen(false);
+                audioManager.unlockAudio();
+                audioManager.playSfx('ui_click');
+                setPanel((p) => (p === 'bag' ? null : 'bag'));
+              }}
+            >
+              <span className="item-icon">▦</span>
+              <span className="item-text">Mochila</span>
+              <kbd>B</kbd>
+            </button>
+            <button
+              type="button"
+              aria-label="Abrir equipamentos"
+              aria-expanded={panel === 'equipment'}
+              onClick={() => {
+                setMenuOpen(false);
+                audioManager.unlockAudio();
+                audioManager.playSfx('ui_click');
+                setPanel((p) => (p === 'equipment' ? null : 'equipment'));
+              }}
+            >
+              <span className="item-icon">⚔</span>
+              <span className="item-text">Herói</span>
+              <kbd>C</kbd>
+            </button>
+            <div className="dock-divider" />
+            <button
+              type="button"
+              aria-label="Abrir ofícios"
+              aria-expanded={panel === 'skills'}
+              onClick={() => {
+                setMenuOpen(false);
+                audioManager.unlockAudio();
+                audioManager.playSfx('ui_click');
+                setPanel((p) => (p === 'skills' ? null : 'skills'));
+              }}
+            >
+              <span className="item-icon">⚒</span>
+              <span className="item-text">Ofícios</span>
+              <kbd>L</kbd>
+            </button>
+            <button
+              type="button"
+              aria-label="Abrir horta"
+              aria-expanded={panel === 'farm'}
+              onClick={() => {
+                setMenuOpen(false);
+                audioManager.unlockAudio();
+                audioManager.playSfx('ui_click');
+                setPanel((p) => (p === 'farm' ? null : 'farm'));
+              }}
+            >
+              <span className="item-icon">♧</span>
+              <span className="item-text">Horta</span>
+              <kbd>H</kbd>
+            </button>
+            <div className="dock-divider" />
+            <button
+              type="button"
+              aria-label="Abrir diário de missões"
+              aria-expanded={panel === 'quests'}
+              onClick={() => {
+                setMenuOpen(false);
+                audioManager.unlockAudio();
+                audioManager.playSfx('ui_click');
+                setPanel((p) => (p === 'quests' ? null : 'quests'));
+              }}
+            >
+              <span className="item-icon">◇</span>
+              <span className="item-text">Missões</span>
+              <kbd>J</kbd>
+            </button>
+            <button
+              type="button"
+              aria-label={
+                audioSettings.muted
+                  ? 'Áudio silenciado (clique para opções, botão direito ou tecla M para desmutar)'
+                  : 'Opções de áudio (clique para opções, botão direito ou tecla M para silenciar)'
+              }
+              aria-expanded={panel === 'audio'}
+              className={audioSettings.muted ? 'dock-muted-btn' : ''}
+              onClick={() => {
+                setMenuOpen(false);
+                audioManager.unlockAudio();
+                audioManager.playSfx('ui_click');
+                setPanel((p) => (p === 'audio' ? null : 'audio'));
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                audioManager.toggleMute();
+              }}
+            >
+              <span className="item-icon">
+                {audioSettings.muted ? '🔇' : '🔊'}
+              </span>
+              <span className="item-text">
+                {audioSettings.muted ? 'Mudo' : 'Som'}
+              </span>
+              <kbd>{audioSettings.muted ? 'M' : 'O'}</kbd>
+            </button>
+          </div>
+        </nav>
+      </div>
       <div className="hud-status">
         <span data-testid="database-status">
           {ready ? 'Disponível' : 'Indisponível'}
@@ -972,7 +1042,8 @@ export function GameHud({
       {panel === 'audio' && <AudioModal onClose={() => setPanel(null)} />}
       {panel && showModal && (
         <div
-          className={`hud-modal ${characterPanel ? 'character-window' : panel === 'quests' ? 'quest-journal-window' : ''}`}
+          className={`hud-modal ${characterPanel ? 'character-window ' + panel + '-window' : panel === 'quests' ? 'quest-journal-window' : ''}`}
+          style={layout.style}
           role="dialog"
           aria-modal="true"
           aria-label={
@@ -1012,7 +1083,7 @@ export function GameHud({
         >
           <header>
             {characterPanel ? (
-              <span>Personagem</span>
+              <span>{panel === 'bag' ? 'Inventário' : 'Personagem'}</span>
             ) : (
               <span>
                 EXPLORADOR /{' '}
@@ -1037,6 +1108,30 @@ export function GameHud({
               ✕ <kbd>ESC</kbd>
             </button>
           </header>
+          {characterPanel && layout.editing && (
+            <fieldset className="hud-layout-settings">
+              <legend>Configurar interface</legend>
+              <label>
+                Painel
+                <select value={panel} onChange={(event) =>
+                  setPanel(event.target.value === 'bag' ? 'bag' : 'equipment')
+                }>
+                  <option value="bag">Inventário</option>
+                  <option value="equipment">Personagem</option>
+                </select>
+              </label>
+              {layout.fields.map(({ key, label, min, max, value }) => (
+                <label key={key}>
+                  {label}
+                  <input type="range" min={min} max={max} value={value}
+                    onChange={(event) => layout.update(key, event.currentTarget.valueAsNumber)}
+                  />
+                </label>
+              ))}
+              <button type="button" onClick={layout.reset}>Restaurar padrão</button>
+              <button type="button" onClick={() => layout.setEditing(false)}>Concluir</button>
+            </fieldset>
+          )}
           {panel === 'talents' ? (
             s.gameplay && (
               <TalentPanel
@@ -1060,7 +1155,6 @@ export function GameHud({
           ) : characterPanel ? (
             <CharacterSheet
               view={panel}
-              onView={setPanel}
               connection={connection}
               name={name}
               look={look}

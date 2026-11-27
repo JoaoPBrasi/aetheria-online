@@ -15,17 +15,19 @@ export class WarriorPlayer {
   };
   private movedUntil = 0;
   private lastTime = 0;
+  private restartKnightAnimation = false;
   state: WarriorAnimation = 'idle';
   health = 120;
   speed = 160;
+  useKnightSkin = true;
 
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container) {
     const atlasData = scene.cache.json.get('warrior-atlas-data');
     this.sequences = atlasData?.animations ?? {};
     this.sprite = scene.add
       .sprite(0, 0, 'warrior-art', 'warrior-idle-down-0')
-      .setScale(2)
-      .setOrigin(0.5, 0.75);
+      .setScale(1.5)
+      .setOrigin(54 / 112, 83 / 96);
     this.aura = scene.add.graphics();
     parent.add([this.sprite, this.aura]);
   }
@@ -39,6 +41,7 @@ export class WarriorPlayer {
   ) {
     const resolved = animation === 'attack_01' ? 'slice' : animation;
     const sequence = this.sequences[`${resolved}-${facing ?? 'down'}`];
+    this.restartKnightAnimation = true;
     this.action = {
       id,
       animation,
@@ -78,7 +81,58 @@ export class WarriorPlayer {
       this.action?.duration,
     );
 
-    this.sprite.setFrame(pose.key);
+    if (this.useKnightSkin) {
+      let targetAnim: string;
+      let originX = 54 / 112;
+      let originY = 83 / 96;
+      let flipX = activeFacing === 'left';
+
+      if (state === 'run' || state === 'walk') {
+        if (activeFacing === 'up' && this.sprite.scene.anims.exists('knight-run-north')) {
+          targetAnim = 'knight-run-north';
+          originX = 0.5;
+          originY = 0.82;
+          flipX = false;
+        } else if (activeFacing === 'down' && this.sprite.scene.anims.exists('knight-run-south')) {
+          targetAnim = 'knight-run-south';
+          originX = 0.5;
+          originY = 0.82;
+          flipX = false;
+        } else {
+          targetAnim = state === 'walk' ? 'knight-walk' : 'knight-run';
+        }
+      } else {
+        const knightAnimMap: Record<WarriorAnimation, string> = {
+          idle: 'knight-idle',
+          walk: 'knight-walk',
+          run: 'knight-run',
+          slice: 'knight-attack1',
+          crush: 'knight-attack3',
+          attack_01: 'knight-attack1',
+          hit: 'knight-hurt',
+          death: 'knight-death',
+        };
+        targetAnim = knightAnimMap[state] ?? 'knight-idle';
+      }
+
+      if (this.sprite.scene.anims.exists(targetAnim)) {
+        if (this.restartKnightAnimation || this.sprite.anims.currentAnim?.key !== targetAnim) {
+          this.sprite.play(targetAnim);
+        }
+        this.restartKnightAnimation = false;
+        this.sprite.setFlipX(flipX);
+        this.sprite.setOrigin(originX, originY);
+        this.sprite.setScale(1.5);
+      } else {
+        this.sprite.setFrame(pose.key);
+        this.sprite.setOrigin(0.5, 0.75);
+        this.sprite.setScale(2);
+      }
+    } else {
+      this.sprite.setFrame(pose.key);
+      this.sprite.setOrigin(0.5, 0.75);
+      this.sprite.setScale(2);
+    }
 
     // Efeito de vigor/impacto nos pés do guerreiro durante ataques pesados
     this.aura.clear();
@@ -90,6 +144,6 @@ export class WarriorPlayer {
       this.aura.strokeEllipse(0, -2, 26, 10);
     }
 
-    return pose;
+    return { ...pose, facing: activeFacing };
   }
 }

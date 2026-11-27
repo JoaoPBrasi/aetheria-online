@@ -287,6 +287,8 @@ export class WorldConnection {
             energy: self?.energy ?? 100,
             stealthUntil: self?.stealthUntil ?? 0,
             poisonUntil: self?.poisonUntil ?? 0,
+            foodBuff: self?.foodBuff ?? '',
+            foodBuffUntil: self?.foodBuffUntil ?? 0,
             deadUntil: self?.deadUntil ?? 0,
           });
       });

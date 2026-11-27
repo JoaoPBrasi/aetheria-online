@@ -2,6 +2,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import {
   ITEMS,
   CRAFTING_RECIPES,
+  isFood,
+  foodDescription,
   CRAFTING_STATIONS,
   PROFESSION_NAMES,
   ROASTED_TURNIP_HEAL,
@@ -167,6 +169,9 @@ export function CraftingPanel({
                 </span>
               </div>
 
+              {isFood(r.output.itemId) && (
+                <p className="station-description">{foodDescription(r.output.itemId)}</p>
+              )}
               <div className="recipe-ingredients">
                 <span>Materiais Necessários:</span>
                 <ul>

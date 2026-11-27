@@ -60,9 +60,23 @@ export const NPCS: readonly NPCDefinition[] = [
         id: 'quest_cemetery_watchers',
         prompt: '💀 Há alguma ameaça mais sombria rondando as redondezas?',
         response:
-          'Os Vigias Esquecidos despertaram no Cemitério Antigo ao norte. Use sua espada de ferro para restaurar o descanso eterno das almas e colha fibras para selar os túmulos.',
+          'Os Vigias Esquecidos despertaram no Cemitério da Vigia, a sudoeste. Siga pela estrada do sul, use sua espada de ferro para restaurar o descanso das almas e colha fibras para selar os túmulos.',
         action: 'accept_quest',
         questId: 'cemetery_watchers',
+      },
+      {
+        id: 'quest_woodland_provisions',
+        prompt: '🍲 Provisões para o Bosque',
+        response: 'Prepare um caldo de abóbora na fogueira e ajude a tornar o Prado dos Slimes seguro para os viajantes.',
+        action: 'accept_quest',
+        questId: 'woodland_provisions',
+      },
+      {
+        id: 'quest_watch_patrol',
+        prompt: '🕯️ Ronda da Vigia',
+        response: 'Faça um ensopado na fogueira antes de seguir para o Cemitério da Vigia, a sudoeste da vila.',
+        action: 'accept_quest',
+        questId: 'watch_patrol',
       },
       {
         id: 'gather',
@@ -101,7 +115,7 @@ export const NPCS: readonly NPCDefinition[] = [
     frameWidth: 64,
     frameHeight: 64,
     scale: 2.0,
-    originY: 0.85,
+    originY: 0.75,
     greeting:
       'Saudações, aventureiro! Seja bem-vindo ao meu mercado. Tenho sementes selecionadas, mantimentos e ferramentas para suas jornadas. Também compro seus excedentes por um punhado generoso de ouro!',
     topics: [

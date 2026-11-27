@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { levelForXp, XP_PER_LEVEL } from '@aetheria/shared';
+import { activeFoodBuff, levelForXp, XP_PER_LEVEL } from '@aetheria/shared';
 
 export interface CharacterStatusPanelProps {
   health: number;
@@ -13,6 +13,8 @@ export interface CharacterStatusPanelProps {
   playerCount: number;
   poisonUntil?: number;
   stealthUntil?: number;
+  foodBuff?: string;
+  foodBuffUntil?: number;
 }
 
 /**
@@ -31,6 +33,8 @@ export function CharacterStatusPanel({
   playerCount,
   poisonUntil,
   stealthUntil,
+  foodBuff = '',
+  foodBuffUntil = 0,
 }: CharacterStatusPanelProps) {
   // Cálculo de Nível e Progresso de XP
   const currentLevel = levelForXp(xp);
@@ -97,7 +101,11 @@ export function CharacterStatusPanel({
   const isPoisoned = (poisonUntil ?? 0) > Date.now();
   const isStealthed = (stealthUntil ?? 0) > Date.now();
   const poisonSec = Math.ceil(((poisonUntil ?? 0) - Date.now()) / 1000);
-  const hasBuffs = isPoisoned || isStealthed || normalizedClass === 'rogue';
+  const now = Date.now();
+  const meal = activeFoodBuff(foodBuff, foodBuffUntil, now);
+  const mealSeconds = Math.max(0, Math.ceil((foodBuffUntil - now) / 1000));
+  const mealTime = `${Math.floor(mealSeconds / 60)}:${String(mealSeconds % 60).padStart(2, '0')}`;
+  const hasBuffs = meal || isPoisoned || isStealthed || normalizedClass === 'rogue';
 
   return (
     <div
@@ -178,6 +186,11 @@ export function CharacterStatusPanel({
       {/* 4. Buffs Ativos */}
       {hasBuffs && (
         <div className="status-buffs-row" aria-label="Efeitos e buffs ativos">
+          {meal && (
+            <span className="status-buff-badge buff-passive" title={meal.description} data-testid="food-buff">
+              🍲 {meal.label} {mealTime}
+            </span>
+          )}
           {isPoisoned && (
             <span className="status-buff-badge buff-poison" title="Efeito de Veneno Ativo">
               🧪 Veneno {poisonSec}s

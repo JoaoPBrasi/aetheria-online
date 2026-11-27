@@ -20,6 +20,8 @@ export interface GameSnapshot {
   energy?: number;
   stealthUntil?: number;
   poisonUntil?: number;
+  foodBuff?: string;
+  foodBuffUntil?: number;
   deadUntil?: number;
   maxHealth?: number;
   worldTime?: number;

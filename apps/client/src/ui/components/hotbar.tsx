@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   ITEMS,
-  ROASTED_TURNIP_HEAL,
+  isFood,
+  foodDescription,
   COMBAT_SKILLS,
   skillsForClass,
   isRogueSkill,
@@ -27,17 +28,17 @@ interface HotbarProps {
 
 type HoveredSlotData =
   | {
-      type: 'skill';
-      skillId: SkillId;
-      keyNumber: number;
-    }
+    type: 'skill';
+    skillId: SkillId;
+    keyNumber: number;
+  }
   | {
-      type: 'item';
-      item?: Slot;
-      keyNumber: number;
-      isEquipped: boolean;
-      inventoryIndex: number;
-    };
+    type: 'item';
+    item?: Slot;
+    keyNumber: number;
+    isEquipped: boolean;
+    inventoryIndex: number;
+  };
 
 function getItemTooltipInfo(itemId: ItemId) {
   const item = ITEMS[itemId];
@@ -50,12 +51,12 @@ function getItemTooltipInfo(itemId: ItemId) {
     };
   }
 
-  if (itemId === 'roasted_turnip') {
+  if (isFood(itemId)) {
     return {
       title: item.name,
       category: 'Consumível Culinário',
-      description: `Alimento nutritivo preparado na fogueira. Recupera até ${ROASTED_TURNIP_HEAL} pontos de Vida fora de combate.`,
-      actionHint: 'Pressione a tecla ou clique para consumir e curar',
+      description: foodDescription(itemId),
+      actionHint: 'Pressione a tecla ou clique para consumir',
     };
   }
 
@@ -190,7 +191,7 @@ export function Hotbar({
 
   const handleClickItem = (slotIndex: number, item?: Slot) => {
     if (!item) return;
-    if (item.itemId === 'roasted_turnip') {
+    if (isFood(item.itemId)) {
       onConsume(slotIndex);
     } else if (ITEMS[item.itemId]?.tool) {
       if (item.itemId === equippedToolId) {

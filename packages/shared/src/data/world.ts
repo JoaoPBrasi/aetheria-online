@@ -1,9 +1,11 @@
 import { TILE_SIZE } from '../constants/index.js';
-import { CEMETERY } from './cemetery.js';
+import { CEMETERY, CEMETERY_CLEARANCE } from './cemetery.js';
 import { BASE_MOVEMENT_SPEED } from './attributes.js';
+import { QUARRY_CLIFF, QUARRY_STUDY } from './quarry.js';
+export { QUARRY_MINE } from './quarry.js';
 export const MAP_SIZE = 96;
-export const WORLD_ART_REVISION = 'brumavale-lakeside-quarry-v5';
-export const QUARRY = { x: 60, y: 5, w: 13, h: 10 };
+export const WORLD_ART_REVISION = 'brumavale-quarry-clearing-v7';
+export const QUARRY = { x: 60, y: 5, w: 22, h: 18 };
 export const WOODLAND_CAMP = { x: 50, y: 41, w: 5, h: 4 };
 export const CAMPFIRE = { x: 52.5 * TILE_SIZE, y: 43.5 * TILE_SIZE };
 export const PLAZA_CAMPFIRE = { x: 32 * TILE_SIZE, y: 32 * TILE_SIZE };
@@ -78,104 +80,47 @@ export interface Signpost {
 export const SIGNPOSTS: readonly Signpost[] = [
   {
     id: 'signpost-plaza',
-    name: 'Encruzilhada da Praça Central',
-    tileX: 30,
-    tileY: 34,
-    x: 30 * TILE_SIZE + 16,
-    y: 34 * TILE_SIZE + 16,
-    description: 'Poste entalhado em carvalho com marcas de ferro apontando os quatro quadrantes de Brumavale.',
+    name: 'Entrada Oeste de Brumavale',
+    tileX: Math.floor(112 / TILE_SIZE),
+    tileY: Math.floor(1183 / TILE_SIZE),
+    x: 112,
+    y: 1183,
+    description: 'Placa de madeira no acesso oeste com indicações para a vila e os arredores.',
     directions: [
       {
-        dir: 'left',
+        dir: 'right',
         icon: '🌾',
-        label: 'Oeste',
+        label: 'Leste',
         destination: 'Hortas Comunitárias & Estufa',
-        distance: '120m',
+        distance: 'Ao longo da estrada',
       },
       {
-        dir: 'right',
+        dir: 'upright',
         icon: '🔨',
-        label: 'Leste',
+        label: 'Nordeste',
         destination: 'Distrito dos Artesãos, Balcão da Mira & Lago',
-        distance: '100m',
+        distance: 'Pela praça',
       },
       {
-        dir: 'down',
+        dir: 'downright',
         icon: '⚔️',
-        label: 'Sul',
+        label: 'Sudeste',
         destination: 'Prado dos Slimes & Bosque',
-        distance: '240m',
+        distance: 'Pela estrada do sul',
       },
       {
-        dir: 'up',
+        dir: 'upright',
         icon: '🍺',
-        label: 'Norte',
+        label: 'Nordeste',
         destination: 'Estalagem de Brumavale & Lago dos Junços',
-        distance: '160m',
-      },
-    ],
-  },
-  {
-    id: 'signpost-east',
-    name: 'Bifurcação da Ponte Leste',
-    tileX: 54,
-    tileY: 31,
-    x: 54 * TILE_SIZE + 16,
-    y: 31 * TILE_SIZE + 16,
-    description: 'Placa de madeira próxima à travessia do rio indicando os acessos ao lago e às terras orientais.',
-    directions: [
-      {
-        dir: 'left',
-        icon: '🏰',
-        label: 'Oeste',
-        destination: 'Vila de Brumavale & Praça Central',
-        distance: '180m',
-      },
-      {
-        dir: 'up',
-        icon: '⛏️',
-        label: 'Norte',
-        destination: 'Pedreira do Lago & Casa do Pescador',
-        distance: '150m',
+        distance: 'Pelo caminho do lago',
       },
       {
         dir: 'down',
-        icon: '🏕️',
+        icon: '🪦',
         label: 'Sul',
-        destination: 'Acampamento do Bosque & Território Selvagem',
-        distance: '220m',
-      },
-    ],
-  },
-  {
-    id: 'signpost-farm',
-    name: 'Entrada das Hortas',
-    tileX: 20,
-    tileY: 35,
-    x: 20 * TILE_SIZE + 16,
-    y: 35 * TILE_SIZE + 16,
-    description: 'Placa rústica de pinho fincada ao lado da porteira da horta comunitária.',
-    directions: [
-      {
-        dir: 'right',
-        icon: '🏰',
-        label: 'Leste',
-        destination: 'Praça Central & Núcleo da Vila',
-        distance: '120m',
-      },
-      {
-        dir: 'down',
-        icon: '🥕',
-        label: 'Sul',
-        destination: 'Canteiros de Nabo e Abóbora',
-        distance: '30m',
-      },
-      {
-        dir: 'left',
-        icon: '🏡',
-        label: 'Oeste',
-        destination: 'Estufa Comunitária & Casa da Horta',
-        distance: '80m',
+        destination: 'Cemitério da Vigia',
+        distance: 'Pela estrada do sul',
       },
     ],
   },
@@ -304,15 +249,17 @@ export const WORLD_PATHS = [
   ],
   [
     [69, 32],
-    [69, 17],
-    [66.5, 14],
+    [69, 25],
+    [70, 22],
+    [70.5, 20],
   ],
   [
-    [58, 32],
-    [69, 32],
-    [76, 27],
-    [83.5, 23],
-    [83.5, 21],
+    [32, 78],
+    [24, 83],
+    [20.5, 87],
+    [17, 92.5],
+    [CEMETERY.x + 8.5, CEMETERY.y + 17.5],
+    [CEMETERY.x + 8.5, CEMETERY.y + 16.5],
   ],
   [
     [72, 32],
@@ -332,8 +279,6 @@ export const BRIDGES = [
 export const VILLAGE_PROPS = [
   { id: 'camp-bench-west', kind: 'bench', x: 50, y: 43, w: 1, h: 1 },
   { id: 'camp-bench-east', kind: 'bench', x: 54, y: 43, w: 1, h: 1 },
-  { id: 'market-west', kind: 'stall', x: 25, y: 30, w: 2, h: 1 },
-  { id: 'market-south', kind: 'stall', x: 25, y: 34, w: 2, h: 1 },
   { id: 'fishing-crate', kind: 'crate', x: 40, y: 12, w: 1, h: 1 },
   { id: 'greenhouse-planter', kind: 'planter', x: 27, y: 54, w: 1, h: 1 },
   { id: 'orchard-planter', kind: 'planter', x: 21, y: 43, w: 1, h: 1 },
@@ -341,10 +286,6 @@ export const VILLAGE_PROPS = [
   { id: 'orc-crate-two', kind: 'crate', x: 84, y: 46, w: 1, h: 1 },
 ] as const;
 export const ROCKS = [
-  [61, 7],
-  [65, 9],
-  [70, 8],
-  [72, 12],
   [77, 47],
   [85, 49],
   [81, 54],
@@ -408,6 +349,7 @@ export function terrainAt(x: number, y: number) {
   )
     return 4;
   if (VILLAGE_PROPS.some((p) => inRect(x, y, p))) return 4;
+  if (QUARRY_CLIFF[y - QUARRY_STUDY.y]?.[x - QUARRY_STUDY.x] === '#') return 4;
   if (isBridgeTile(x, y)) return 1;
   if (isWaterTile(x, y)) return 3;
   if (x >= 8 && x <= 19 && y >= 36 && y <= 47) return 2;
@@ -420,7 +362,12 @@ export function terrainAt(x: number, y: number) {
   if (ROCKS.some(([rx, ry]) => x === rx && y === ry)) return 4;
   if (inRect(x, y, woodland))
     return woodlandTrees.some(([tx, ty]) => x === tx && y === ty) ? 4 : 0;
-  if (inRect(x, y, quarryTreeClearance) || inRect(x, y, ANCIENT_GROVE))
+  if (
+    inRect(x, y, QUARRY_STUDY) ||
+    inRect(x, y, quarryTreeClearance) ||
+    inRect(x, y, ANCIENT_GROVE) ||
+    inRect(x, y, CEMETERY_CLEARANCE)
+  )
     return 0;
   const field = WORLD_REGIONS.some(
     (r) => r.danger !== 'safe' && inRect(x, y, r),

@@ -27,3 +27,24 @@ it('sends only cosmetic fields when editing an existing character', () => {
   expect(cosmeticsOf(character)).toEqual(DEFAULT_COSMETICS);
   expect(CosmeticsSchema.safeParse(cosmeticsOf(character)).success).toBe(true);
 });
+
+it('supports modular customization fields with backwards compatibility', () => {
+  const modularCharacter = {
+    ...DEFAULT_COSMETICS,
+    gender: 'female' as const,
+    outfit: 'armadura-couro',
+    weapon: 'machado',
+  };
+  const extracted = cosmeticsOf(modularCharacter);
+  expect(extracted.gender).toBe('female');
+  expect(extracted.outfit).toBe('armadura-couro');
+  expect(extracted.weapon).toBe('machado');
+  expect(CosmeticsSchema.safeParse(extracted).success).toBe(true);
+
+  expect(
+    CosmeticsSchema.safeParse({
+      ...DEFAULT_COSMETICS,
+      gender: 'other',
+    }).success,
+  ).toBe(false);
+});

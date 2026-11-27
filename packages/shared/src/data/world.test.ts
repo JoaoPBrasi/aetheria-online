@@ -9,6 +9,7 @@ import {
   worldTiles,
   BRIDGES,
   QUARRY,
+  QUARRY_MINE,
   CAMPFIRE,
   CAMPFIRE_REST_RANGE,
   PLAZA_CAMPFIRE,
@@ -23,6 +24,8 @@ import {
   CRAFTING_STATIONS,
 } from './gameplay.js';
 import { FARM_PLOTS } from './index.js';
+import { CEMETERY, CEMETERY_ANCHOR, cemeteryPosition } from './cemetery.js';
+import { TREASURE_CHESTS } from './chests.js';
 describe('world movement', () => {
   it('permite descansar na praça e no bosque, com alcance limitado e circulação livre', () => {
     for (const fire of [PLAZA_CAMPFIRE, CAMPFIRE]) {
@@ -92,6 +95,27 @@ describe('world movement', () => {
     expect(reached.has('40,80')).toBe(true);
     for (const b of BRIDGES)
       expect(reached.has(`${b.x + 2},${b.y + 1}`)).toBe(true);
+    const cemeteryChest = TREASURE_CHESTS.find((chest) => chest.id === 'chest-cemetery')!;
+    for (const point of [CEMETERY_ANCHOR, cemeteryPosition(8, 16), cemeteryChest]) {
+      expect(canStand(point.x, point.y)).toBe(true);
+      expect(reached.has(`${Math.floor(point.x / 32)},${Math.floor(point.y / 32)}`)).toBe(true);
+    }
+    const mineEntrance = QUARRY_MINE.x + 1;
+    expect(terrainAt(mineEntrance, QUARRY_MINE.y + QUARRY_MINE.h - 1)).toBe(4);
+    expect(reached.has(`${mineEntrance},${QUARRY_MINE.y + QUARRY_MINE.h}`)).toBe(true);
+    const westOfCemetery = CEMETERY.x - 1;
+    const eastOfCemetery = CEMETERY.x + CEMETERY.rows[0].length;
+    const northOfCemetery = CEMETERY.y - 1;
+    const southOfCemetery = CEMETERY.y + CEMETERY.rows.length;
+    for (let y = northOfCemetery; y <= southOfCemetery; y++) {
+      expect(reached.has(`${westOfCemetery},${y}`), `lado oeste em y=${y}`).toBe(true);
+      expect(reached.has(`${eastOfCemetery},${y}`), `lado leste em y=${y}`).toBe(true);
+    }
+    for (let x = westOfCemetery; x <= eastOfCemetery; x++) {
+      expect(reached.has(`${x},${northOfCemetery}`), `lado norte em x=${x}`).toBe(true);
+      expect(reached.has(`${x},${southOfCemetery}`), `lado sul em x=${x}`).toBe(true);
+    }
+    expect(terrainAt(CEMETERY.x, CEMETERY.y + 7)).toBe(4);
   });
   it('keeps quarry nodes apart on reachable terrain and clear of the main routes', () => {
     expect(new Set(QUARRY_RESOURCES.map((node) => node.kind))).toEqual(
@@ -133,7 +157,8 @@ describe('world movement', () => {
   });
 
   it('possui placas de sinalização com direções claras e terreno acessível ao redor', () => {
-    expect(SIGNPOSTS.length).toBe(3);
+    expect(SIGNPOSTS).toHaveLength(1);
+    expect(SIGNPOSTS[0]).toMatchObject({ x: 112, y: 1183 });
     for (const post of SIGNPOSTS) {
       expect(post.id).toBeTruthy();
       expect(post.name).toBeTruthy();

@@ -9,6 +9,10 @@ import {
   WORLD_SPAWN,
   isNearRestCampfire,
   ROASTED_TURNIP_HEAL,
+  BASE_MOVEMENT_SPEED,
+  FOOD_BUFF_DURATION_MS,
+  activeFoodBuff,
+  isFoodBuff,
   ChatSendSchema,
   CHAT_COOLDOWN_MS,
   type ChatMessage,
@@ -160,9 +164,15 @@ export class WorldRoom extends Room<{
             }
             this.sendCombat(event);
           },
-          () => {
+          (food) => {
             if (!p.connected || !this.state.players.has(client.sessionId))
               throw new Error('Entre na vila para agir.');
+            if (p.health <= 0) throw new Error('Aguarde o renascimento.');
+            if (isFoodBuff(food))
+              return () => {
+                p.foodBuff = food;
+                p.foodBuffUntil = Date.now() + FOOD_BUFF_DURATION_MS;
+              };
             if (p.health >= p.maxHealth)
               throw new Error('Sua vida já está cheia.');
             this.eating.add(client.sessionId);
@@ -194,7 +204,6 @@ export class WorldRoom extends Room<{
         );
         this.characterStats.set(p.characterId, stats);
         p.maxHealth = stats.maxHealth;
-        p.movementSpeed = stats.movementSpeed;
         p.weapon = equippedWeapon(snapshot.equipment) ?? '';
         if (p.health > p.maxHealth) p.health = p.maxHealth;
         if (
@@ -345,12 +354,21 @@ export class WorldRoom extends Room<{
           this.broadcast('rogueAbility', { phase: 'start', actorId: player.characterId, actionId: crypto.randomUUID(), animation: 'respawn', serverTime: now, durationMs: 500, direction: player.direction, origin: { x: player.x, y: player.y }, destination: { x: player.x, y: player.y } });
         }
         const rogue = this.gameplay.rogue.states.get(player.characterId);
+        if (player.foodBuff && player.foodBuffUntil <= now) {
+          player.foodBuff = '';
+          player.foodBuffUntil = 0;
+        }
         if (rogue && player.class === 'rogue') {
           player.energy = Math.floor(this.gameplay.rogue.energy(player.characterId, now));
           player.stealthUntil = rogue.stealthUntil;
           player.poisonUntil = rogue.poisonUntil;
-          player.movementSpeed = (this.characterStats.get(player.characterId)?.movementSpeed ?? 160) * (rogue.stealthUntil > now ? ROGUE_CONFIG.stealthSpeed : 1);
         }
+        const meal = activeFoodBuff(player.foodBuff, player.foodBuffUntil, now);
+        const stealthSpeed = player.class === 'rogue' && player.stealthUntil > now
+          ? ROGUE_CONFIG.stealthSpeed : 1;
+        player.movementSpeed =
+          (this.characterStats.get(player.characterId)?.movementSpeed ?? BASE_MOVEMENT_SPEED) *
+          stealthSpeed * (meal?.speedMultiplier ?? 1);
         const next = this.inputs
           .get(id)
           ?.step(player.x, player.y, player.movementSpeed);
@@ -408,7 +426,8 @@ export class WorldRoom extends Room<{
             });
             continue;
           }
-          const defense = stats?.defense ?? 0;
+          const meal = activeFoodBuff(player.foodBuff, player.foodBuffUntil, now);
+          const defense = (stats?.defense ?? 0) + (meal?.defense ?? 0);
           const finalDamage = Math.max(1, hit.damage - defense);
           this.gameplay.rogue.breakStealth(player.characterId);
           this.sendCombat({

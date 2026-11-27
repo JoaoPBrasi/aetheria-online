@@ -149,6 +149,83 @@ export function CharacterCustomizer({
         </div>
 
         <div className="color-options">
+          <fieldset className="modular-options-group">
+            <legend>Peças Modulares</legend>
+            <div className="modular-controls-grid">
+              <label>
+                Corpo
+                <select
+                  aria-label="Corpo do personagem"
+                  value={look.gender ?? 'male'}
+                  onChange={(e) =>
+                    onChange({
+                      ...look,
+                      gender: e.target.value as 'male' | 'female',
+                    })
+                  }
+                >
+                  <option value="male">Masculino</option>
+                  <option value="female">Feminino</option>
+                </select>
+              </label>
+
+              <label>
+                Cabelo
+                <select
+                  aria-label="Estilo de cabelo"
+                  value={look.hairStyle === 'bun' ? 'long' : look.hairStyle}
+                  onChange={(e) =>
+                    onChange({
+                      ...look,
+                      hairStyle: e.target.value as Cosmetics['hairStyle'],
+                    })
+                  }
+                >
+                  <option value="short">Curto</option>
+                  <option value="long">Rabo de Cavalo</option>
+                  <option value="none">Nenhum (Careca)</option>
+                </select>
+              </label>
+
+              <label>
+                Traje
+                <select
+                  aria-label="Traje do personagem"
+                  value={look.outfit ?? 'roupa-viajante'}
+                  onChange={(e) =>
+                    onChange({
+                      ...look,
+                      outfit: e.target.value,
+                    })
+                  }
+                >
+                  <option value="roupa-viajante">Roupa de Viajante</option>
+                  <option value="armadura-couro">Armadura de Couro</option>
+                  <option value="none">Nenhum (Apenas Base)</option>
+                </select>
+              </label>
+
+              <label>
+                Arma
+                <select
+                  aria-label="Arma empunhada"
+                  value={look.weapon ?? 'espada'}
+                  onChange={(e) =>
+                    onChange({
+                      ...look,
+                      weapon: e.target.value,
+                    })
+                  }
+                >
+                  <option value="espada">Espada de Aço</option>
+                  <option value="machado">Machado de Batalha</option>
+                  <option value="cajado">Cajado Arcano</option>
+                  <option value="none">Nenhuma (Desarmado)</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
           {(
             [
               ['clothingColor', 'Cor da roupa'],
@@ -179,39 +256,29 @@ export function CharacterCustomizer({
               </div>
             </fieldset>
           ))}
-          <label>
-            Estilo de Cabelo
-            <select
-              aria-label="Estilo de cabelo"
-              value={look.hairStyle}
-              onChange={(e) =>
-                onChange({
-                  ...look,
-                  hairStyle: e.target.value as Cosmetics['hairStyle'],
-                })
-              }
-            >
-              <option value="short">Curto</option>
-              <option value="long">Comprido</option>
-              <option value="bun">Coque</option>
-              <option value="none">Sem cabelo</option>
-            </select>
-          </label>
           <button
             type="button"
             className="shuffle-look"
             onClick={() => {
-              const r = crypto.getRandomValues(new Uint8Array(4));
+              const r = crypto.getRandomValues(new Uint8Array(8));
+              const genders: ('male' | 'female')[] = ['male', 'female'];
+              const outfits = ['roupa-viajante', 'armadura-couro'];
+              const hairStyles: Cosmetics['hairStyle'][] = ['short', 'long', 'none'];
+              const weapons = ['espada', 'machado', 'cajado'];
               onChange({
                 ...look,
                 clothingColor: palettes.clothingColor[r[0]! % palettes.clothingColor.length]!,
                 hairColor: palettes.hairColor[r[1]! % palettes.hairColor.length]!,
                 skinColor: palettes.skinColor[r[2]! % palettes.skinColor.length]!,
                 eyeColor: palettes.eyeColor[r[3]! % palettes.eyeColor.length]!,
+                gender: genders[r[4]! % genders.length]!,
+                outfit: outfits[r[5]! % outfits.length]!,
+                hairStyle: hairStyles[r[6]! % hairStyles.length]!,
+                weapon: weapons[r[7]! % weapons.length]!,
               });
             }}
           >
-            Aleatorizar cores
+            Aleatorizar aparência
           </button>
         </div>
       </div>

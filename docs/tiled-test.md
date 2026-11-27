@@ -2,7 +2,7 @@
 
 Abrir `/tiled-test.html` no servidor de desenvolvimento do cliente. Página experimental independente, sem login, persistência ou alterações no mundo multiplayer. Não incluída como entrada do build de produção.
 
-WASD/setas movem o personagem, E atravessa o portal amarelo, C revela as colisões e R reinicia o mapa. Os botões alternam os mapas diretamente. Clique no cenário antes de usar o teclado.
+WASD/setas movem o personagem, entrar no portal amarelo troca o mapa automaticamente, C revela as colisões e R reinicia o mapa. Os botões alternam os mapas diretamente. Clique no cenário antes de usar o teclado. Os eventos retangulares leem as propriedades `destino` e `entrada` do Tiled. A área de chegada só pode disparar novamente após sair e reentrar, evitando retorno imediato.
 
 Importação reproduzível pelo script `scripts/import-tiled-test.ps1 -SourceDirectory <pasta das exportações>`. Ele incorpora os TSX simples utilizados nestes mapas, copia os PNGs correspondentes e preserva os originais. Não é um importador genérico de todas as propriedades TSX.
 
