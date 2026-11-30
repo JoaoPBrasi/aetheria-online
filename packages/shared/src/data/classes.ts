@@ -41,16 +41,16 @@ export const CLASSES: Record<CharacterClass, ClassDefinition> = {
   mage: {
     id: 'mage',
     name: 'Mago',
-    title: 'Erudito Arcano',
+    title: 'Aprendiz Arcano',
     icon: '✨',
     description:
-      'Canalizador das correntes mágicas de Aetheria. Conjurador de projéteis arcanos teleguiados à distância e conhecedor de feitiços de cura rápida.',
+      'Aprendiz de Eldrin. Estuda projéteis arcanos, fogo, barreiras e feitiços de restauração enquanto explora Brumavale.',
     playstyle: 'Longo alcance, dano mágico concentrado e suporte pessoal.',
     primaryAttributes: 'Inteligência e Sorte',
     initialAttributes: { intellect: 2, luck: 1 },
     startingKit: {
-      tool: 'forest_amulet',
-      description: 'Amuleto Místico da Floresta e manto de viajante',
+      tool: 'apprentice_staff',
+      description: 'Cajado de Aprendiz, manto, capuz de pano e amuleto da floresta',
     },
   },
   hunter: {

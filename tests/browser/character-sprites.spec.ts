@@ -1,5 +1,26 @@
 import { expect, test } from '@playwright/test';
 
+test('exibe as duas variantes de aprendiz e permite testar a conjuração', async ({ page }) => {
+  await page.goto('/');
+  const start = page.getByRole('button', { name: /Começar jornada/ });
+  if (await start.isVisible()) await start.click();
+  await page.getByRole('radio', { name: /Mago Aprendiz Arcano/ }).click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const preview = page.getByTestId('character-portrait');
+  await expect(preview).toHaveAttribute('data-ready', 'true');
+  const pixels = () => preview.evaluate((node) => (node as HTMLCanvasElement).toDataURL());
+  const firstBody = await pixels();
+  await page.getByLabel('Corpo do personagem').selectOption('female');
+  await expect.poll(pixels).not.toBe(firstBody);
+  const motion = page.getByLabel('Feitiço de demonstração');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await motion.selectOption('fireball');
+  await expect(preview).toHaveAttribute('data-motion', 'fireball');
+  await expect(preview).toHaveAttribute('data-ready', 'true');
+  const frame = await preview.getAttribute('data-frame');
+  await expect(preview).not.toHaveAttribute('data-frame', frame!);
+});
+
 test('anima o herói no mundo e personaliza os painéis separados', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

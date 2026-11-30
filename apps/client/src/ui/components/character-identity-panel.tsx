@@ -17,7 +17,7 @@ function getClassDisplay(characterClass?: string): {
   const normalized = characterClass?.toLowerCase() ?? '';
 
   if (normalized === 'mage' || normalized === 'mago') {
-    return { name: 'Mago', icon: '✨', title: 'Erudito Arcano' };
+    return CLASSES.mage;
   }
   if (normalized === 'warrior' || normalized === 'guerreiro') {
     return { name: 'Guerreiro', icon: '⚔️', title: 'Defensor de Brumavale' };

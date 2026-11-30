@@ -27,6 +27,8 @@ import { WorldAmbience } from '../world-ambience';
 import { gameBridge } from '../managers/game-bridge';
 import { movement } from '../networking/movement';
 import { PlayerAvatar } from '../characters/player-avatar';
+import { MAGE_ATLAS_PATH, mageSheetPath } from '../characters/MageAnimations';
+import { WARRIOR_ATLAS_PATH, warriorSheetPath } from '../characters/WarriorAnimations';
 import { loadModularAvatar } from '../characters/modular-avatar';
 import { showRogueEffects } from '../RogueEffects';
 import { makeNameplate } from '../ui/nameplate';
@@ -38,6 +40,7 @@ import {
   isIronThrust,
 } from '../characters/animation';
 import { playCombatSound } from '../combat-audio';
+import { registerMageEffects, showMageWard } from '../mage-effects';
 import {
   showCombatEffect,
   showToolEffect,
@@ -152,12 +155,12 @@ export class WorldScene extends Phaser.Scene {
       '/sprites/rogue/rogue-atlas-v2.json',
     );
     this.load.json('rogue-atlas-data', '/sprites/rogue/rogue-atlas-v2.json');
-    this.load.atlas(
-      'mage-art',
-      '/sprites/mage/mage-atlas.png',
-      '/sprites/mage/mage-atlas.json',
-    );
-    this.load.json('mage-atlas-data', '/sprites/mage/mage-atlas.json');
+    for (const variant of ['male', 'female'] as const)
+      this.load.atlas(`mage-${variant}`, mageSheetPath(variant), MAGE_ATLAS_PATH);
+    this.load.json('mage-atlas-data', MAGE_ATLAS_PATH);
+    for (const gender of ['male', 'female'])
+      this.load.atlas(`warrior-${gender}`, warriorSheetPath(gender), WARRIOR_ATLAS_PATH);
+    this.load.json('warrior-young-atlas', WARRIOR_ATLAS_PATH);
     this.load.atlas(
       'warrior-art',
       '/sprites/warrior/warrior-atlas.png',
@@ -310,6 +313,7 @@ export class WorldScene extends Phaser.Scene {
     this.game.canvas.dataset.worldHeight = String(artwork.height);
     this.add.image(0, 0, 'world-ground').setOrigin(0).setDepth(-1);
     this.ambience = new WorldAmbience(this);
+    registerMageEffects(this);
     for (const p of artwork.props) {
       const prop = this.add
         .image(p.x, p.y, 'world-props', p.frame)
@@ -1071,12 +1075,25 @@ export class WorldScene extends Phaser.Scene {
     attackerSession?: string,
   ) {
     if (!this.active) return;
+    if (event.kind === 'warrior') {
+      const actor = local ? this.avatar : attackerSession ? this.remoteSprites.get(attackerSession) : undefined;
+      if (event.skillId === 'taunt') actor?.warrior?.gesture('taunt', this.time.now);
+      else if (actor?.warrior) actor.warrior.guardUntil = Date.now() + event.durationMs;
+      return;
+    }
     const cleave = event.kind === 'strike' && event.skillId === 'cleave';
     const thrust = isIronThrust(event);
     if (local) {
-      if (event.kind !== 'dodge' && !cleave && !thrust)
+      if ((event.kind === 'strike' || event.kind === 'hurt' || event.kind === 'heal') && !cleave && !thrust)
         playCombatSound(event.kind);
       audioManager.notifyCombatAction();
+    }
+    if (event.kind === 'barrier' || (event.kind === 'heal' && event.skillId === 'heal_pillar')) {
+      const actor = local ? this.avatar : attackerSession ? this.remoteSprites.get(attackerSession) : undefined;
+      actor?.mage?.gesture(event.kind === 'barrier' ? 'arcane_barrier' : 'heal_pillar', this.time.now, undefined, actor.facing);
+      if (local || this.cameras.main.worldView.contains(event.x, event.y))
+        showMageWard(this, event.kind === 'barrier' ? 'hex-shield' : 'heal-pillar', event.x, event.y);
+      if (event.kind === 'barrier') return;
     }
     if (event.kind === 'strike') {
       const actor = local
@@ -1119,16 +1136,18 @@ export class WorldScene extends Phaser.Scene {
       }
       if (actor && !event.periodic && !event.rogueAnimation) {
         const facing = facingForCleave(dx, dy, actor.facing);
-        actor.playGesture(
-          event.skillId === 'magic_dart' ? 'collect' : 'attack',
-          this.time.now,
-          facing,
-          event.skillId === 'charge' ? 210 : undefined,
-          event.weapon,
-        );
+        if (actor.warrior) {
+          const animation = event.skillId === 'slam' ? 'crush' : event.skillId === 'shield_bash' ? 'shield_bash' : 'slice';
+          actor.warrior.gesture(animation, this.time.now, undefined, facing);
+        } else if (actor.mage && (event.skillId === 'magic_dart' || event.skillId === 'fireball'))
+          actor.mage.gesture(event.skillId, this.time.now, undefined, facing);
+        else actor.playGesture('attack', this.time.now, facing, event.skillId === 'charge' ? 210 : undefined, event.weapon);
       }
       const target = this.monsterSprites.get(event.monsterId);
       if (target) target.hurtUntil = this.time.now + 160;
+    } else if (event.kind === 'heal' && event.skillId === 'battle_cry') {
+      const actor = local ? this.avatar : attackerSession ? this.remoteSprites.get(attackerSession) : undefined;
+      actor?.warrior?.gesture('taunt', this.time.now);
     } else if (event.kind === 'heal' && event.skillId === 'heal') {
       const actor = local
         ? this.avatar
@@ -1339,6 +1358,7 @@ export class WorldScene extends Phaser.Scene {
       farmState.health,
       movement.speed * (this.pressed.has('shift') ? 0.6 : 1),
     );
+    if (this.avatar.warrior) this.avatar.warrior.guardUntil = movement.bulwarkUntil;
     const pose = this.avatar.updatePose(
       time,
       next.x,
@@ -1379,6 +1399,7 @@ export class WorldScene extends Phaser.Scene {
         remote.health,
         remote.speed,
       );
+      if (sprite.warrior) sprite.warrior.guardUntil = remote.bulwarkUntil ?? 0;
       sprite.updatePose(
         time,
         point.x,

@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     rollupOptions: {
       input: {
+        combatArena: fileURLToPath(new URL('./combat-arena.html', import.meta.url)),
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         proceduralArt: fileURLToPath(
           new URL('./procedural-art.html', import.meta.url),

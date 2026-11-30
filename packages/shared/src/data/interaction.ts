@@ -5,7 +5,7 @@ import {
   CRAFTING_STATIONS,
   craftingStationRange,
   MONSTERS,
-  PLAYER_ATTACK_RANGE,
+  basicAttackRange,
   addItem,
   type GameplaySnapshot,
   type ItemId,
@@ -232,13 +232,14 @@ export function interaction(
     }));
   const chosen = nearest.value;
   if (!chosen) return undefined;
+  const attackRange = basicAttackRange(s.class);
   const maxRange = chosen.station
     ? craftingStationRange(chosen.station.type)
     : chosen.plot
       ? FARM_RANGE
       : chosen.chest
         ? CHEST_INTERACTION_RANGE
-        : 72;
+        : chosen.monster ? Math.max(72, attackRange) : 72;
   if (chosen.distance > maxRange && !(target && chosen.plot)) return undefined;
   let label = '',
     tool: ItemId | undefined,
@@ -272,7 +273,7 @@ export function interaction(
     };
   } else if (chosen.monster) {
     label = `Atacar ${chosen.name} (${chosen.monster.health}/${chosen.monster.maxHealth} HP)`;
-    if (chosen.distance > PLAYER_ATTACK_RANGE) {
+    if (chosen.distance > attackRange) {
       enabled = false;
       label = 'Aproxime-se para atacar';
     }

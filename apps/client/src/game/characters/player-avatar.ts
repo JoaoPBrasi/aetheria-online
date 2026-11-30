@@ -98,6 +98,8 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       return;
     }
     if (!this.warrior) {
+      this.modular?.hide();
+      this.modularActive = false;
       this.warrior = new WarriorPlayer(this.scene, this);
       for (const sprite of this.layers.values()) sprite.setVisible(false);
       this.weapon.setVisible(false);
@@ -114,6 +116,8 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       return;
     }
     if (!this.mage) {
+      this.modular?.hide();
+      this.modularActive = false;
       this.mage = new MagePlayer(this.scene, this);
       for (const sprite of this.layers.values()) sprite.setVisible(false);
       this.weapon.setVisible(false);
@@ -238,11 +242,15 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       return;
     }
     if (this.mage) {
+      if (state === 'idle') {
+        this.mage.cancelGesture();
+        return;
+      }
       const mapped =
         state === 'hit'
           ? 'hit'
           : state === 'attack' || state === 'cleave' || state === 'iron_thrust'
-            ? 'cast'
+            ? 'attack_01'
             : 'idle';
       this.mage.gesture(mapped, time, durationMs, facing);
       return;
@@ -278,7 +286,7 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
     this.frameKey = '';
   }
   private updateClassAppearance(
-    driver: RoguePlayer | MagePlayer | WarriorPlayer,
+    driver: RoguePlayer | WarriorPlayer,
     time: number,
     facing: Facing,
     look: Cosmetics,
@@ -334,18 +342,18 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
     if (this.mage) {
       this.setPosition(x, y).setDepth(y);
       this.facing = facing;
-      const pose = this.mage.update(time, distance, facing);
+      const pose = this.mage.update(time, distance, facing, look.gender);
       this.state = ['walk', 'run'].includes(this.mage.state) ? 'walk' : 'idle';
-      return { ...pose, frame: this.updateClassAppearance(this.mage, time, pose.facing, look, equipped) ?? pose.frame };
+      return pose;
     }
     if (this.warrior) {
       this.setPosition(x, y).setDepth(y);
       this.facing = facing;
-      const pose = this.warrior.update(time, distance, facing);
+      const pose = this.warrior.update(time, distance, facing, look.gender);
       this.state = ['walk', 'run'].includes(this.warrior.state)
         ? 'walk'
         : 'idle';
-      return { ...pose, frame: this.updateClassAppearance(this.warrior, time, pose.facing, look, equipped) ?? pose.frame };
+      return pose;
     }
     if (distance > 0.02 && distance < 80) {
       this.movingUntil = time + 120;
@@ -441,8 +449,8 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       if (grip && weapon) {
         this.weapon
           .setTexture(
-            weapon === 'oak_staff' ? 'oak-staff-art' : 'player-art',
-            weapon === 'oak_staff' ? undefined : `weapon:${weapon}`,
+            weapon.endsWith('_staff') ? 'oak-staff-art' : 'player-art',
+            weapon.endsWith('_staff') ? undefined : `weapon:${weapon}`,
           )
           .setFlipX(grip.flip)
           .setPosition(grip.x, grip.y)
@@ -451,7 +459,7 @@ export class PlayerAvatar extends Phaser.GameObjects.Container {
       }
       const trail =
         !!weapon &&
-        weapon !== 'oak_staff' &&
+        !weapon.endsWith('_staff') &&
         (state === 'attack' || state === 'cleave') &&
         (pose.frame === 3 || (state === 'cleave' && pose.frame === 4));
       this.trail.setVisible(trail);

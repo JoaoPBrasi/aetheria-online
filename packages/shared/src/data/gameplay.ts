@@ -37,6 +37,8 @@ export const ITEMS = {
   iron_sword: { name: 'Espada de ferro', stack: 1, tool: true },
   daggers: { name: 'Adagas de treino', stack: 1, tool: true },
   oak_staff: { name: 'Cajado de Carvalho', stack: 1, tool: true },
+  apprentice_staff: { name: 'Cajado de Aprendiz', stack: 1, tool: true },
+  apprentice_mantle: { name: 'Manto de Aprendiz', stack: 1, tool: false },
   iron_daggers: { name: 'Adagas de ferro', stack: 1, tool: true },
   bow: { name: 'Arco de treino', stack: 1, tool: true },
   hunting_bow: { name: 'Arco de caça', stack: 1, tool: true },
@@ -57,6 +59,9 @@ export const ITEMS = {
 export type ItemId = keyof typeof ITEMS;
 export { ROASTED_TURNIP_HEAL } from './food.js';
 export const PLAYER_ATTACK_RANGE = 64;
+export function basicAttackRange(characterClass?: string) {
+  return characterClass === 'mage' ? PLAYER_ATTACK_RANGE * 2 : PLAYER_ATTACK_RANGE;
+}
 export const PLAYER_ATTACK_COOLDOWN_MS = 400;
 export const UNARMED_DAMAGE = 20;
 export const WEAPON_DAMAGE = {
@@ -67,6 +72,7 @@ export const WEAPON_DAMAGE = {
   daggers: 22,
   iron_daggers: 32,
   oak_staff: 28,
+  apprentice_staff: 24,
   bow: 24,
   hunting_bow: 36,
 } as const;
@@ -120,6 +126,8 @@ export function combatWeapon({
     inventory.some((item) => item.itemId === 'oak_staff' && item.quantity > 0)
   )
     return 'oak_staff';
+  if (inventory.some((item) => item.itemId === 'apprentice_staff' && item.quantity > 0))
+    return 'apprentice_staff';
   if (
     inventory.some((item) => item.itemId === 'hunting_bow' && item.quantity > 0)
   )
@@ -197,6 +205,8 @@ const recipeIds = [
   'wood_daggers',
   'bone_daggers',
   'oak_staff',
+  'apprentice_staff',
+  'apprentice_mantle',
   'hunting_bow',
   'roasted_turnip',
   'pumpkin_broth',
@@ -215,6 +225,24 @@ export interface CraftingRecipe {
 }
 
 export const CRAFTING_RECIPES: Record<RecipeId, CraftingRecipe> = {
+  apprentice_staff: {
+    id: 'apprentice_staff',
+    name: ITEMS.apprentice_staff.name,
+    station: 'workbench',
+    inputs: [{ itemId: 'wood', quantity: 2 }, { itemId: 'fiber', quantity: 1 }],
+    output: { itemId: 'apprentice_staff', quantity: 1 },
+    profession: 'blacksmith',
+    xp: 8,
+  },
+  apprentice_mantle: {
+    id: 'apprentice_mantle',
+    name: ITEMS.apprentice_mantle.name,
+    station: 'workbench',
+    inputs: [{ itemId: 'fiber', quantity: 3 }],
+    output: { itemId: 'apprentice_mantle', quantity: 1 },
+    profession: 'blacksmith',
+    xp: 8,
+  },
   wood_daggers: {
     id: 'wood_daggers',
     name: 'Adagas de madeira',
@@ -624,6 +652,23 @@ export interface MonsterSnapshot {
 }
 
 export type CombatFeedback =
+  | {
+      kind: 'warrior';
+      playerId: string;
+      x: number;
+      y: number;
+      amount: number;
+      skillId: 'bulwark' | 'taunt';
+      durationMs: number;
+    }
+  | {
+      kind: 'barrier' | 'absorb';
+      playerId: string;
+      x: number;
+      y: number;
+      amount: number;
+      skillId: 'arcane_barrier';
+    }
   | {
       kind: 'strike';
       attackerId: string;

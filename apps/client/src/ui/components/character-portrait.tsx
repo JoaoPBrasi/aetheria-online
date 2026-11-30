@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Cosmetics } from '@aetheria/shared';
+import type { Cosmetics, MageSkillId } from '@aetheria/shared';
+import { MAGE_FOOT_Y, mageFrame, mageSequence } from '../../game/characters/MageAnimations';
+import { warriorFrame, warriorSequence, type WarriorAnimation } from '../../game/characters/WarriorAnimations';
 import {
   poseAt,
   PLAYER_ANIMATIONS,
@@ -46,6 +48,8 @@ export function CharacterPortrait({
   animated = true,
   characterClass,
   weapon,
+  mageSpell,
+  warriorAnimation,
 }: {
   look: Cosmetics;
   direction?: Facing;
@@ -53,6 +57,8 @@ export function CharacterPortrait({
   animated?: boolean;
   characterClass?: string;
   weapon?: string;
+  mageSpell?: MageSkillId;
+  warriorAnimation?: WarriorAnimation;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
@@ -64,7 +70,7 @@ export function CharacterPortrait({
     target.dataset.ready = 'false';
 
     // Determina se deve usar o renderizador de camadas modulares 64x64
-    const isModular = Boolean(
+    const isModular = characterClass !== 'mage' && characterClass !== 'warrior' && Boolean(
       look.gender || look.outfit || look.weapon || !characterClass,
     );
 
@@ -205,15 +211,22 @@ export function CharacterPortrait({
             ? 'warrior'
             : 'rogue';
       void Promise.all([
-        loadPortraitArt(characterClass),
+        loadPortraitArt(characterClass, look.gender),
         characterClass === 'rogue'
           ? loadRogueWeaponPreview(weapon)
           : Promise.resolve(undefined),
       ])
-        .then(([{ image, frames }, weaponArt]) => {
+        .then(([{ image, frames, animations }, weaponArt]) => {
           if (disposed) return;
           setError(false);
           const state = walking ? 'walk' : 'idle';
+          const mageState = mageSpell ?? state;
+          const mageMotion = characterClass === 'mage' && animations
+            ? mageSequence(animations, mageState, direction)
+            : undefined;
+          const warriorState = warriorAnimation ?? state;
+          const warriorMotion = characterClass === 'warrior' && animations
+            ? warriorSequence(animations, warriorState, direction) : undefined;
           const count = animated
             ? isDirectAtlas
               ? walking
@@ -221,7 +234,7 @@ export function CharacterPortrait({
                 : 4
               : PLAYER_ANIMATIONS[state].frames
             : 1;
-          const keys = Array.from({ length: count }, (_, i) =>
+          const keys = warriorMotion?.frames ?? mageMotion?.frames ?? Array.from({ length: count }, (_, i) =>
             isDirectAtlas
               ? `${prefix}-${state}-${direction}-${i}`
               : poseAt(
@@ -246,7 +259,12 @@ export function CharacterPortrait({
           let previous = -1;
           const draw = (time: number) => {
             if (disposed) return;
-            const pose = poseAt(state, direction, reduced ? 0 : time - start);
+            const elapsed = reduced ? 0 : time - start;
+            const pose = warriorMotion && animations
+              ? warriorFrame(animations, warriorState, direction, elapsed % (warriorMotion.durationMs + (warriorAnimation ? 250 : 0)))
+              : mageMotion && animations
+              ? mageFrame(animations, mageState, direction, elapsed % (mageMotion.durationMs + (mageSpell ? 250 : 0)))
+              : poseAt(state, direction, elapsed);
             if (pose.frame !== previous) {
               ctx.clearRect(0, 0, 128, 176);
               ctx.fillStyle = '#10251e80';
@@ -254,11 +272,13 @@ export function CharacterPortrait({
               ctx.ellipse(64, 171, 19, 5, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.save();
-              if (pose.flip && characterClass !== 'rogue') {
+              if (pose.flip && characterClass !== 'rogue' && characterClass !== 'mage') {
                 ctx.translate(128, 0);
                 ctx.scale(-1, 1);
               }
-              ctx.drawImage(
+              if (warriorMotion) ctx.drawImage(sheet, pose.frame * 64, 0, 64, 64, 0, 72, 128, 128);
+              else if (mageMotion) ctx.drawImage(sheet, pose.frame * 64, 0, 64, 64, 0, 168 - MAGE_FOOT_Y * 2, 128, 128);
+              else ctx.drawImage(
                 sheet,
                 pose.frame * 64 + 16,
                 4,
@@ -314,7 +334,7 @@ export function CharacterPortrait({
       disposed = true;
       cancelAnimationFrame(request);
     };
-  }, [look, direction, walking, animated, characterClass, weapon]);
+  }, [look, direction, walking, animated, characterClass, weapon, mageSpell, warriorAnimation]);
 
   return (
     <>
@@ -328,7 +348,7 @@ export function CharacterPortrait({
         aria-label="Prévia animada do personagem"
         data-testid="character-portrait"
         data-direction={direction}
-        data-motion={walking ? 'walk' : 'idle'}
+        data-motion={warriorAnimation ?? mageSpell ?? (walking ? 'walk' : 'idle')}
       />
       {error && (
         <span role="alert">

@@ -1,5 +1,12 @@
 import Phaser from 'phaser';
-import { mageFrame, type MageAnimation, type MageSequences } from './MageAnimations';
+import {
+  MAGE_FOOT_Y,
+  mageAppearance,
+  mageFrame,
+  mageSequence,
+  type MageAnimation,
+  type MageSequences,
+} from './MageAnimations';
 import type { Facing } from './animation';
 
 export class MagePlayer {
@@ -23,9 +30,9 @@ export class MagePlayer {
     const atlasData = scene.cache.json.get('mage-atlas-data');
     this.sequences = atlasData?.animations ?? {};
     this.sprite = scene.add
-      .sprite(0, 0, 'mage-art', 'mage-idle-down-0')
+      .sprite(0, 0, 'mage-male', 'mage-idle-down-0')
       .setScale(2)
-      .setOrigin(0.5, 0.75);
+      .setOrigin(0.5, MAGE_FOOT_Y / 64);
     this.aura = scene.add.graphics();
     parent.add([this.sprite, this.aura]);
   }
@@ -37,7 +44,7 @@ export class MagePlayer {
     facing?: Facing,
     id = '',
   ) {
-    const sequence = this.sequences[`${animation}-${facing ?? 'down'}`];
+    const sequence = mageSequence(this.sequences, animation, facing ?? 'down');
     this.action = {
       id,
       animation,
@@ -47,7 +54,11 @@ export class MagePlayer {
     };
   }
 
-  update(time: number, distance: number, facing: Facing) {
+  cancelGesture() {
+    this.action = undefined;
+  }
+
+  update(time: number, distance: number, facing: Facing, gender?: string) {
     if (distance > 0.02 && distance < 80) {
       this.movedUntil = time + 120;
     }
@@ -77,7 +88,10 @@ export class MagePlayer {
       this.action?.duration,
     );
 
-    this.sprite.setFrame(pose.key);
+    const texture = `mage-${mageAppearance(gender)}`;
+    if (this.sprite.texture.key !== texture && this.sprite.scene.textures.exists(texture))
+      this.sprite.setTexture(texture, pose.key);
+    else this.sprite.setFrame(pose.key);
 
     // Efeito de brilho de mana nos pés durante a conjuração
     this.aura.clear();

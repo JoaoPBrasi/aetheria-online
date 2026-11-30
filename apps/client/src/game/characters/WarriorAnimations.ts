@@ -7,6 +7,9 @@ export type WarriorAnimation =
   | 'slice'
   | 'crush'
   | 'attack_01'
+  | 'shield_bash'
+  | 'bulwark'
+  | 'taunt'
   | 'hit'
   | 'death';
 
@@ -19,6 +22,15 @@ export interface WarriorSequence {
   frameRate: number;
   repeat: number;
   frames: string[];
+  channelLoop?: { start: number; end: number };
+}
+
+export const WARRIOR_ATLAS_PATH = '/sprites/warrior/young-atlas.json';
+export const warriorSheetPath = (gender?: string) => `/sprites/warrior/young-${gender === 'female' ? 'female' : 'male'}.png`;
+
+export function warriorSequence(sequences: WarriorSequences, animation: WarriorAnimation, direction: Facing) {
+  const name = animation === 'attack_01' ? 'slice' : animation;
+  return sequences[`${name}-${direction}`] ?? sequences[`idle-${direction}`] ?? sequences['idle-down'];
 }
 
 export type WarriorSequences = Record<string, WarriorSequence>;
@@ -71,8 +83,16 @@ export function warriorFrame(
     ),
   );
 
-  const frameIndex =
+  let frameIndex =
     sequence.repeat === -1 ? step % length : Math.min(length - 1, step);
+  if (sequence.channelLoop) {
+    const { start, end } = sequence.channelLoop;
+    const tick = Math.floor(Math.max(0, elapsed) * sequence.frameRate / 1000);
+    const release = Math.max(start, Math.round((duration ?? sequence.durationMs) * sequence.frameRate / 1000) - 2);
+    frameIndex = tick < start ? tick : tick < release
+      ? start + (tick - start) % (end - start + 1)
+      : Math.min(length - 1, end + 1 + tick - release);
+  }
 
   return {
     key: sequence.frames[frameIndex] ?? sequence.frames[0]!,

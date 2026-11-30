@@ -41,6 +41,14 @@ export interface EquipmentPieceDefinition {
 export const EQUIPMENT_DEFINITIONS: Partial<
   Record<ItemId, EquipmentPieceDefinition>
 > = {
+  apprentice_mantle: {
+    slot: 'chest',
+    name: 'Manto de Aprendiz',
+    armor: 1,
+    bonusHp: 4,
+    bonusAttack: 0,
+    icon: '🧥',
+  },
   cloth_hood: {
     slot: 'head',
     name: 'Capuz de Pano',
@@ -138,6 +146,7 @@ const BASE_TOOL_IDS = new Set<string>([
   'wood_daggers',
   'bone_daggers',
   'oak_staff',
+  'apprentice_staff',
   'bow',
   'hunting_bow',
 ]);

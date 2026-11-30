@@ -30,6 +30,7 @@ model Character {
   skinColor         String               @default("#e1b68c") @db.VarChar(7)
   eyeColor          String               @default("#2b4d59") @db.VarChar(7)
   hairStyle         String               @default("short")
+  gender            String               @default("male") @db.VarChar(6)
   mapId             String               @default("brumavale")
   x                 Float                @default(1040)
   y                 Float                @default(1040)

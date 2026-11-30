@@ -1,6 +1,8 @@
 import { Client, type Room } from '@colyseus/sdk';
 import {
   ITEMS,
+  isMageSkill,
+  isWarriorSkill,
   type WorldState,
   type GameplaySnapshot,
   type CombatFeedback,
@@ -151,7 +153,8 @@ export class WorldConnection {
             this.lastAction.kind !== 'unequip' &&
             !(
               this.lastAction.kind === 'skill' &&
-              this.lastAction.skillId === 'cleave'
+              typeof this.lastAction.skillId === 'string' &&
+              (this.lastAction.skillId === 'cleave' || isMageSkill(this.lastAction.skillId) || isWarriorSkill(this.lastAction.skillId))
             )
           )
             gameBridge.animateCharacter?.(this.lastAction);
@@ -192,15 +195,18 @@ export class WorldConnection {
         const local =
           room.state.players.get(room.sessionId)?.characterId === characterId;
         const attackerSession =
-          (event.kind === 'strike' || event.kind === 'heal') && !local
+          (event.kind === 'strike' || event.kind === 'heal' || event.kind === 'barrier' || event.kind === 'warrior') && !local
             ? [...room.state.players].find(
                 ([, player]) => player.characterId === characterId,
               )?.[0]
             : undefined;
         gameBridge.combatFeedback?.(event, local, attackerSession);
         if (!local) return;
+        const source = 'source' in event ? event.source : undefined;
         const combatText =
-          event.kind === 'strike'
+          event.kind === 'warrior'
+            ? event.skillId === 'bulwark' ? 'Muralha ativa' : `Provocação · ${event.amount} monstros`
+            : event.kind === 'strike'
             ? event.lethal
               ? 'Alvo derrotado'
               : `${event.amount} de dano causado`
@@ -208,7 +214,11 @@ export class WorldConnection {
               ? `${event.amount} de dano recebido`
               : event.kind === 'dodge'
                 ? 'Esquivou do ataque'
-                : `${event.source === 'skill' ? 'Primeiros Socorros' : event.source === 'food' ? ITEMS.roasted_turnip.name : 'Fogueira'} · +${event.amount} de vida`;
+                : event.kind === 'barrier'
+                  ? 'Barreira Arcana ativa'
+                  : event.kind === 'absorb'
+                    ? `${event.amount} de dano absorvido`
+                    : `${event.skillId === 'heal_pillar' ? 'Pilar Celestial' : source === 'skill' ? 'Primeiros Socorros' : source === 'food' ? ITEMS.roasted_turnip.name : 'Fogueira'} · +${event.amount} de vida`;
         gameBridge.update({ combatText, combatAt: Date.now() });
       });
       room.onMessage('gameplayError', (message: string) => {

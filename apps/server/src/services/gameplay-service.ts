@@ -2,7 +2,7 @@ import {
   GameActionSchema,
   RESOURCES,
   combatWeapon,
-  PLAYER_ATTACK_RANGE,
+  basicAttackRange,
   PLAYER_ATTACK_COOLDOWN_MS,
   UNARMED_DAMAGE,
   WEAPON_DAMAGE,
@@ -14,6 +14,10 @@ import {
   COMBAT_SKILLS,
   calculateSkillDamage,
   type SkillId,
+  isMageSkill,
+  isWarriorSkill,
+  WARRIOR_CONFIG,
+  MAGE_CONFIG,
   type CombatFeedback,
   type GameplaySnapshot,
   type FoodId,
@@ -143,16 +147,16 @@ export class GameplayService {
           if (!monster) throw new Error('Monstro não encontrado.');
           if (monster.state === 'dead' || monster.health <= 0)
             throw new Error('Monstro já derrotado.');
+          if (Date.now() < (this.attackReadyAt.get(id) ?? 0))
+            throw new Error('Aguarde o golpe anterior.');
+          const equipment = await this.repository.execute(id);
           const current = getPosition();
           if (
             !current ||
             Math.hypot(monster.x - current.x, monster.y - current.y) >
-              PLAYER_ATTACK_RANGE
+              basicAttackRange(equipment.class)
           )
             throw new Error('Monstro fora de alcance.');
-          if (Date.now() < (this.attackReadyAt.get(id) ?? 0))
-            throw new Error('Aguarde o golpe anterior.');
-          const equipment = await this.repository.execute(id);
           const rogueState =
             equipment.class === 'rogue' ? this.stateFor(equipment) : undefined;
           if (rogueState && rogueState.globalUntil > Date.now())
@@ -265,6 +269,10 @@ export class GameplayService {
         }
         if (equipment.class === 'rogue')
           throw new RogueActionError('Esta habilidade não pertence ao Ladino.');
+        if (isMageSkill(action.skillId) && equipment.class !== 'mage')
+          throw new Error('Esta habilidade pertence ao Mago.');
+        if (isWarriorSkill(action.skillId) && equipment.class !== 'warrior')
+          throw new Error('Esta habilidade pertence ao Guerreiro.');
         const skill = Object.values(COMBAT_SKILLS).find(
           (definition) => definition.id === action.skillId,
         );
@@ -313,6 +321,23 @@ export class GameplayService {
             position,
           );
           playerSkills.set(action.skillId, now + skill.cooldownMs);
+          onStrike?.({
+            kind: 'barrier', playerId: id, x: position.x, y: position.y,
+            amount: MAGE_CONFIG.barrierAbsorption, skillId: 'arcane_barrier',
+          });
+          return snapshot;
+        }
+
+        if (action.skillId === 'bulwark' || action.skillId === 'taunt') {
+          const snapshot = await this.repository.execute(id, action, undefined, position);
+          const current = getPosition();
+          playerSkills.set(action.skillId, now + skill.cooldownMs);
+          if (!current || (current.health !== undefined && current.health <= 0)) return snapshot;
+          const durationMs = action.skillId === 'bulwark' ? WARRIOR_CONFIG.bulwarkDurationMs : WARRIOR_CONFIG.tauntDurationMs;
+          const amount = action.skillId === 'taunt'
+            ? this.monstersManager.taunt(id, current, skill.range, durationMs)
+            : 0;
+          onStrike?.({ kind: 'warrior', playerId: id, x: current.x, y: current.y, amount, skillId: action.skillId, durationMs });
           return snapshot;
         }
 
@@ -421,6 +446,7 @@ export class GameplayService {
             current,
           );
           this.monstersManager.takeDamage(monster.id, damage, id);
+          if (action.skillId === 'shield_bash') this.monstersManager.stun(monster.id, WARRIOR_CONFIG.shieldStunMs);
           if (action.skillId === 'concussive_shot') {
             this.monstersManager.applySlow(monster.id, 0.5, 3500);
           } else if (action.skillId === 'snare_trap') {

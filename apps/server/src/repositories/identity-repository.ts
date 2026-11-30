@@ -95,15 +95,14 @@ export class IdentityRepository {
         'CHARACTER_REQUIRED',
         'Crie seu personagem primeiro.',
       );
-    const { clothingColor, hairColor, skinColor, eyeColor, hairStyle } =
+    const { clothingColor, hairColor, skinColor, eyeColor, hairStyle, gender } =
       parsed.data;
     const updated = await this.db.character.update({
       where: { id: account.character.id },
-      data: { clothingColor, hairColor, skinColor, eyeColor, hairStyle },
+      data: { clothingColor, hairColor, skinColor, eyeColor, hairStyle, gender },
     });
     return CharacterSummarySchema.parse({
       ...updated,
-      gender: parsed.data.gender,
       outfit: parsed.data.outfit,
       weapon: parsed.data.weapon,
     });
@@ -160,6 +159,8 @@ export class IdentityRepository {
     if (charClass === 'warrior') {
       initialEquipment.push({ slot: 'tool', itemId: 'iron_sword' });
     } else if (charClass === 'mage') {
+      initialEquipment.push({ slot: 'tool', itemId: 'apprentice_staff' });
+      initialEquipment.push({ slot: 'chest', itemId: 'apprentice_mantle' });
       initialEquipment.push({ slot: 'accessory', itemId: 'forest_amulet' });
       initialEquipment.push({ slot: 'head', itemId: 'cloth_hood' });
     } else if (charClass === 'rogue') {
@@ -180,6 +181,7 @@ export class IdentityRepository {
           skinColor: parsed.data.skinColor,
           eyeColor: parsed.data.eyeColor,
           hairStyle: parsed.data.hairStyle,
+          gender: parsed.data.gender,
           attributes: initialAttributes,
           skills: { create: INITIAL_SKILLS },
           equipment: {

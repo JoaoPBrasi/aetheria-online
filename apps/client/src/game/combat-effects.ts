@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { MONSTERS, type CombatFeedback, type WeaponId } from '@aetheria/shared';
+import { showMageProjectile } from './mage-effects';
 import { isIronThrust } from './characters/animation';
 
 export type ToolEffectKind =
@@ -12,7 +13,7 @@ export type ToolEffectKind =
   | 'sword'
   | 'collect';
 
-function showMeleeImpact(
+export function showMeleeImpact(
   scene: Phaser.Scene,
   x: number,
   y: number,
@@ -90,11 +91,13 @@ export function showCombatEffect(
   local: boolean,
 ) {
   const healing = event.kind === 'heal';
-  const isCrit = !!event.isCrit;
+  const isCrit = 'isCrit' in event && !!event.isCrit;
 
   let textLabel =
     event.kind === 'dodge'
       ? 'Esquivou'
+      : event.kind === 'absorb'
+        ? `Absorveu ${event.amount}`
       : healing
         ? `+${event.amount} HP`
         : `−${event.amount}`;
@@ -181,40 +184,12 @@ export function showCombatEffect(
     );
     return;
   }
-  const swing = scene.add.graphics().setDepth(5002);
-
-  if (event.skillId === 'magic_dart') {
-    const dart = scene.add
-      .sprite(event.origin.x, event.origin.y - 14, 'vfx-magic-dart', 0)
-      .setOrigin(0.5, 0.5)
-      .setScale(0.7)
-      .setDepth(5002)
-      .play('vfx-magic-dart-fly');
-    const distance = Math.hypot(
-      event.x - event.origin.x,
-      event.y - event.origin.y,
-    );
-    const duration = Math.min(650, Math.max(340, distance * 1.8));
-
-    scene.tweens.add({
-      targets: dart,
-      x: event.x,
-      y: event.y - 14,
-      duration,
-      ease: 'Linear',
-      onComplete: () => {
-        dart.destroy();
-        const impact = scene.add
-          .sprite(event.x, event.y - 14, 'vfx-arcane-impact', 0)
-          .setOrigin(0.5, 0.5)
-          .setScale(0.75)
-          .setDepth(5002)
-          .play('vfx-arcane-impact-hit');
-        impact.once('animationcomplete', () => impact.destroy());
-      },
-    });
+  if (event.skillId === 'magic_dart' || event.skillId === 'fireball') {
+    showMageProjectile(scene, event.skillId, event.origin, event);
     return;
-  } else if (event.skillId === 'charge' && event.dashFrom) {
+  }
+  const swing = scene.add.graphics().setDepth(5002);
+  if (event.skillId === 'charge' && event.dashFrom) {
     swing.lineStyle(7, 0xedbc77, 0.65);
     swing.lineBetween(
       event.dashFrom.x,

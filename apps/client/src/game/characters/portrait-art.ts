@@ -1,6 +1,8 @@
 import type { Cosmetics } from '@aetheria/shared';
 import { rogueMaterial } from '@aetheria/shared';
 import type { RogueSequences } from './RogueAnimations';
+import { MAGE_ATLAS_PATH, mageAppearance, mageSheetPath, type MageSequences } from './MageAnimations';
+import { WARRIOR_ATLAS_PATH, warriorSheetPath } from './WarriorAnimations';
 const weaponPreviews = new Map<
   string,
   Promise<{ image: HTMLImageElement; sequences: RogueSequences }>
@@ -30,13 +32,14 @@ export function loadRogueWeaponPreview(weapon?: string) {
 }
 import { appearanceLayers } from './animation';
 type Frame = { frame: { x: number; y: number; w: number; h: number } };
+type PortraitArt = { image: HTMLImageElement; frames: Record<string, Frame>; animations?: MageSequences };
 let loading:
-  | Promise<{ image: HTMLImageElement; frames: Record<string, Frame> }>
+  | Promise<PortraitArt>
   | undefined;
 let rogueLoading: typeof loading;
-let mageLoading: typeof loading;
-let warriorLoading: typeof loading;
-export function loadPortraitArt(characterClass?: string | boolean) {
+const mageLoading = new Map<string, Promise<PortraitArt>>();
+const warriorLoading = new Map<string, Promise<PortraitArt>>();
+export function loadPortraitArt(characterClass?: string | boolean, gender?: string) {
   const className =
     typeof characterClass === 'string'
       ? characterClass
@@ -65,45 +68,43 @@ export function loadPortraitArt(characterClass?: string | boolean) {
     return rogueLoading;
   }
   if (className === 'mage') {
-    if (!mageLoading)
-      mageLoading = (async () => {
+    const variant = mageAppearance(gender);
+    if (!mageLoading.has(variant))
+      mageLoading.set(variant, (async () => {
         const image = new Image();
-        image.src = '/sprites/mage/mage-atlas.png';
+        image.src = mageSheetPath(variant);
         const [response] = await Promise.all([
-          fetch('/sprites/mage/mage-atlas.json'),
+          fetch(MAGE_ATLAS_PATH),
           image.decode(),
         ]);
         if (!response.ok) throw new Error('Não foi possível carregar o Mago.');
-        return {
-          image,
-          frames: (await response.json()).frames as Record<string, Frame>,
-        };
+        const atlas = await response.json() as Omit<PortraitArt, 'image'>;
+        return { image, ...atlas };
       })().catch((error) => {
-        mageLoading = undefined;
+        mageLoading.delete(variant);
         throw error;
-      });
-    return mageLoading;
+      }));
+    return mageLoading.get(variant)!;
   }
   if (className === 'warrior') {
-    if (!warriorLoading)
-      warriorLoading = (async () => {
+    const variant = mageAppearance(gender);
+    if (!warriorLoading.has(variant))
+      warriorLoading.set(variant, (async () => {
         const image = new Image();
-        image.src = '/sprites/warrior/warrior-atlas.png';
+        image.src = warriorSheetPath(variant);
         const [response] = await Promise.all([
-          fetch('/sprites/warrior/warrior-atlas.json'),
+          fetch(WARRIOR_ATLAS_PATH),
           image.decode(),
         ]);
         if (!response.ok)
           throw new Error('Não foi possível carregar o Guerreiro.');
-        return {
-          image,
-          frames: (await response.json()).frames as Record<string, Frame>,
-        };
+        const atlas = await response.json() as Omit<PortraitArt, 'image'>;
+        return { image, ...atlas };
       })().catch((error) => {
-        warriorLoading = undefined;
+        warriorLoading.delete(variant);
         throw error;
-      });
-    return warriorLoading;
+      }));
+    return warriorLoading.get(variant)!;
   }
   if (!loading)
     loading = (async () => {

@@ -1,12 +1,15 @@
 import {
   CLASSES,
   CHARACTER_CLASSES,
+  MAGE_SKILLS,
+  type MageSkillId,
   type CharacterClass,
   type Cosmetics,
 } from '@aetheria/shared';
 import { useState } from 'react';
 import { CharacterPortrait } from './character-portrait';
 import type { Facing } from '../../game/characters/animation';
+import type { WarriorAnimation } from '../../game/characters/WarriorAnimations';
 export { CharacterPortrait } from './character-portrait';
 
 const palettes = {
@@ -67,6 +70,10 @@ export function CharacterCustomizer({
 }) {
   const [direction, setDirection] = useState<Facing>('down');
   const [walking, setWalking] = useState(false);
+  const [mageSpell, setMageSpell] = useState<MageSkillId>();
+  const mage = selectedClass === 'mage';
+  const warrior = selectedClass === 'warrior';
+  const [warriorAnimation, setWarriorAnimation] = useState<WarriorAnimation>();
 
   return (
     <div className="character-workshop">
@@ -112,6 +119,8 @@ export function CharacterCustomizer({
             look={look}
             direction={direction}
             walking={walking}
+            mageSpell={mage ? mageSpell : undefined}
+            warriorAnimation={warrior ? warriorAnimation : undefined}
           />
           <div
             className="portrait-directions"
@@ -141,16 +150,49 @@ export function CharacterCustomizer({
             className="portrait-motion"
             type="button"
             aria-pressed={walking}
-            onClick={() => setWalking(!walking)}
+            onClick={() => {
+              setWalking(!walking);
+              setMageSpell(undefined);
+              setWarriorAnimation(undefined);
+            }}
           >
             {walking ? 'Parar caminhada' : 'Testar caminhada'}
           </button>
+          {mage && (
+            <label>
+              Feitiço de demonstração
+              <select value={mageSpell ?? ''} onChange={(event) => {
+                setMageSpell((event.target.value || undefined) as MageSkillId | undefined);
+                setWalking(false);
+              }}>
+                <option value="">Nenhum</option>
+                {Object.values(MAGE_SKILLS).map((spell) => (
+                  <option key={spell.id} value={spell.id}>{spell.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {warrior && <label>
+            Animação do Guerreiro
+            <select value={warriorAnimation ?? ''} onChange={event => {
+              setWarriorAnimation((event.target.value || undefined) as WarriorAnimation | undefined);
+              setWalking(false);
+            }}>
+              <option value="">Repouso</option>
+              <option value="run">Corrida</option>
+              <option value="slice">Ataque</option>
+              <option value="crush">Golpe pesado</option>
+              <option value="shield_bash">Golpe de escudo</option>
+              <option value="bulwark">Muralha</option>
+              <option value="taunt">Provocação</option>
+            </select>
+          </label>}
           <small>O mesmo sprite utilizado no jogo</small>
         </div>
 
         <div className="color-options">
           <fieldset className="modular-options-group">
-            <legend>Peças Modulares</legend>
+            <legend>{mage ? 'Visual do aprendiz' : warrior ? 'Visual do guerreiro' : 'Peças Modulares'}</legend>
             <div className="modular-controls-grid">
               <label>
                 Corpo
@@ -169,7 +211,7 @@ export function CharacterCustomizer({
                 </select>
               </label>
 
-              <label>
+              {!mage && !warrior && <><label>
                 Cabelo
                 <select
                   aria-label="Estilo de cabelo"
@@ -223,9 +265,11 @@ export function CharacterCustomizer({
                   <option value="none">Nenhuma (Desarmado)</option>
                 </select>
               </label>
+              </>}
             </div>
           </fieldset>
 
+          {!mage && !warrior && <>
           {(
             [
               ['clothingColor', 'Cor da roupa'],
@@ -280,6 +324,7 @@ export function CharacterCustomizer({
           >
             Aleatorizar aparência
           </button>
+          </>}
         </div>
       </div>
     </div>

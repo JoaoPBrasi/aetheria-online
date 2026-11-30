@@ -87,7 +87,7 @@ export class ModularAvatar {
         : look.hairStyle === 'short'
           ? 'cabelo-curto'
           : 'rabo-de-cavalo',
-      equipped === 'oak_staff'
+      equipped?.endsWith('_staff')
         ? 'cajado'
         : equipped?.includes('axe')
           ? 'machado'

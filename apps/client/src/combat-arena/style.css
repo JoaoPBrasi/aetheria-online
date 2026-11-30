@@ -1,0 +1,163 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #e8e5d9;
+  background: #111b21;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  padding: 18px 5vw;
+  border-bottom: 1px solid #35464c;
+  background: #17252b;
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #b8cbab;
+}
+h1 {
+  font:
+    600 25px Georgia,
+    serif;
+  margin: 5px 0;
+}
+p {
+  margin: 0;
+  color: #a6b8bb;
+  font-size: 13px;
+}
+.settings {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+label {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+  color: #adbdc0;
+}
+select,
+button,
+a {
+  font: inherit;
+  color: #e8e5d9;
+  background: #263a40;
+  border: 1px solid #53655d;
+  border-radius: 5px;
+  padding: 8px 12px;
+}
+button,
+a {
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: none;
+}
+button:hover,
+a:hover {
+  background: #39504d;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+main {
+  width: min(1040px, 96vw);
+  margin: 14px auto 0;
+}
+.arena-bar,
+.meters {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 4px;
+  font-size: 13px;
+}
+.arena-bar {
+  color: #b9d5c5;
+}
+#network {
+  font-variant-numeric: tabular-nums;
+  color: #96aeb8;
+}
+#arena {
+  width: 100%;
+  aspect-ratio: 3/2;
+  max-height: calc(100dvh - 270px);
+  min-height: 280px;
+  background: #1c2d30;
+  overflow: hidden;
+  border: 1px solid #566556;
+  border-radius: 8px;
+}
+#arena canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.meters {
+  color: #e5c788;
+  flex-wrap: wrap;
+}
+#feedback {
+  min-height: 27px;
+  text-align: center;
+  color: #c5dddb;
+}
+footer {
+  padding: 12px 5vw 18px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #a6b8bb;
+  font-size: 12px;
+}
+kbd {
+  font: 11px system-ui;
+  color: #f1ead8;
+  padding: 3px 5px;
+  border: 1px solid #526265;
+  border-radius: 3px;
+}
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid #e5c788;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  header {
+    padding: 12px;
+    align-items: start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  .settings {
+    gap: 7px;
+  }
+  #arena {
+    max-height: none;
+  }
+  .meters {
+    font-size: 11px;
+  }
+  footer {
+    padding: 10px;
+  }
+}

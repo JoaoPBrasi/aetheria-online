@@ -22,6 +22,9 @@ import {
   equippedWeapon,
   type CharacterAttributes,
   ROGUE_CONFIG,
+  MAGE_CONFIG,
+  WARRIOR_CONFIG,
+  absorbMageDamage,
 } from '@aetheria/shared';
 import { RogueActionError } from '../services/RogueAbilitySystem.js';
 import type { IdentityRepository } from '../repositories/identity-repository.js';
@@ -36,6 +39,7 @@ export class WorldRoom extends Room<{
   private lastSync = new Map<string, number>();
   private lastCombat = new Map<string, number>();
   private eating = new Set<string>();
+  private mageBarriers = new Map<string, { remaining: number; until: number }>();
   private lastChat = new Map<string, number>();
   private pendingSaves = new Map<
     string,
@@ -158,6 +162,12 @@ export class WorldRoom extends Room<{
               p.health += amount;
               event = { ...event, amount };
             }
+            if (event.kind === 'warrior' && event.skillId === 'bulwark' && p.connected && p.health > 0)
+              p.bulwarkUntil = Date.now() + event.durationMs;
+            if (event.kind === 'barrier' && p.connected && p.health > 0)
+              this.mageBarriers.set(client.sessionId, {
+                remaining: event.amount, until: Date.now() + MAGE_CONFIG.barrierDurationMs,
+              });
             if (event.kind === 'strike' && event.skillId === 'charge') {
               p.x = event.origin.x;
               p.y = event.origin.y;
@@ -342,6 +352,8 @@ export class WorldRoom extends Room<{
     let monsterBroadcastCounter = 0;
     this.setSimulationInterval(() => {
       const now = Date.now();
+      for (const [id, barrier] of this.mageBarriers)
+        if (barrier.until <= now) this.mageBarriers.delete(id);
       if (this.gameplay.forage.tick(Date.now()))
         this.broadcast('forage', this.gameplay.forage.nodes());
       for (const [id, player] of this.state.players) {
@@ -428,7 +440,18 @@ export class WorldRoom extends Room<{
           }
           const meal = activeFoodBuff(player.foodBuff, player.foodBuffUntil, now);
           const defense = (stats?.defense ?? 0) + (meal?.defense ?? 0);
-          const finalDamage = Math.max(1, hit.damage - defense);
+          const barrier = this.mageBarriers.get(hit.sessionId);
+          const guardedDamage = Math.max(1, Math.round((hit.damage - defense) *
+            (player.bulwarkUntil > now ? WARRIOR_CONFIG.bulwarkDamageMultiplier : 1)));
+          const impact = absorbMageDamage(guardedDamage, barrier, now);
+          if (barrier && impact.remaining > 0) barrier.remaining = impact.remaining;
+          else if (barrier) this.mageBarriers.delete(hit.sessionId);
+          if (impact.absorbed > 0) this.sendCombat({
+            kind: 'absorb', playerId: player.characterId, x: player.x, y: player.y,
+            amount: impact.absorbed, skillId: 'arcane_barrier',
+          });
+          const finalDamage = impact.damage;
+          if (finalDamage === 0) continue;
           this.gameplay.rogue.breakStealth(player.characterId);
           this.sendCombat({
             kind: 'hurt',
@@ -439,6 +462,7 @@ export class WorldRoom extends Room<{
           });
           player.health = Math.max(0, player.health - finalDamage);
           if (player.health <= 0) {
+            player.bulwarkUntil = 0;
             this.gameplay.cancelRogue(player.characterId, 'Personagem derrotado.');
             player.deadUntil = now + ROGUE_CONFIG.respawnDelayMs;
             this.broadcast('rogueAbility', { phase: 'start', actorId: player.characterId, actionId: crypto.randomUUID(), animation: 'death', serverTime: now, durationMs: ROGUE_CONFIG.respawnDelayMs, direction: player.direction, origin: { x: player.x, y: player.y }, destination: { x: player.x, y: player.y } });
@@ -557,6 +581,7 @@ export class WorldRoom extends Room<{
     player.skinColor = character.skinColor;
     player.eyeColor = character.eyeColor ?? '#2b4d59';
     player.hairStyle = character.hairStyle;
+    player.gender = character.gender ?? 'male';
     const stats = calculateCharacterStats(
       snapshot?.equipment ?? [],
       undefined,
@@ -590,6 +615,7 @@ export class WorldRoom extends Room<{
   async onLeave(client: Client) {
     this.lastSync.delete(client.sessionId);
     this.lastCombat.delete(client.sessionId);
+    this.mageBarriers.delete(client.sessionId);
     this.lastChat.delete(client.sessionId);
     this.inputs.delete(client.sessionId);
     const player = this.state.players.get(client.sessionId);

@@ -1,0 +1,50 @@
+# Arena de combate com mira livre
+
+Protótipo de 29/11/2026, na branch `release`. A prioridade é testar resposta dos controles, ritmo e legibilidade antes de produzir novas imagens.
+
+## Acesso
+
+Execute `pnpm dev` e abra `http://localhost:5175/combat-arena.html`, ou o link **Experimentar combate com mira livre** na tela inicial de desenvolvimento. O servidor precisa de `DEV_IDENTITY_ENABLED=true`, como o ambiente local existente. Cada acesso cria uma sala individual descartável; a arena não altera personagens, equipamentos, XP ou inventário do mundo.
+
+## Controles e regras
+
+| Controle | Resultado |
+| --- | --- |
+| WASD | Movimento normalizado, independente da mira |
+| Mouse | Mira contínua; orientação fixada no início de cada golpe |
+| Clique esquerdo | Ataque; outro clique perto do fim encadeia o próximo golpe |
+| Botão direito mantido | Defesa frontal de 120 graus |
+| Espaço | Esquiva na direção do movimento ou, parado, da mira |
+| R / Reiniciar | Restaura a vida e o estado de ambos os combatentes |
+
+- Combo: três golpes de 360, 360 e 530 ms. Danos 18, 24 e 36; alcances 82, 88 e 98 pixels. O terceiro usa o golpe pesado e atordoa por 350 ms.
+- Buffer de um ataque por 180 ms; janela de continuação após o golpe de 450 ms. O próximo golpe pode usar uma nova mira.
+- Movimento normal de 240 px/s; ataques usam 65% e defesa 50% dessa velocidade.
+- Esquiva de 240 ms, velocidade 620 px/s, recarga de 700 ms; invulnerabilidade entre 20 e 180 ms. Pode cancelar recuperação, respeita pilares e limites.
+- Defesa reduz o ataque inimigo de 18 para 4 de dano. Ativá-la nos 150 ms anteriores ao impacto produz aparo sem dano e atordoa por 700 ms. Manter o botão não renova o aparo.
+- Inimigo anuncia direção por 700 ms antes do golpe; depois oferece recuperação de 600 ms. É possível sair da área, aparar, bloquear ou esquivar.
+
+## Arquitetura e apresentação
+
+- `packages/shared/src/data/arena-combat.ts`: contrato Zod, parâmetros e geometria reutilizada na colisão/previsão.
+- `apps/server/src/services/arena-combat-service.ts`: simulação e dano autoritativos. A sala executa passos de 60 Hz e publica snapshots a 20 Hz.
+- `apps/server/src/rooms/combat-arena-room.ts`: limites de entrada, sequência, reinício e ping. Comandos sem atualização expiram em 300 ms.
+- `apps/client/src/combat-arena/main.ts`: movimento e início de ação previstos localmente, correção gradual com snapshots, efeitos e HUD. Vida e resultados vêm exclusivamente do servidor.
+- A rota de reserva é restrita ao modo de identidade de desenvolvimento, com limite por IP e teto de 32 salas incluindo reservas em andamento.
+
+O **Sprite original** é a opção inicial para as duas variantes de personagem. O seletor **Animação** permite comparar com a pixel art articulada e inspecionar as juntas. A folha de peças `art/sprites/warrior/warrior-rig-parts-v1.png` segue o conceito do Guerreiro jovem. Quadril e tronco partem de uma raiz nos pés. Espada e escudo seguem os encaixes das mãos.
+
+O corte acompanha a janela ativa da ação e se dissipa durante a recuperação. O segundo golpe muda o sentido do rastro e o terceiro tem um arco mais largo. A esquiva deixa imagens residuais. Golpes confirmados produzem faíscas, som e uma pausa curta na pose. O slime usa o aviso no chão e comprime o corpo durante a preparação. Os cones do Guerreiro ficam disponíveis no modo com juntas para inspeção.
+
+- `warrior-rig-pose.ts` calcula as poses na escala da arena. A passada avança pela distância percorrida e o pé de apoio compensa o deslocamento da raiz. As pernas aceitam movimento lateral e para trás. A torção entre tronco e quadril é limitada a 60 graus.
+- `warrior-rig.ts` projeta as juntas na visão superior e desenha as peças na ordem de profundidade. A cabeça e a armadura têm vistas de frente, de costas e de perfil. O perfil é espelhado ao virar para a esquerda.
+- `scripts/build-warrior-rig.mjs` recorta as 16 peças e monta o atlas transparente de 192 × 192 px. O cliente usa o PNG e o JSON `rig-parts-v1` em `apps/client/public/sprites/warrior/`.
+- Os três golpes usam os mesmos tempos de preparação, impacto e recuperação da arena. O segundo inverte o corte e o terceiro eleva a espada. A defesa leva o escudo para a frente sem interromper a passada. Na esquiva o corpo abaixa usando a duração da ação.
+
+A previsão é visual. Com latência, a defesa depende do instante em que a intenção chega ao servidor.
+
+## Validação
+
+`node scripts/test-combat-arena.mjs` executa testes reais de navegador contra `pnpm dev`, com 0, 100 e 180 ms adicionais de RTT. O atraso selecionado é dividido igualmente entre envio e recebimento. Verifica movimento previsto/confirmado, parada, esquiva, combo completo, defesa, perda de foco e ausência de exceções JavaScript. A captura fica em `work/combat-arena.png`.
+
+Os testes de serviço cobrem entradas inválidas, duplicação, expiração, colisão, arco, obstrução, direção fixa, dano único por golpe, combo, esquiva, aparo, bloqueio, morte, reinício e limites de reservas. A validação manual de sensação de controle continua sendo o critério para migrar as regras ao mundo principal.

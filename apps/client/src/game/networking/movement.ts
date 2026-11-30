@@ -20,6 +20,7 @@ export const movement = {
   direction: 'down' as Facing,
   seq: 0,
   speed: BASE_MOVEMENT_SPEED,
+  bulwarkUntil: 0,
   pending: [] as MovementInput[],
   remotes: new Map<
     string,
@@ -33,6 +34,8 @@ export const movement = {
       skinColor: string;
       eyeColor: string;
       hairStyle: string;
+      gender?: Cosmetics['gender'];
+      bulwarkUntil?: number;
       direction: Facing;
       weapon?: WeaponId;
       class: string; health: number; stealthUntil: number; poisonUntil: number; speed: number;
@@ -43,6 +46,7 @@ export const movement = {
     this.pending = [];
     this.seq = 0;
     this.speed = BASE_MOVEMENT_SPEED;
+    this.bulwarkUntil = 0;
     this.remotes.clear();
     this.send = undefined;
     this.position = { ...WORLD_SPAWN };
@@ -76,9 +80,11 @@ export const movement = {
         skinColor: player.skinColor,
         eyeColor: player.eyeColor || '#2b4d59',
         hairStyle: player.hairStyle as Cosmetics['hairStyle'],
+        gender: player.gender === 'female' ? 'female' : 'male',
       };
       this.seq = Math.max(this.seq, player.ack);
       this.speed = player.movementSpeed ?? BASE_MOVEMENT_SPEED;
+      this.bulwarkUntil = player.bulwarkUntil ?? 0;
       this.pending = this.pending.filter((i) => i.seq > player.ack);
       this.position = { x: player.x, y: player.y };
       this.direction = validFacing(player.direction);
@@ -111,6 +117,8 @@ export const movement = {
         skinColor: p.skinColor,
         eyeColor: p.eyeColor || '#2b4d59',
         hairStyle: p.hairStyle,
+        gender: p.gender === 'female' ? 'female' : 'male',
+        bulwarkUntil: p.bulwarkUntil ?? 0,
         direction: validFacing(p.direction),
         weapon: p.weapon || undefined,
         class: p.class, health: p.health, stealthUntil: p.stealthUntil, poisonUntil: p.poisonUntil, speed: p.movementSpeed,

@@ -65,17 +65,6 @@ export const COMBAT_SKILLS: Record<SkillId, SkillDefinition> = {
     type: 'heal',
     healAmount: 35,
   },
-  magic_dart: {
-    id: 'magic_dart',
-    name: 'Dardo Arcano',
-    icon: '⚡',
-    description:
-      'Dispara um projétil veloz de energia mágica à distância causando 25 de dano.',
-    cooldownMs: 4000,
-    range: 200,
-    type: 'ranged',
-    baseDamage: 25,
-  },
 };
 
 export const HOTBAR_SKILL_IDS: readonly SkillId[] = [

@@ -4,7 +4,7 @@ export const MAGE_CONFIG = {
   maxMana: 100,
   manaPerSecond: 6,
   intellectSpellDamage: 1.5,
-  castRange: 220,
+  castRange: 400,
   barrierAbsorption: 50,
   barrierDurationMs: 8000,
 } as const;
@@ -21,18 +21,27 @@ export type MageSkillId = (typeof MAGE_SKILL_IDS)[number];
 export const isMageSkill = (id: string): id is MageSkillId =>
   (MAGE_SKILL_IDS as readonly string[]).includes(id);
 
+export function absorbMageDamage(
+  damage: number,
+  barrier: { remaining: number; until: number } | undefined,
+  now: number,
+) {
+  const absorbed = barrier && barrier.until > now ? Math.min(damage, barrier.remaining) : 0;
+  const remaining = absorbed > 0 ? barrier!.remaining - absorbed : 0;
+  return { damage: damage - absorbed, absorbed, remaining };
+}
+
 export const MAGE_SKILLS = {
   magic_dart: {
     id: 'magic_dart',
     name: 'Dardo Arcano',
     icon: '⚡',
     description:
-      'Dispara um orbe veloz de energia mágica concentrada que persegue o alvo causando 30 de dano.',
-    cooldownMs: 2500,
-    energyCost: 15,
-    range: 220,
+      'Dispara um projétil veloz de energia mágica à distância causando 25 de dano.',
+    cooldownMs: 4000,
+    range: MAGE_CONFIG.castRange,
     type: 'ranged',
-    baseDamage: 30,
+    baseDamage: 25,
   },
   fireball: {
     id: 'fireball',
@@ -42,7 +51,7 @@ export const MAGE_SKILLS = {
       'Conjura e projeta uma esfera flamejante explosiva que detona no alvo causando 50 de dano ígneo.',
     cooldownMs: 6000,
     energyCost: 35,
-    range: 180,
+    range: 360,
     type: 'ranged',
     baseDamage: 50,
   },

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Aetheria · Arena de combate</title>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="eyebrow">AETHERIA · LABORATÓRIO</span>
+        <h1>Arena de combate</h1>
+        <p>Mira livre · treino sem progressão</p>
+      </div>
+      <div class="settings">
+        <label
+          >Personagem<select id="gender">
+            <option value="male">Guerreiro</option>
+            <option value="female">Guerreira</option>
+          </select></label
+        >
+        <label
+          >Animação<select id="animation">
+            <option value="sprite">Sprite original</option>
+            <option value="rig">Pixel art articulada</option>
+            <option value="joints">Pixel art com juntas</option>
+          </select></label
+        >
+        <label
+          >Latência adicional<select id="latency">
+            <option value="0">0 ms</option>
+            <option value="100">100 ms</option>
+            <option value="180">180 ms</option>
+          </select></label
+        >
+        <button id="restart" disabled>Reiniciar (R)</button
+        ><a href="/">Voltar ao jogo</a>
+      </div>
+    </header>
+    <main>
+      <div class="arena-bar">
+        <span id="status" role="status">Conectando à arena…</span
+        ><span id="network">—</span>
+      </div>
+      <div
+        id="arena"
+        aria-label="Arena de combate. Use WASD, mouse e espaço."
+      ></div>
+      <div class="meters">
+        <span id="health">Vida —</span><span id="combo">Combo —</span
+        ><span id="dodge">Esquiva —</span><span id="enemy">Oponente —</span>
+      </div>
+      <p id="feedback" role="status">
+        Entre na arena e experimente os controles.
+      </p>
+    </main>
+    <footer>
+      <span><kbd>W A S D</kbd> mover</span><span><kbd>Mouse</kbd> mirar</span
+      ><span><kbd>Esquerdo</kbd> combo</span
+      ><span><kbd>Direito</kbd> defender / aparar</span
+      ><span><kbd>Espaço</kbd> esquivar</span
+      ><span>Clique novamente durante o golpe para encadear.</span>
+    </footer>
+    <script type="module" src="/src/combat-arena/main.ts"></script>
+  </body>
+</html>

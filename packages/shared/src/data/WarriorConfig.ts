@@ -8,6 +8,10 @@ export const WARRIOR_CONFIG = {
   decayDelayMs: 5000,
   baseCritChance: 0.15,
   critMultiplier: 1.5,
+  bulwarkDurationMs: 6000,
+  bulwarkDamageMultiplier: 0.5,
+  tauntDurationMs: 3000,
+  shieldStunMs: 1000,
 } as const;
 
 export const WARRIOR_SKILL_IDS = [
@@ -15,6 +19,9 @@ export const WARRIOR_SKILL_IDS = [
   'charge',
   'slam',
   'battle_cry',
+  'shield_bash',
+  'bulwark',
+  'taunt',
 ] as const;
 
 export type WarriorSkillId = (typeof WARRIOR_SKILL_IDS)[number];
@@ -23,6 +30,21 @@ export const isWarriorSkill = (id: string): id is WarriorSkillId =>
   (WARRIOR_SKILL_IDS as readonly string[]).includes(id);
 
 export const WARRIOR_SKILLS = {
+  shield_bash: {
+    id: 'shield_bash', name: 'Golpe de Escudo', icon: '🛡️',
+    description: 'Golpeia com o escudo, causando 100% do dano e atordoando o alvo por 1 segundo.',
+    cooldownMs: 6000, range: 64, type: 'melee', damageMultiplier: 1,
+  },
+  bulwark: {
+    id: 'bulwark', name: 'Muralha', icon: '🏰',
+    description: 'Assume guarda defensiva e reduz o dano recebido em 50% por 6 segundos.',
+    cooldownMs: 15000, range: 0, type: 'buff',
+  },
+  taunt: {
+    id: 'taunt', name: 'Provocação', icon: '📣',
+    description: 'Provoca os monstros em até 160 pixels, mantendo sua atenção por 3 segundos.',
+    cooldownMs: 10000, range: 160, type: 'buff',
+  },
   rending_strike: {
     id: 'rending_strike',
     name: 'Golpe Dilacerante',

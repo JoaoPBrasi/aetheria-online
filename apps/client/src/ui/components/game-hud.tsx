@@ -13,7 +13,7 @@ import {
   type Signpost,
   TREASURE_CHESTS,
   TILE_SIZE,
-  PLAYER_ATTACK_RANGE,
+  basicAttackRange,
   isNearRestCampfire,
   CRAFTING_STATIONS,
   craftingStationRange,
@@ -237,8 +237,9 @@ export function GameHud({
         monster.x - snap.position.x,
         monster.y - snap.position.y,
       );
-      // Alcance corpo a corpo (melee): sincronizado com o servidor (PLAYER_ATTACK_RANGE = 64px)
-      if (dist <= PLAYER_ATTACK_RANGE) {
+      const pClass = snap.gameplay?.class;
+      const attackRange = basicAttackRange(pClass);
+      if (dist <= attackRange) {
         connection?.action({ kind: 'attack', targetId: monster.id });
         gameBridge.update({
           feedback: `Golpeando ${monsterName}!`,
@@ -248,19 +249,18 @@ export function GameHud({
       }
 
       // Habilidades de alcance conforme a classe
-      const pClass = snap.gameplay?.class;
       if (pClass === 'rogue' && dist <= 140) {
         triggerSkill('shadow_strike');
         return;
       }
-      if (pClass === 'mage' && dist <= 240) {
+      if (pClass === 'mage' && dist <= COMBAT_SKILLS.magic_dart.range) {
         triggerSkill('magic_dart');
         return;
       }
 
       // Alvo fora de alcance
       gameBridge.update({
-        feedback: `Aproxime-se de ${monsterName} (${Math.round(dist)}px / ${PLAYER_ATTACK_RANGE}px) para acertar!`,
+        feedback: `Aproxime-se de ${monsterName} (${Math.round(dist)}px / ${pClass === 'mage' ? COMBAT_SKILLS.magic_dart.range : attackRange}px) para acertar!`,
         feedbackAt: Date.now(),
       });
       return;
@@ -590,6 +590,10 @@ export function GameHud({
         return;
       if (e.repeat) return;
       const k = e.key.toLowerCase();
+      if (!panel && e.shiftKey && /^Digit[1-3]$/.test(e.code)) {
+        const skill = skillsForClass(gameBridge.getSnapshot().gameplay?.class)[Number(e.code.slice(-1)) + 3];
+        if (skill) { e.preventDefault(); triggerSkill(skill); return; }
+      }
       const num = parseInt(k, 10);
       if (!panel && !isNaN(num) && num >= 1 && num <= 8) {
         e.preventDefault();

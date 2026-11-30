@@ -30,7 +30,7 @@ type HoveredSlotData =
   | {
     type: 'skill';
     skillId: SkillId;
-    keyNumber: number;
+    keyNumber: number | string;
   }
   | {
     type: 'item';
@@ -348,7 +348,7 @@ export function Hotbar({
           {/* LINHA 1: Habilidades de Classe (Teclas 1 a 4) */}
           <div className="action-grid-row combat-row" role="group" aria-label="Habilidades de Combate">
             {activeSkills.map((skillId, idx) => {
-              const keyNumber = idx + 1;
+              const keyNumber = idx < 4 ? idx + 1 : `Shift+${idx - 3}`;
               const config = COMBAT_SKILLS[skillId];
               const readyAt = cooldowns[skillId] ?? 0;
               const remainingMs = Math.max(0, readyAt - now);

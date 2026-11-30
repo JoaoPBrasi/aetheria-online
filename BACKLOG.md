@@ -19,6 +19,10 @@ O orquestrador acionará automaticamente:
 ## 🧭 Quadro Kanban de Desenvolvimento
 
 ### ✅ 1. Concluído & Homologado (Pronto no Jogo)
+- [x] **Protótipo isolado de combate com mira livre (aguardando avaliação de jogabilidade):**
+  - Arena individual com WASD, mira pelo mouse, combo de três golpes, defesa/aparo e esquiva; servidor autoritativo.
+  - Sprites atuais provisórios; novas imagens e esqueleto ficam para a etapa posterior.
+  - Acesso e critérios em [docs/combat-arena.md](docs/combat-arena.md). Não migra ainda as regras de Brumavale.
 - [x] **Submenu Retrátil Medieval & Limpeza da UI da Hotbar:**
   - Remoção da barra estática colidindo por trás da barra de skills; criação de menu suspenso retrátil no canto inferior (`📜 Menu (Esc)`) com todos os atalhos (Talentos, Mochila, Herói, Ofícios, Horta, Missões, Som).
 - [x] **Sprites Modulares do Herói (64×64 px) & Customizador de Personagens:**

@@ -241,6 +241,11 @@ export function App() {
                 >
                   Explorar novo Brumavale em construção →
                 </a>
+                {import.meta.env.DEV && (
+                  <a href="/combat-arena.html" className="text-button" style={{ color: '#b9e6d0', marginBottom: 12 }}>
+                    Experimentar combate com mira livre →
+                  </a>
+                )}
                 <section className="lobby-card">
                   <div className="lobby-heading">
                     <span>UM MUNDO PARA CULTIVAR</span>
@@ -406,7 +411,7 @@ export function App() {
                         <CharacterCustomizer
                           look={look}
                           onChange={setLook}
-                          selectedClass={selectedClass}
+                          selectedClass={session.character?.class ?? selectedClass}
                           onClassChange={setSelectedClass}
                           isCreating={!session.character}
                         />

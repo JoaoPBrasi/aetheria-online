@@ -7,6 +7,7 @@ import { WORLD_ROOM, MAX_PLAYERS } from '@aetheria/shared';
 import type { Database } from '../database/client.js';
 import type { IdentityRepository } from '../repositories/identity-repository.js';
 import { AppError } from '../services/errors.js';
+import { ArenaSeatService } from '../services/arena-seat-service.js';
 function bearer(req: Request, required = true) {
   const value = req.headers.authorization;
   if (!value && !required) return undefined;
@@ -66,6 +67,12 @@ export function createHttpApp(
     } catch (error) {
       next(error);
     }
+  });
+  const arenaSeats = new ArenaSeatService(devIdentity);
+  app.post('/api/dev/combat-arena/seat', async (req, res, next) => {
+    try {
+      res.json(await arenaSeats.reserve(req.ip ?? 'local'));
+    } catch (error) { next(error); }
   });
   app.post('/api/characters', async (req, res, next) => {
     try {

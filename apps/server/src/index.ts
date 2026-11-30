@@ -10,6 +10,7 @@ import { PresenceRegistry } from './services/presence-registry.js';
 import { WorldRoom } from './rooms/world-room.js';
 import { GameplayRepository } from './repositories/gameplay-repository.js';
 import { GameplayService } from './services/gameplay-service.js';
+import { CombatArenaRoom } from './rooms/combat-arena-room.js';
 const env = readEnvironment();
 const db = createDatabase(env.DATABASE_URL);
 const identities = new IdentityRepository(db);
@@ -36,6 +37,7 @@ const server = new Server({
 });
 matchMaker.controller.exposedMethods = [];
 server.define(WORLD_ROOM, ConfiguredWorldRoom);
+if (env.DEV_IDENTITY_ENABLED) server.define('combat-arena', CombatArenaRoom);
 try {
   await db.$connect();
   await db.$transaction(

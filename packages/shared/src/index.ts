@@ -29,3 +29,4 @@ export * from './data/class-weapons.js';
 export * from './data/chests.js';
 
 export * from './data/rogue-art.js';
+export * from './data/arena-combat.js';

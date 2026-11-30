@@ -34,6 +34,9 @@ export interface RuntimeMonster {
   slowUntil?: number;
   slowMultiplier?: number;
   rootUntil?: number;
+  stunnedUntil?: number;
+  tauntedBy?: string;
+  tauntUntil?: number;
 }
 
 export interface PlayerTarget {
@@ -138,11 +141,14 @@ export class MonsterManager {
       monster.respawnTime = Date.now() + 15000;
       monster.targetCharacterId = undefined;
       monster.strikeAt = undefined;
+      monster.tauntedBy = undefined;
+      monster.tauntUntil = undefined;
+      monster.stunnedUntil = undefined;
       return { monster, killed: true };
     }
 
     if (monster.state !== 'windup') {
-      monster.targetCharacterId = attackerCharacterId;
+      monster.targetCharacterId = (monster.tauntUntil ?? 0) > Date.now() ? monster.tauntedBy : attackerCharacterId;
       monster.state = 'chase';
     }
     return { monster, killed: false };
@@ -168,6 +174,8 @@ export class MonsterManager {
         continue;
       }
 
+      if ((m.tauntUntil ?? 0) > now) m.targetCharacterId = m.tauntedBy;
+      else { m.tauntedBy = undefined; m.tauntUntil = undefined; }
       // Check target player validity
       let target = m.targetCharacterId
         ? players.get(m.targetCharacterId)
@@ -176,6 +184,8 @@ export class MonsterManager {
         m.targetCharacterId = undefined;
         m.strikeAt = undefined;
         target = undefined;
+        m.tauntedBy = undefined;
+        m.tauntUntil = undefined;
       }
 
       const distFromSpawn = Math.hypot(m.x - m.spawnX, m.y - m.spawnY);
@@ -184,7 +194,11 @@ export class MonsterManager {
         m.strikeAt = undefined;
         target = undefined;
         m.state = 'return';
+        m.tauntedBy = undefined;
+        m.tauntUntil = undefined;
       }
+
+      if ((m.stunnedUntil ?? 0) > now) continue;
 
       if (target) {
         const dx = target.x - m.x;
@@ -272,6 +286,29 @@ export class MonsterManager {
     if (!monster) return;
     monster.slowMultiplier = multiplier;
     monster.slowUntil = Date.now() + durationMs;
+  }
+
+  stun(id: string, durationMs: number) {
+    const monster = this.monsters.get(id);
+    if (!monster || monster.health <= 0) return;
+    monster.stunnedUntil = Date.now() + durationMs;
+    monster.strikeAt = undefined;
+    monster.state = 'chase';
+  }
+
+  taunt(characterId: string, position: { x: number; y: number }, range: number, durationMs: number) {
+    let count = 0;
+    for (const monster of this.monsters.values()) {
+      if (monster.health <= 0 || Math.hypot(monster.x - position.x, monster.y - position.y) > range ||
+        Math.hypot(monster.x - monster.spawnX, monster.y - monster.spawnY) > monster.returnRange) continue;
+      monster.tauntedBy = characterId;
+      monster.tauntUntil = Date.now() + durationMs;
+      monster.targetCharacterId = characterId;
+      monster.strikeAt = undefined;
+      monster.state = 'chase';
+      count++;
+    }
+    return count;
   }
 
   applyRoot(id: string, durationMs: number): void {

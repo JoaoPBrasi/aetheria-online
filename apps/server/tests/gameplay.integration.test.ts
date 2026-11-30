@@ -6,6 +6,8 @@ import {
   CRAFTING_STATIONS,
   ROASTED_TURNIP_HEAL,
   type FoodId,
+  type CombatFeedback,
+  cosmeticsOf,
   treeStage,
 } from '@aetheria/shared';
 import { createDatabase } from '../src/database/client.js';
@@ -42,6 +44,54 @@ async function fixture() {
   await db.character.update({ where: { id: c.id }, data: { attributes: {} } });
   return c.id;
 }
+it('preserva a aprendiz feminina e confirma a Barreira Arcana uma vez', async () => {
+  const session = await identities.session();
+  accounts.push((await identities.authenticate(session.token)).id);
+  const mage = await identities.createCharacter(session.token, {
+    name: 'Aprendiz Teste', appearance: 'sage', class: 'mage', gender: 'female',
+  });
+  expect((await identities.loadCharacter(session.token)).gender).toBe('female');
+  await identities.customize(session.token, { ...cosmeticsOf(mage), gender: 'male' });
+  expect((await identities.loadCharacter(session.token)).gender).toBe('male');
+  const snapshot = await service.sync(mage.id);
+  expect(snapshot.equipment).toEqual(expect.arrayContaining([
+    { slot: 'tool', itemId: 'apprentice_staff' },
+    { slot: 'chest', itemId: 'apprentice_mantle' },
+  ]));
+  const action = {
+    id: randomUUID(), revision: snapshot.revision, kind: 'skill', skillId: 'arcane_barrier',
+  };
+  const feedback = vi.fn<(event: CombatFeedback) => void>();
+  await service.act(mage.id, action, position, feedback);
+  await service.act(mage.id, action, position, feedback);
+  expect(feedback).toHaveBeenCalledTimes(1);
+  expect(feedback).toHaveBeenCalledWith(expect.objectContaining({ kind: 'barrier', amount: 50 }));
+});
+it.each([
+  { name: 'ataque básico', range: 128, skillId: undefined },
+  { name: 'Dardo Arcano', range: 400, skillId: 'magic_dart' },
+  { name: 'Bola de Fogo', range: 360, skillId: 'fireball' },
+] as const)('valida o alcance dobrado de $name do Mago', async ({ range, skillId }) => {
+  const session = await identities.session();
+  accounts.push((await identities.authenticate(session.token)).id);
+  const mage = await identities.createCharacter(session.token, {
+    name: 'Mago de Alcance', appearance: 'sage', class: 'mage',
+  });
+  const gameplay = new GameplayService(repo);
+  const snapshot = await gameplay.sync(mage.id);
+  const monster = gameplay.monsters().find((entry) => entry.id === 'slime-1')!;
+  const action = {
+    id: randomUUID(), revision: snapshot.revision, targetId: monster.id,
+    ...(skillId ? { kind: 'skill', skillId } : { kind: 'attack' }),
+  };
+  const feedback = vi.fn<(event: CombatFeedback) => void>();
+  await expect(gameplay.act(mage.id, action, at({ x: monster.x + range + 1, y: monster.y }), feedback))
+    .rejects.toThrow('fora de alcance');
+  expect(feedback).not.toHaveBeenCalled();
+  await gameplay.act(mage.id, action, at({ x: monster.x + range, y: monster.y }), feedback);
+  expect(feedback).toHaveBeenCalledWith(expect.objectContaining({ kind: 'strike', monsterId: monster.id }));
+});
+
 it('preserva os slots e equipamentos que uma coleta não altera', async () => {
   const characterId = await fixture();
   const initial = await service.sync(characterId);

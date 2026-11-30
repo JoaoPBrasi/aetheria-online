@@ -44,6 +44,10 @@ const drawnIcons = new Set<ItemId>([
 ]);
 
 export function ItemIcon({ item }: { item: ItemId }) {
+  if (item === 'apprentice_staff' || item === 'apprentice_mantle')
+    return (
+      <img className="item-art" src={`/sprites/mage/${item.replace('_', '-')}.png`} alt="" />
+    );
   if (item === 'pumpkin_broth' || item === 'watch_stew')
     return <span aria-hidden="true">{item === 'pumpkin_broth' ? '🥣' : '🍲'}</span>;
   if (item === 'wood_daggers' || item === 'bone_daggers')

@@ -93,6 +93,22 @@ it('detects nearby NPCs and returns open_dialogue action payload', () => {
   expect(target?.label).toBe('Conversar com Ancião Eldrin');
 });
 
+it('permite ao Mago atacar a 128 px sem ampliar a interação com objetos ou outras classes', () => {
+  const monster = {
+    id: 'slime-1', x: 1540, y: 1700, health: 60, maxHealth: 60,
+    state: 'idle' as const, attackRange: 36,
+  };
+  const mage: GameplaySnapshot = { ...s, class: 'mage' };
+  const targetAt = (snapshot: GameplaySnapshot, distance: number) =>
+    interaction(snapshot, { x: monster.x + distance, y: monster.y }, [], {}, 0, undefined, monster.id, [monster]);
+  expect(targetAt(mage, 128)?.payload).toEqual({ kind: 'attack', targetId: monster.id });
+  expect(targetAt(mage, 128)?.enabled).toBe(true);
+  expect(targetAt(mage, 129)).toBeUndefined();
+  expect(targetAt({ ...s, class: 'warrior' }, 64)?.enabled).toBe(true);
+  expect(targetAt({ ...s, class: 'warrior' }, 65)?.enabled).toBe(false);
+  expect(interaction(mage, { x: tree.x + 100, y: tree.y }, [], {}, 0, undefined, tree.id)).toBeUndefined();
+});
+
 it('opens campfire cooking within range while keeping Eldrin available on arrival', () => {
   const fire = CRAFTING_STATIONS.find(
     (station) => station.id === 'campfire-plaza',
