@@ -28,6 +28,7 @@ export function drawBladeTrail(
   angle: number,
   elapsed: number,
   combo: number,
+  riposte: boolean,
 ) {
   const { windup, active, arc, range } = ARENA.combo[combo]!;
   const motion = (elapsed - windup) / active;
@@ -36,7 +37,7 @@ export function drawBladeTrail(
   const start = Math.max(0, end - 0.66);
   const opacity = 1 - clamp01((motion - 0.73) / 0.71);
   const direction = combo === 1 ? -1 : 1;
-  const radius = range * 0.77;
+  const radius = range * 0.7;
   const height = combo === 2 ? 24 : 19;
   const points = (inner: number, outer: number) => {
     const back: { x: number; y: number }[] = [];
@@ -54,14 +55,13 @@ export function drawBladeTrail(
     }
     return back.concat(front.reverse());
   };
-  g.fillStyle(combo === 2 ? 0xd58345 : 0x6fabad, opacity * 0.64).fillPoints(
+  const edge = riposte ? 0x57cdda : combo === 2 ? 0xf0a353 : 0x6fabad;
+  const core = riposte ? 0xc9fbff : combo === 2 ? 0xffe2aa : 0xe1ffed;
+  g.fillStyle(edge, opacity * 0.74).fillPoints(
     points(combo === 2 ? 17 : 11, 4),
     true,
   );
-  g.fillStyle(combo === 2 ? 0xffe2aa : 0xe1ffed, opacity * 0.96).fillPoints(
-    points(3.5, 1.2),
-    true,
-  );
+  g.fillStyle(core, opacity * 0.96).fillPoints(points(3.5, 1.2), true);
 }
 
 /** Setor de perigo no chão. O contorno inteiro marca o alcance desde o início. */
@@ -72,10 +72,15 @@ export function drawDanger(
   aim: number,
   progress: number,
   active: boolean,
+  attack: { range: number; arc: number; unblockable: boolean },
 ) {
-  const from = aim - ARENA.enemyArc / 2;
-  const to = aim + ARENA.enemyArc / 2;
-  const radius = ARENA.enemyRange;
+  const radius = attack.range;
+  if (attack.unblockable) {
+    drawSlam(g, x, y, radius, progress, active);
+    return;
+  }
+  const from = aim - attack.arc / 2;
+  const to = aim + attack.arc / 2;
   g.fillStyle(0xef7759, active ? 0.18 : 0.09)
     .beginPath()
     .moveTo(x, y);
@@ -94,5 +99,45 @@ export function drawDanger(
     g.beginPath()
       .arc(x, y, radius, start, start + ((to - from) * 0.63) / 10, false)
       .strokePath();
+  }
+}
+
+function drawSlam(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  radius: number,
+  progress: number,
+  active: boolean,
+) {
+  const t = clamp01(progress);
+  g.fillStyle(0xd75d42, active ? 0.17 : 0.13).fillCircle(x, y, radius);
+  g.lineStyle(2, 0xffbc69, 0.83).strokeCircle(x, y, radius);
+  if (active) {
+    const wave = radius * (0.22 + t * 0.78);
+    g.lineStyle(7, 0xb74c33, 0.72 * (1 - t)).strokeCircle(x, y, wave);
+    g.lineStyle(2, 0xffecb4, 1 - t).strokeCircle(x, y, wave);
+    for (let i = 0; i < 12; i++) {
+      const angle = (i * Math.PI) / 6;
+      const length = wave * (0.78 + (i % 3) * 0.08);
+      g.fillStyle(i % 2 === 0 ? 0xffd994 : 0xc98363, 1 - t).fillRect(
+        Math.round(x + Math.cos(angle) * length),
+        Math.round(y + Math.sin(angle) * length - 22 * t * (1 - t)),
+        4,
+        3,
+      );
+    }
+    return;
+  }
+  g.fillStyle(0xff9a58, 0.17).fillCircle(x, y, t * radius);
+  g.lineStyle(1, 0xffd598, 0.7).strokeCircle(x, y, radius - 5);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    g.lineStyle(3, 0xffbb70, 0.85).lineBetween(
+      x + Math.cos(a) * (radius - 13),
+      y + Math.sin(a) * (radius - 13),
+      x + Math.cos(a) * (radius - 4),
+      y + Math.sin(a) * (radius - 4),
+    );
   }
 }

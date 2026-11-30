@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Client, type Room } from '@colyseus/sdk';
 import {
   ARENA,
+  arenaEnemyAttack,
   type ArenaSnapshot,
   type ArenaEvent,
   moveArenaBody,
@@ -15,6 +16,11 @@ import { WARRIOR_RIG_TEXTURE, WarriorRig } from './warrior-rig';
 import { drawBladeTrail, drawDanger, strikeFrame } from './combat-presentation';
 import { showMeleeImpact } from '../game/combat-effects';
 import { playCombatSound, unlockCombatAudio } from '../game/combat-audio';
+import {
+  installPixelViewport,
+  positionPixelArt,
+  WARRIOR_PIXEL_SCALE,
+} from './pixel-viewport';
 import './style.css';
 
 const element = <T extends HTMLElement>(id: string) =>
@@ -117,6 +123,7 @@ class ArenaScene extends Phaser.Scene {
     this.load.json('arena-sequences', '/sprites/warrior/young-atlas.json');
   }
   create() {
+    installPixelViewport(this);
     this.sequences = this.cache.json.get('arena-sequences')?.animations ?? {};
     const floor = this.add.graphics();
     floor.fillStyle(0x203539).fillRect(0, 0, ARENA.width, ARENA.height);
@@ -144,7 +151,7 @@ class ArenaScene extends Phaser.Scene {
     this.player = this.add
       .sprite(this.x, this.y, 'arena-male', 'warrior-idle-down-0')
       .setOrigin(0.5, 0.75)
-      .setScale(1.65);
+      .setScale(WARRIOR_PIXEL_SCALE);
     this.rig = new WarriorRig(this);
     this.enemy = this.add
       .sprite(640, 320, 'arena-slime', 0)
@@ -154,7 +161,7 @@ class ArenaScene extends Phaser.Scene {
       sprite: this.add
         .sprite(0, 0, 'arena-male', 'warrior-idle-down-0')
         .setOrigin(0.5, 0.75)
-        .setScale(1.65)
+        .setScale(WARRIOR_PIXEL_SCALE)
         .setTint(0x8fdfd1)
         .setVisible(false),
       at: -1000,
@@ -395,6 +402,7 @@ class ArenaScene extends Phaser.Scene {
     });
     const player = this.snapshot?.player;
     if (player && player.hp > 0 && !this.predicted) {
+      const readyToCounter = this.serverTime() < player.riposteUntil;
       if (
         dodge &&
         this.serverTime() >= player.dodgeReadyAt &&
@@ -409,11 +417,13 @@ class ArenaScene extends Phaser.Scene {
         };
       } else if (
         attack &&
-        !this.guard &&
+        (!this.guard || readyToCounter) &&
         ['idle', 'guard'].includes(player.phase)
       ) {
         const combo =
-          this.lastAttack && this.serverTime() <= this.lastAttack.until + 450
+          !readyToCounter &&
+          this.lastAttack &&
+          this.serverTime() <= this.lastAttack.until + 450
             ? (this.lastAttack.combo + 1) % 3
             : 0;
         this.predicted = {
@@ -471,12 +481,15 @@ class ArenaScene extends Phaser.Scene {
     const labels = {
       hit: 'Acertou',
       block: 'Bloqueio frontal',
-      parry: 'Aparo perfeito!',
+      parry: 'Aparo! Clique para contra-atacar.',
       dodge: 'Esquiva',
       'enemy-hit': 'Dano recebido',
       kill: 'Vitória! Pressione R para repetir.',
     };
-    feedback.textContent = labels[event.kind];
+    feedback.textContent =
+      event.riposte && event.kind !== 'kill'
+        ? 'Contra-ataque acertou!'
+        : labels[event.kind];
     const color =
       event.kind === 'enemy-hit'
         ? '#ffad96'
@@ -520,7 +533,10 @@ class ArenaScene extends Phaser.Scene {
     }
     if (hit) {
       this.enemyHitUntil = now + 110;
-      const heavy = this.snapshot?.player.combo === 2 || event.kind === 'kill';
+      const heavy =
+        this.snapshot?.player.combo === 2 ||
+        event.kind === 'kill' ||
+        !!event.riposte;
       this.visualPauseUntil = now + (heavy ? 56 : 32);
       showMeleeImpact(
         this,
@@ -647,12 +663,19 @@ class ArenaScene extends Phaser.Scene {
       (e.x - this.enemyPosition.x) * (1 - Math.exp(-20 * dt));
     this.enemyPosition.y +=
       (e.y - this.enemyPosition.y) * (1 - Math.exp(-20 * dt));
+    const arenaTime = this.serverTime();
+    const enemyAttack = arenaEnemyAttack(e.attack, e.enraged);
+    const enemyElapsed = arenaTime - e.actionStarted;
     const threat = e.phase === 'windup' || e.phase === 'active';
+    const activeThreat = e.phase === 'active';
     const dangerProgress = Phaser.Math.Clamp(
-      (this.serverTime() - e.actionStarted) / ARENA.enemyWindup,
+      activeThreat
+        ? (enemyElapsed - enemyAttack.windup) / enemyAttack.active
+        : enemyElapsed / enemyAttack.windup,
       0,
       1,
     );
+    const canRiposte = p.hp > 0 && arenaTime < p.riposteUntil;
     const deathFrame = Math.floor((now - this.enemyDeathAt) / 85);
     const enemyFrame =
       e.hp <= 0
@@ -665,7 +688,7 @@ class ArenaScene extends Phaser.Scene {
     const enemyFlash = now < this.enemyHitUntil;
     const squash =
       e.phase === 'windup'
-        ? dangerProgress * 0.27
+        ? dangerProgress * (enemyAttack.unblockable ? 0.42 : 0.27)
         : e.phase === 'active'
           ? -0.14
           : 0;
@@ -676,7 +699,8 @@ class ArenaScene extends Phaser.Scene {
       .setVisible(e.hp > 0 || deathFrame < 8)
       .setScale(2.55 * (1 + squash * 0.6), 2.55 * (1 - squash));
     if (enemyFlash) this.enemy.setTintFill(0xffe8ab);
-    else if (e.phase === 'windup') this.enemy.setTint(0xffbe86);
+    else if (threat && enemyAttack.unblockable) this.enemy.setTint(0xff9969);
+    else if (e.enraged || e.phase === 'windup') this.enemy.setTint(0xffbf96);
     else this.enemy.clearTint();
     const spriteMode = animationMode.value === 'sprite';
     const alpha = p.hp <= 0 ? 0.4 : phase === 'dodge' ? 0.82 : 1;
@@ -694,9 +718,8 @@ class ArenaScene extends Phaser.Scene {
         freeze: now < this.visualPauseUntil && phase !== 'dead',
       },
     );
-    this.player
+    positionPixelArt(this.player, this.x, this.y)
       .setVisible(spriteMode)
-      .setPosition(this.x, this.y)
       .setDepth(this.y)
       .setAlpha(alpha);
     if (now < this.hitUntil) this.player.setTint(0xffaaaa);
@@ -742,8 +765,8 @@ class ArenaScene extends Phaser.Scene {
       ghost.at = now;
       ghost.sprite
         .setTexture(this.player.texture.key, this.player.frame.name)
-        .setPosition(this.x, this.y)
         .setDepth(this.y - 0.5);
+      positionPixelArt(ghost.sprite, this.x, this.y);
       this.ghostIndex = (this.ghostIndex + 1) % this.ghosts.length;
       this.nextGhostAt = now + 31;
     }
@@ -753,6 +776,14 @@ class ArenaScene extends Phaser.Scene {
     }
     const g = this.effects.clear();
     g.fillStyle(0x081419, 0.45).fillEllipse(this.x, this.y + 2, 32, 10);
+    if (canRiposte) {
+      g.lineStyle(2, 0x84f5f0, 0.65 + 0.24 * Math.sin(now / 56)).strokeEllipse(
+        this.x,
+        this.y + 1,
+        35,
+        15,
+      );
+    }
     const debug = animationMode.value === 'joints';
     const marker = debug ? 57 : 31;
     g.lineStyle(2, 0xd2e9d2, 0.75).lineBetween(
@@ -793,10 +824,10 @@ class ArenaScene extends Phaser.Scene {
       );
     }
     if (threat)
-      drawDanger(g, e.x, e.y, e.aim, dangerProgress, e.phase === 'active');
+      drawDanger(g, e.x, e.y, e.aim, dangerProgress, activeThreat, enemyAttack);
     if (e.hp > 0) {
       g.fillStyle(0x091415).fillRect(e.x - 24, e.y - 52, 48, 5);
-      g.fillStyle(0xf2a67a).fillRect(
+      g.fillStyle(e.enraged ? 0xff8066 : 0xf2a67a).fillRect(
         e.x - 23,
         e.y - 51,
         (46 * e.hp) / e.maxHp,
@@ -805,17 +836,31 @@ class ArenaScene extends Phaser.Scene {
     }
     this.blade.clear().setDepth(this.y + 1);
     if (action)
-      drawBladeTrail(this.blade, this.x, this.y, angle, elapsed, combo);
+      drawBladeTrail(
+        this.blade,
+        this.x,
+        this.y,
+        angle,
+        elapsed,
+        combo,
+        p.riposte || (!!this.predicted && canRiposte),
+      );
     if (now - this.hudAt > 100) {
       this.hudAt = now;
       element('health').textContent = `Vida ${p.hp} / ${p.maxHp}`;
-      element('combo').textContent = action
-        ? `Golpe ${p.combo + 1} / 3 · ${phaseLabel[phase]}`
-        : (phaseLabel[phase] ?? phase);
+      element('combo').textContent = canRiposte
+        ? `Contra-ataque · ${((p.riposteUntil - arenaTime) / 1000).toFixed(1)} s`
+        : action
+          ? `Golpe ${combo + 1} / 3 · ${phaseLabel[phase]}`
+          : (phaseLabel[phase] ?? phase);
+      element('chain').textContent =
+        p.chain > 0 ? `Sequência ×${p.chain}` : 'Sequência —';
       element('dodge').textContent =
-        `Esquiva ${p.dodgeReadyAt <= this.serverTime() ? 'pronta' : `${((p.dodgeReadyAt - this.serverTime()) / 1000).toFixed(1)}s`}`;
-      element('enemy').textContent =
-        `Oponente · ${phaseLabel[e.phase] ?? e.phase}`;
+        `Esquiva ${p.dodgeReadyAt <= arenaTime ? 'pronta' : `${((p.dodgeReadyAt - arenaTime) / 1000).toFixed(1)}s`}`;
+      const enemyLabel = e.enraged ? 'Slime em fúria' : 'Slime';
+      element('enemy').textContent = threat
+        ? `${enemyLabel} · ${enemyAttack.unblockable ? 'Impacto circular' : 'Varrida'}`
+        : `${enemyLabel} · ${phaseLabel[e.phase] ?? e.phase}`;
       element('network').textContent =
         `${Math.round(this.game.loop.actualFps)} FPS · ${Math.round(this.rtt)} ms RTT`;
       status.textContent =
@@ -823,7 +868,15 @@ class ArenaScene extends Phaser.Scene {
           ? 'Você caiu · pressione R para tentar novamente'
           : e.hp <= 0
             ? 'Treino concluído · pressione R para repetir'
-            : 'Treino livre · prepare o escudo ao ver o ataque';
+            : threat && enemyAttack.unblockable
+              ? 'Impacto circular · esquive ou saia da área'
+              : canRiposte
+                ? 'Contra-ataque disponível · clique esquerdo'
+                : threat
+                  ? 'Varrida · defenda ou apare no momento do impacto'
+                  : e.enraged
+                    ? 'O slime entrou em fúria'
+                    : 'Treino livre · observe a preparação do slime';
       // Diagnóstico observável para validar previsão e autoridade sem expor comandos do servidor.
       this.game.canvas.dataset.arena = JSON.stringify({
         x: this.x,
@@ -835,9 +888,16 @@ class ArenaScene extends Phaser.Scene {
         enemyX: e.x,
         enemyY: e.y,
         enemyPhase: e.phase,
+        enemyAttack: e.attack,
+        enemyImpactIn: enemyAttack.windup - enemyElapsed,
+        enraged: e.enraged,
         phase,
         serverPhase: p.phase,
         combo: p.combo,
+        chain: p.chain,
+        riposte: p.riposte,
+        riposteUntil: p.riposteUntil,
+        serverTime: arenaTime,
         aim: this.aim,
         actionAim: p.actionAim,
         ack: this.snapshot.ack,
@@ -855,7 +915,7 @@ const game = new Phaser.Game({
   backgroundColor: '#203539',
   pixelArt: true,
   antialias: false,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: ArenaScene,
 });
 window.addEventListener('pagehide', () => game.destroy(true), { once: true });

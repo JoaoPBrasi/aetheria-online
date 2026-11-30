@@ -21,8 +21,10 @@ Execute `pnpm dev` e abra `http://localhost:5175/combat-arena.html`, ou o link *
 - Buffer de um ataque por 180 ms; janela de continuação após o golpe de 450 ms. O próximo golpe pode usar uma nova mira.
 - Movimento normal de 240 px/s; ataques usam 65% e defesa 50% dessa velocidade.
 - Esquiva de 240 ms, velocidade 620 px/s, recarga de 700 ms; invulnerabilidade entre 20 e 180 ms. Pode cancelar recuperação, respeita pilares e limites.
-- Defesa reduz o ataque inimigo de 18 para 4 de dano. Ativá-la nos 150 ms anteriores ao impacto produz aparo sem dano e atordoa por 700 ms. Manter o botão não renova o aparo.
-- Inimigo anuncia direção por 700 ms antes do golpe; depois oferece recuperação de 600 ms. É possível sair da área, aparar, bloquear ou esquivar.
+- **Varrida.** Aviso direcional de 700 ms e 20 de dano. A defesa frontal reduz para 4. Iniciar a defesa nos 130 ms anteriores ao impacto apara sem levar dano e atordoa o slime por 700 ms.
+- **Impacto circular.** Aviso circular de 1 s e 29 de dano. Atinge dentro de 125 px de alcance, atravessa a guarda e pode ser evitado por esquiva ou distância.
+- O slime alterna os dois golpes. Abaixo de metade da vida, a próxima perseguição fica mais rápida e os próximos golpes têm preparação e recuperação menores. O tempo de um ataque já anunciado segue até o fim.
+- Um aparo abre 1 s para clicar e contra-atacar. O golpe causa 32 de dano e inicia o combo. Cada acerto mantém a sequência visível por 1,4 s. Errar ou sofrer dano direto encerra a sequência.
 
 ## Arquitetura e apresentação
 
@@ -34,7 +36,9 @@ Execute `pnpm dev` e abra `http://localhost:5175/combat-arena.html`, ou o link *
 
 O **Sprite original** é a opção inicial para as duas variantes de personagem. O seletor **Animação** permite comparar com a pixel art articulada e inspecionar as juntas. A folha de peças `art/sprites/warrior/warrior-rig-parts-v1.png` segue o conceito do Guerreiro jovem. Quadril e tronco partem de uma raiz nos pés. Espada e escudo seguem os encaixes das mãos.
 
-O corte acompanha a janela ativa da ação e se dissipa durante a recuperação. O segundo golpe muda o sentido do rastro e o terceiro tem um arco mais largo. A esquiva deixa imagens residuais. Golpes confirmados produzem faíscas, som e uma pausa curta na pose. O slime usa o aviso no chão e comprime o corpo durante a preparação. Os cones do Guerreiro ficam disponíveis no modo com juntas para inspeção.
+O corte acompanha a janela ativa da ação e se dissipa durante a recuperação. O segundo golpe muda o sentido do rastro, o terceiro tem um arco mais largo e o contra-ataque usa um rastro azul. A esquiva deixa imagens residuais. Golpes confirmados produzem faíscas, som e uma pausa curta na pose. Varrida e impacto circular têm avisos distintos no chão. O impacto circular produz uma onda de choque. Os cones do Guerreiro ficam disponíveis no modo com juntas para inspeção.
+
+O sprite usa escala 2× e coordenadas visuais inteiras. Quando há espaço, o canvas usa escala inteira. Em janelas menores ele reduz com amostragem de vizinho mais próximo. A mira, o movimento e a colisão preservam as coordenadas da simulação.
 
 - `warrior-rig-pose.ts` calcula as poses na escala da arena. A passada avança pela distância percorrida e o pé de apoio compensa o deslocamento da raiz. As pernas aceitam movimento lateral e para trás. A torção entre tronco e quadril é limitada a 60 graus.
 - `warrior-rig.ts` projeta as juntas na visão superior e desenha as peças na ordem de profundidade. A cabeça e a armadura têm vistas de frente, de costas e de perfil. O perfil é espelhado ao virar para a esquerda.

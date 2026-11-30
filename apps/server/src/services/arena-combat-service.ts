@@ -3,10 +3,12 @@ import {
   ArenaInputSchema,
   arenaAngleDistance,
   arenaArcHits,
+  arenaEnemyAttack,
   moveArenaBody,
   type ArenaInput,
   type ArenaSnapshot,
   type ArenaEvent,
+  type ArenaEnemyAttack,
 } from '@aetheria/shared';
 
 /** Simulação descartável: não acessa personagens, inventário, XP nem banco de dados. */
@@ -23,6 +25,8 @@ export class ArenaCombatService {
   private eventId = 0;
   private guardHeld = false;
   private guardPressedAt = -1000;
+  private chainUntil = 0;
+  private nextEnemyAttack: ArenaEnemyAttack = 'sweep';
 
   constructor() {
     this.restart();
@@ -47,6 +51,9 @@ export class ArenaCombatService {
         actionAim: 0,
         dodgeReadyAt: time,
         guardStarted: -1000,
+        riposteUntil: 0,
+        riposte: false,
+        chain: 0,
       },
       enemy: {
         x: 560,
@@ -57,6 +64,8 @@ export class ArenaCombatService {
         aim: Math.PI,
         actionStarted: time,
         actionUntil: time,
+        attack: 'sweep',
+        enraged: false,
       },
       events: [],
     };
@@ -69,6 +78,8 @@ export class ArenaCombatService {
     this.enemyStrikeDone = false;
     this.guardHeld = false;
     this.guardPressedAt = -1000;
+    this.chainUntil = 0;
+    this.nextEnemyAttack = 'sweep';
   }
 
   receive(raw: unknown) {
@@ -89,6 +100,8 @@ export class ArenaCombatService {
       this.state.time >= p.dodgeReadyAt &&
       !['windup', 'active', 'dodge'].includes(p.phase)
     ) {
+      if (p.phase === 'recovery' && !this.strikeDone) p.chain = 0;
+      p.riposte = false;
       this.dodgeAim =
         Math.hypot(incoming.moveX, incoming.moveY) > 0.01
           ? Math.atan2(incoming.moveY, incoming.moveX)
@@ -112,6 +125,8 @@ export class ArenaCombatService {
     const now = this.state.time;
     const p = this.state.player;
     const e = this.state.enemy;
+    if (now > this.chainUntil) p.chain = 0;
+    if (now > p.riposteUntil) p.riposteUntil = 0;
     if (now - this.inputAt > 300) {
       this.input = { seq: this.state.ack, moveX: 0, moveY: 0, aim: p.aim };
       this.guardHeld = false;
@@ -132,8 +147,13 @@ export class ArenaCombatService {
       ) {
         if (e.hp > 0 && arenaArcHits(p, e, p.actionAim, move.range, move.arc)) {
           this.strikeDone = true;
-          e.hp = Math.max(0, e.hp - move.damage);
-          this.event(e.hp ? 'hit' : 'kill', e.x, e.y, move.damage);
+          const damage = Math.round(
+            move.damage * (p.riposte ? ARENA.riposteMultiplier : 1),
+          );
+          e.hp = Math.max(0, e.hp - damage);
+          p.chain++;
+          this.chainUntil = now + ARENA.chainWindow;
+          this.event(e.hp ? 'hit' : 'kill', e.x, e.y, damage, p.riposte);
           if (!e.hp) e.phase = 'dead';
           else if (p.combo === 2) {
             e.phase = 'stunned';
@@ -151,6 +171,7 @@ export class ArenaCombatService {
           );
         }
       }
+      if (elapsed >= move.windup + move.active && !this.strikeDone) p.chain = 0;
       p.phase =
         elapsed < move.windup
           ? 'windup'
@@ -159,6 +180,7 @@ export class ArenaCombatService {
             : 'recovery';
       if (now >= p.actionUntil) {
         p.phase = 'idle';
+        p.riposte = false;
         this.nextCombo = (p.combo + 1) % 3;
         this.comboUntil = now + 450;
       }
@@ -166,9 +188,11 @@ export class ArenaCombatService {
     if (
       (p.phase === 'idle' || p.phase === 'guard') &&
       this.bufferedUntil >= now &&
-      !this.guardHeld
+      (!this.guardHeld || p.riposteUntil > now)
     ) {
-      p.combo = now <= this.comboUntil ? this.nextCombo : 0;
+      p.riposte = p.riposteUntil > now;
+      p.riposteUntil = 0;
+      p.combo = p.riposte ? 0 : now <= this.comboUntil ? this.nextCombo : 0;
       const move = ARENA.combo[p.combo]!;
       p.phase = 'windup';
       p.actionStarted = now;
@@ -217,15 +241,18 @@ export class ArenaCombatService {
     )
       e.phase = 'chase';
     if (e.phase === 'chase') {
+      e.enraged = e.hp < e.maxHp / 2;
+      const attack = arenaEnemyAttack(this.nextEnemyAttack, e.enraged);
       e.aim = Math.atan2(p.y - e.y, p.x - e.x);
       if (
-        distance <= ARENA.enemyRange - 8 &&
-        arenaArcHits(e, p, e.aim, ARENA.enemyRange, ARENA.enemyArc)
+        distance <= attack.range - 8 &&
+        arenaArcHits(e, p, e.aim, attack.range, attack.arc)
       ) {
+        e.attack = this.nextEnemyAttack;
+        this.nextEnemyAttack = e.attack === 'sweep' ? 'slam' : 'sweep';
         e.phase = 'windup';
         e.actionStarted = now;
-        e.actionUntil =
-          now + ARENA.enemyWindup + ARENA.enemyActive + ARENA.enemyRecovery;
+        e.actionUntil = now + attack.windup + attack.active + attack.recovery;
         this.enemyStrikeDone = false;
       } else
         Object.assign(
@@ -233,42 +260,58 @@ export class ArenaCombatService {
           moveArenaBody(
             e.x,
             e.y,
-            (Math.cos(e.aim) * 125 * dt) / 1000,
-            (Math.sin(e.aim) * 125 * dt) / 1000,
+            (Math.cos(e.aim) *
+              (e.enraged ? ARENA.enemyEnragedSpeed : ARENA.enemySpeed) *
+              dt) /
+              1000,
+            (Math.sin(e.aim) *
+              (e.enraged ? ARENA.enemyEnragedSpeed : ARENA.enemySpeed) *
+              dt) /
+              1000,
           ),
         );
     } else if (e.phase === 'windup' || e.phase === 'active') {
       const elapsed = now - e.actionStarted;
-      if (elapsed >= ARENA.enemyWindup && !this.enemyStrikeDone) {
+      const attack = arenaEnemyAttack(e.attack, e.enraged);
+      if (elapsed >= attack.windup && !this.enemyStrikeDone) {
         this.enemyStrikeDone = true;
-        if (arenaArcHits(e, p, e.aim, ARENA.enemyRange, ARENA.enemyArc)) {
+        if (arenaArcHits(e, p, e.aim, attack.range, attack.arc)) {
           const dodgeElapsed = now - p.actionStarted;
           if (p.phase === 'dodge' && dodgeElapsed >= 20 && dodgeElapsed <= 180)
             this.event('dodge', p.x, p.y, 0);
           else if (
+            !attack.unblockable &&
             p.phase === 'guard' &&
             arenaAngleDistance(p.aim, Math.atan2(e.y - p.y, e.x - p.x)) <=
               Math.PI / 3
           ) {
-            const parry = now - p.guardStarted <= 150;
+            const parry = now - p.guardStarted <= ARENA.parryWindow;
             if (parry) {
+              p.riposteUntil = now + ARENA.riposteWindow;
+              this.bufferedUntil = -1;
               e.phase = 'stunned';
               e.actionStarted = now;
               e.actionUntil = now + 700;
             } else p.hp = Math.max(0, p.hp - 4);
             this.event(parry ? 'parry' : 'block', p.x, p.y, parry ? 0 : 4);
           } else {
-            p.hp = Math.max(0, p.hp - 18);
-            this.event('enemy-hit', p.x, p.y, 18);
-            if (p.hp <= 0) p.phase = 'dead';
+            p.hp = Math.max(0, p.hp - attack.damage);
+            p.chain = 0;
+            this.chainUntil = 0;
+            p.riposteUntil = 0;
+            this.event('enemy-hit', p.x, p.y, attack.damage);
+            if (p.hp <= 0) {
+              p.phase = 'dead';
+              p.riposte = false;
+            }
           }
         }
       }
       if (e.phase !== 'stunned')
         e.phase =
-          elapsed < ARENA.enemyWindup
+          elapsed < attack.windup
             ? 'windup'
-            : elapsed < ARENA.enemyWindup + ARENA.enemyActive
+            : elapsed < attack.windup + attack.active
               ? 'active'
               : 'recovery';
     }
@@ -279,8 +322,16 @@ export class ArenaCombatService {
     x: number,
     y: number,
     amount: number,
+    riposte = false,
   ) {
-    this.state.events.push({ id: ++this.eventId, kind, x, y, amount });
+    this.state.events.push({
+      id: ++this.eventId,
+      kind,
+      x,
+      y,
+      amount,
+      ...(riposte ? { riposte: true } : {}),
+    });
     if (this.state.events.length > 16) this.state.events.shift();
   }
 }

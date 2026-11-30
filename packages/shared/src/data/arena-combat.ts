@@ -1,6 +1,39 @@
 import { z } from 'zod';
 
 export const ARENA_ROOM = 'combat-arena';
+export const ARENA_ENEMY_ATTACKS = {
+  sweep: {
+    windup: 700,
+    active: 140,
+    recovery: 600,
+    range: 82,
+    arc: 1.9,
+    damage: 20,
+    unblockable: false,
+  },
+  slam: {
+    windup: 1000,
+    active: 160,
+    recovery: 800,
+    range: 125,
+    arc: Math.PI * 2,
+    damage: 29,
+    unblockable: true,
+  },
+} as const;
+export type ArenaEnemyAttack = keyof typeof ARENA_ENEMY_ATTACKS;
+
+/** A fúria é fixada no começo do golpe, preservando o aviso já apresentado. */
+export function arenaEnemyAttack(attack: ArenaEnemyAttack, enraged: boolean) {
+  const base = ARENA_ENEMY_ATTACKS[attack];
+  return {
+    ...base,
+    windup: enraged
+      ? Math.max(450, Math.round(base.windup * 0.75))
+      : base.windup,
+    recovery: enraged ? Math.round(base.recovery * 0.7) : base.recovery,
+  };
+}
 export const ARENA = {
   width: 960,
   height: 640,
@@ -26,11 +59,18 @@ export const ARENA = {
   dodgeDuration: 240,
   dodgeCooldown: 700,
   dodgeSpeed: 620,
-  enemyRange: 82,
-  enemyArc: 1.9,
-  enemyWindup: 700,
-  enemyActive: 140,
-  enemyRecovery: 600,
+  parryWindow: 130,
+  riposteWindow: 1000,
+  riposteMultiplier: 1.75,
+  chainWindow: 1400,
+  enemySpeed: 125,
+  enemyEnragedSpeed: 165,
+  // Aliases do golpe inicial para laboratórios existentes.
+  enemyRange: ARENA_ENEMY_ATTACKS.sweep.range,
+  enemyArc: ARENA_ENEMY_ATTACKS.sweep.arc,
+  enemyWindup: ARENA_ENEMY_ATTACKS.sweep.windup,
+  enemyActive: ARENA_ENEMY_ATTACKS.sweep.active,
+  enemyRecovery: ARENA_ENEMY_ATTACKS.sweep.recovery,
 } as const;
 
 export const ArenaInputSchema = z
@@ -55,6 +95,7 @@ export interface ArenaEvent {
   x: number;
   y: number;
   amount: number;
+  riposte?: boolean;
 }
 export interface ArenaSnapshot {
   time: number;
@@ -72,6 +113,9 @@ export interface ArenaSnapshot {
     actionAim: number;
     dodgeReadyAt: number;
     guardStarted: number;
+    riposteUntil: number;
+    riposte: boolean;
+    chain: number;
   };
   enemy: {
     x: number;
@@ -82,6 +126,8 @@ export interface ArenaSnapshot {
     aim: number;
     actionStarted: number;
     actionUntil: number;
+    attack: ArenaEnemyAttack;
+    enraged: boolean;
   };
   events: ArenaEvent[];
 }

@@ -21,8 +21,12 @@ O orquestrador acionará automaticamente:
 ### ✅ 1. Concluído & Homologado (Pronto no Jogo)
 - [x] **Protótipo isolado de combate com mira livre (aguardando avaliação de jogabilidade):**
   - Arena individual com WASD, mira pelo mouse, combo de três golpes, defesa/aparo e esquiva; servidor autoritativo.
-  - Sprites atuais provisórios; novas imagens e esqueleto ficam para a etapa posterior.
+  - Sprite original em escala inteira, com modo articulado e juntas para comparação.
   - Acesso e critérios em [docs/combat-arena.md](docs/combat-arena.md). Não migra ainda as regras de Brumavale.
+- [x] **Arena com dificuldade e contra-ataque (pronta para playtest):**
+  - Slime alterna varrida defensável e impacto circular que atravessa o escudo. Abaixo de metade da vida, o ritmo acelera.
+  - Aparo abre um contra-ataque que inicia o combo. A sequência mostra acertos consecutivos e termina por erro, pausa ou dano direto.
+  - Cada padrão tem aviso e efeito próprios. A nitidez usa escala inteira e alinhamento à grade de pixels.
 - [x] **Submenu Retrátil Medieval & Limpeza da UI da Hotbar:**
   - Remoção da barra estática colidindo por trás da barra de skills; criação de menu suspenso retrátil no canto inferior (`📜 Menu (Esc)`) com todos os atalhos (Talentos, Mochila, Herói, Ofícios, Horta, Missões, Som).
 - [x] **Sprites Modulares do Herói (64×64 px) & Customizador de Personagens:**
