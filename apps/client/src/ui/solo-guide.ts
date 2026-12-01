@@ -260,7 +260,9 @@ export function soloGuide(
   } else if (quest?.status === 'in_progress') {
     if ((quest.progress.defeat_slimes ?? 0) < 2) {
       title = 'Vá ao Prado dos Slimes';
-      hint = 'Ataque com E ou clique no slime. Recue do círculo de perigo.';
+      hint = gameplay?.class === 'warrior'
+        ? 'Clique na direção do slime. Defenda com botão direito ou esquive com Espaço.'
+        : 'Ataque com E ou clique no slime. Recue do círculo de perigo.';
       target = { x: 1568, y: 1672 };
       if (position.y < 1150 && position.x < 1640) {
         hint = 'Siga pela estrada a leste até o Acampamento do Bosque.';

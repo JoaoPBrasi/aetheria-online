@@ -2,6 +2,9 @@ import type {
   ChatMessage,
   CombatFeedback,
   GameSnapshot,
+  WorldWarriorAction,
+  WorldWarriorInput,
+  WorldWarriorMotion,
 } from '@aetheria/shared';
 import { interaction, nearbyFarmTarget } from '@aetheria/shared';
 
@@ -21,6 +24,9 @@ export interface ActiveCast {
 
 /** External store: React receives coarse snapshots, never frame-by-frame updates. */
 export class GameBridge {
+  warriorCommand?: (action: WorldWarriorAction, useTarget?: boolean) => void;
+  warriorSend?: (input: WorldWarriorInput) => void;
+  warriorMotion?: (motion: WorldWarriorMotion, local: boolean) => void;
   rogueFeedback?: (event: import('@aetheria/shared').RogueAbilityEvent, local: boolean, sessionId?: string) => void;
   interact?: (
     target?: string,

@@ -6,6 +6,8 @@ import {
   WorldState,
   MovementQueue,
   canStand,
+  moveInWorld,
+  WorldWarriorInputSchema,
   WORLD_SPAWN,
   isNearRestCampfire,
   ROASTED_TURNIP_HEAL,
@@ -31,11 +33,15 @@ import type { IdentityRepository } from '../repositories/identity-repository.js'
 import type { PresenceRegistry } from '../services/presence-registry.js';
 import { AppError } from '../services/errors.js';
 import type { GameplayService } from '../services/gameplay-service.js';
+import { WorldWarriorCombat } from '../services/world-warrior-combat.js';
 export class WorldRoom extends Room<{
   state: WorldState;
   client: Client<{ auth: CharacterSummary }>;
 }> {
   private inputs = new Map<string, MovementQueue>();
+  private warriorCombat = new Map<string, WorldWarriorCombat>();
+  private warriorStatus = new Map<string, string>();
+  private warriorLimits = new Map<string, { second: number; count: number }>();
   private lastSync = new Map<string, number>();
   private lastCombat = new Map<string, number>();
   private eating = new Set<string>();
@@ -144,6 +150,11 @@ export class WorldRoom extends Room<{
     this.onMessage('action', async (client, raw: unknown) => {
       const p = this.state.players.get(client.sessionId);
       if (!p?.connected) return;
+      if (p.class === 'warrior' && raw && typeof raw === 'object' && 'kind' in raw &&
+          (raw.kind === 'attack' || (raw.kind === 'skill' && this.warriorCombat.get(client.sessionId)?.busy))) {
+        client.send('gameplayError', raw.kind === 'attack' ? 'Use a mira livre para atacar.' : 'Aguarde a ação atual.');
+        return;
+      }
       let startedEating = false;
       try {
         const snapshot = await this.gameplay.act(
@@ -301,6 +312,21 @@ export class WorldRoom extends Room<{
       if (this.state.players.get(client.sessionId)?.connected)
         this.inputs.get(client.sessionId)?.accept(message);
     });
+    this.onMessage('warriorInput', (client, message: unknown) => {
+      const id = client.sessionId;
+      const player = this.state.players.get(id);
+      if (!player?.connected || player.class !== 'warrior' || player.health <= 0 || this.eating.has(id)) return;
+      const now = Date.now();
+      const second = Math.floor(now / 1000);
+      let limit = this.warriorLimits.get(id);
+      if (!limit || limit.second !== second) {
+        limit = { second, count: 0 };
+        this.warriorLimits.set(id, limit);
+      }
+      if (++limit.count > 40) return;
+      const result = WorldWarriorInputSchema.safeParse(message);
+      if (result.success) this.getWarrior(id).receive(result.data, now);
+    });
     for (const kind of ['quest:accept', 'quest:turn_in'] as const) {
       this.onMessage(kind, async (client, raw: unknown) => {
         const player = this.state.players.get(client.sessionId);
@@ -358,8 +384,10 @@ export class WorldRoom extends Room<{
         this.broadcast('forage', this.gameplay.forage.nodes());
       for (const [id, player] of this.state.players) {
         if (!player.connected) continue;
+        const warrior = player.class === 'warrior' ? this.getWarrior(id) : undefined;
         if (player.health <= 0) {
           this.inputs.get(id)?.clear();
+          warrior?.cancel();
           if (now < player.deadUntil) continue;
           player.health = player.maxHealth; player.deadUntil = 0;
           player.x = WORLD_SPAWN.x; player.y = WORLD_SPAWN.y;
@@ -381,6 +409,33 @@ export class WorldRoom extends Room<{
         player.movementSpeed =
           (this.characterStats.get(player.characterId)?.movementSpeed ?? BASE_MOVEMENT_SPEED) *
           stealthSpeed * (meal?.speedMultiplier ?? 1);
+        if (warrior) {
+          warrior.tick(now, (motion) => this.broadcast('warriorMotion', { ...motion, sessionId: id }), (strike) => {
+            const present = () => player.connected && player.health > 0 && this.state.players.get(id) === player;
+            return this.gameplay.directionalWarriorStrike(player.characterId,
+              { x: player.x, y: player.y, direction: player.direction, health: player.health }, strike, present,
+              (event, snapshot) => {
+                this.lastCombat.set(id, Date.now());
+                this.sendCombat(event);
+                this.publishMonsters();
+                const peer = this.clients.find(item => item.sessionId === id);
+                if (peer && snapshot) {
+                  peer.send('gameplay', snapshot);
+                  void this.gameplay.quests(player.characterId).then(quests => peer.send('quests', quests)).catch(() => undefined);
+                }
+              });
+          });
+          const motion = warrior.movement(now);
+          player.warriorGuarding = warrior.guarding(now);
+          player.movementSpeed *= motion.multiplier;
+          if (motion.advance) {
+            const { aim, seconds, speed } = motion.advance;
+            for (let remaining = seconds; remaining > 0; remaining -= 0.05) {
+              Object.assign(player, moveInWorld(player.x, player.y, Math.cos(aim), Math.sin(aim), remaining, speed));
+            }
+          }
+          this.publishWarrior(id, warrior);
+        }
         const next = this.inputs
           .get(id)
           ?.step(player.x, player.y, player.movementSpeed);
@@ -388,7 +443,11 @@ export class WorldRoom extends Room<{
           player.x = next.x;
           player.y = next.y;
           player.ack = next.seq;
-          if (next.direction) player.direction = next.direction;
+          if (next.direction && !player.warriorGuarding) player.direction = next.direction;
+        }
+        if (warrior && player.warriorGuarding) {
+          const x = Math.cos(warrior.aim), y = Math.sin(warrior.aim);
+          player.direction = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
         }
       }
 
@@ -405,6 +464,7 @@ export class WorldRoom extends Room<{
           y: p.y,
           health: p.health,
           connected: p.connected,
+          directional: p.class === 'warrior',
           perceptionRange: p.stealthUntil > now ? ROGUE_CONFIG.detectionRadius : undefined,
         });
       }
@@ -428,7 +488,16 @@ export class WorldRoom extends Room<{
         if (player && player.connected) {
           const stats = this.characterStats.get(player.characterId);
           this.lastCombat.set(hit.sessionId, Date.now());
-          if ((this.gameplay.rogue.states.get(player.characterId)?.dodgeUntil ?? 0) > now || (stats?.dodgeChance && Math.random() < stats.dodgeChance)) {
+          const warrior = this.warriorCombat.get(hit.sessionId);
+          const defenseResult = warrior?.defend(Math.atan2(hit.origin.y - player.y, hit.origin.x - player.x), !!hit.unblockable, now);
+          if (defenseResult === 'parry') {
+            this.gameplay.monstersManager.stun(hit.monsterId, 700);
+            this.sendCombat({ kind: 'parry', playerId: player.characterId, x: player.x, y: player.y, amount: 0 });
+            if (warrior) this.publishWarrior(hit.sessionId, warrior);
+            continue;
+          }
+          if (defenseResult === 'dodge' || (this.gameplay.rogue.states.get(player.characterId)?.dodgeUntil ?? 0) > now ||
+              (defenseResult !== 'block' && stats?.dodgeChance && Math.random() < stats.dodgeChance)) {
             this.sendCombat({
               kind: 'dodge',
               playerId: player.characterId,
@@ -443,7 +512,7 @@ export class WorldRoom extends Room<{
           const barrier = this.mageBarriers.get(hit.sessionId);
           const guardedDamage = Math.max(1, Math.round((hit.damage - defense) *
             (player.bulwarkUntil > now ? WARRIOR_CONFIG.bulwarkDamageMultiplier : 1)));
-          const impact = absorbMageDamage(guardedDamage, barrier, now);
+          const impact = absorbMageDamage(defenseResult === 'block' ? Math.max(1, Math.round(guardedDamage * 0.2)) : guardedDamage, barrier, now);
           if (barrier && impact.remaining > 0) barrier.remaining = impact.remaining;
           else if (barrier) this.mageBarriers.delete(hit.sessionId);
           if (impact.absorbed > 0) this.sendCombat({
@@ -453,8 +522,9 @@ export class WorldRoom extends Room<{
           const finalDamage = impact.damage;
           if (finalDamage === 0) continue;
           this.gameplay.rogue.breakStealth(player.characterId);
+          if (defenseResult !== 'block') warrior?.hurt();
           this.sendCombat({
-            kind: 'hurt',
+            kind: defenseResult === 'block' ? 'block' : 'hurt',
             playerId: player.characterId,
             x: player.x,
             y: player.y,
@@ -462,6 +532,8 @@ export class WorldRoom extends Room<{
           });
           player.health = Math.max(0, player.health - finalDamage);
           if (player.health <= 0) {
+            warrior?.cancel();
+            player.warriorGuarding = false;
             player.bulwarkUntil = 0;
             this.gameplay.cancelRogue(player.characterId, 'Personagem derrotado.');
             player.deadUntil = now + ROGUE_CONFIG.respawnDelayMs;
@@ -475,6 +547,7 @@ export class WorldRoom extends Room<{
               'Você foi derrotado e retornou à praça de Brumavale.',
             );
           }
+          if (warrior) this.publishWarrior(hit.sessionId, warrior);
         }
       }
 
@@ -490,6 +563,20 @@ export class WorldRoom extends Room<{
     if (snapshot === this.broadcastMonsters) return;
     this.broadcastMonsters = snapshot;
     this.broadcast('monsters', snapshot);
+  }
+  private getWarrior(id: string) {
+    let combat = this.warriorCombat.get(id);
+    if (!combat) {
+      combat = new WorldWarriorCombat();
+      this.warriorCombat.set(id, combat);
+    }
+    return combat;
+  }
+  private publishWarrior(id: string, combat: WorldWarriorCombat) {
+    const key = JSON.stringify(combat.status);
+    if (this.warriorStatus.get(id) === key) return;
+    this.warriorStatus.set(id, key);
+    this.clients.find(item => item.sessionId === id)?.send('warriorStatus', combat.status);
   }
   private sendCombat(event: CombatFeedback) {
     this.broadcast('combat', event);
@@ -613,6 +700,9 @@ export class WorldRoom extends Room<{
     }
   }
   async onLeave(client: Client) {
+    this.warriorCombat.delete(client.sessionId);
+    this.warriorStatus.delete(client.sessionId);
+    this.warriorLimits.delete(client.sessionId);
     this.lastSync.delete(client.sessionId);
     this.lastCombat.delete(client.sessionId);
     this.mageBarriers.delete(client.sessionId);
@@ -642,6 +732,8 @@ export class WorldRoom extends Room<{
     )
       return;
     player.connected = false;
+    player.warriorGuarding = false;
+    this.warriorCombat.get(client.sessionId)?.cancel();
     this.inputs.get(client.sessionId)?.clear();
     const lease = this.allowReconnection(client, 3);
     this.reconnecting.set(client.sessionId, lease);
@@ -653,6 +745,7 @@ export class WorldRoom extends Room<{
   onReconnect(client: Client) {
     const player = this.state.players.get(client.sessionId);
     if (player) player.connected = true;
+    this.warriorStatus.delete(client.sessionId);
     this.inputs.get(client.sessionId)?.clear();
   }
   private async flushPositions(onlyId?: string) {

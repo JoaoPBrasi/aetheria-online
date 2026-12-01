@@ -6,6 +6,8 @@ import {
   type WorldState,
   type GameplaySnapshot,
   type CombatFeedback,
+  type WorldWarriorMotion,
+  type WorldWarriorStatus,
 } from '@aetheria/shared';
 import { gameBridge } from '../managers/game-bridge';
 import { request, RequestError } from './api';
@@ -80,6 +82,7 @@ export class WorldConnection {
       forage: undefined,
       combatText: undefined,
       combatAt: undefined,
+      warriorCombat: undefined,
     });
     try {
       const reservation = (await request(
@@ -99,6 +102,15 @@ export class WorldConnection {
       room.reconnection.maxRetries = 12;
       room.reconnection.maxDelay = 2000;
       this.room = room;
+      room.onMessage('warriorMotion', (motion: WorldWarriorMotion) => {
+        if (!this.disposed) gameBridge.warriorMotion?.(motion, motion.sessionId === room.sessionId);
+      });
+      room.onMessage('warriorStatus', (warriorCombat: WorldWarriorStatus) => {
+        if (!this.disposed) gameBridge.update({ warriorCombat });
+      });
+      gameBridge.warriorSend = input => {
+        if (!this.disposed && gameBridge.getSnapshot().status === 'connected') room.send('warriorInput', input);
+      };
       room.onMessage('rogueAbility', (event: import('@aetheria/shared').RogueAbilityEvent) => {
         if (this.disposed) return;
         const session = [...room.state.players].find(([, player]) => player.characterId === event.actorId)?.[0];
@@ -214,6 +226,10 @@ export class WorldConnection {
               ? `${event.amount} de dano recebido`
               : event.kind === 'dodge'
                 ? 'Esquivou do ataque'
+                : event.kind === 'parry'
+                  ? 'Aparo! Ataque para contra-atacar'
+                  : event.kind === 'block'
+                    ? `Bloqueio · ${event.amount} de dano · E para rebater`
                 : event.kind === 'barrier'
                   ? 'Barreira Arcana ativa'
                   : event.kind === 'absorb'
@@ -264,6 +280,7 @@ export class WorldConnection {
         movement.pending = [];
         gameBridge.update({
           status: 'connecting',
+          warriorCombat: undefined,
           error: 'Reconectando à vila…',
         });
       });
@@ -281,11 +298,7 @@ export class WorldConnection {
         });
         room.send('sync');
       });
-      gameBridge.update({
-        status: 'connected',
-        players: room.state?.players?.size ?? 0,
-      });
-      room.onStateChange((state) => {
+      const applyState = (state: WorldState) => {
         if (this.disposed) return;
         movement.reconcile(state, room.sessionId);
         const self = state.players.get(room.sessionId);
@@ -301,6 +314,12 @@ export class WorldConnection {
             foodBuffUntil: self?.foodBuffUntil ?? 0,
             deadUntil: self?.deadUntil ?? 0,
           });
+      };
+      room.onStateChange(applyState);
+      if (room.state?.players?.has(room.sessionId)) applyState(room.state);
+      gameBridge.update({
+        status: 'connected',
+        players: room.state?.players?.size ?? 0,
       });
       room.onLeave(() => {
         if (this.disposed) return;
@@ -310,6 +329,7 @@ export class WorldConnection {
         if (!this.disposed)
           gameBridge.update({
             status: 'offline',
+            warriorCombat: undefined,
             players: 0,
             error: 'Conexão encerrada. Entre novamente na vila.',
           });
@@ -345,11 +365,13 @@ export class WorldConnection {
     if (this.room) void this.room.leave();
     gameBridge.acceptQuest = undefined;
     gameBridge.turnInQuest = undefined;
+    gameBridge.warriorSend = undefined;
     gameBridge.update({
       status: 'offline',
       players: 0,
       quests: undefined,
       questPending: false,
+      warriorCombat: undefined,
     });
   }
 }

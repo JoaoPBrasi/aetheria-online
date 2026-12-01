@@ -37,6 +37,7 @@ it('anuncia o golpe e aplica dano só se o jogador continuar no alcance', () => 
   manager.tick(0.05, players, 11_750);
   expect(monster.state).toBe('windup');
   expect(manager.tick(0.05, players, 12_450).playerDamages).toEqual([
-    { sessionId: player.sessionId, damage: monster.damage },
+    { sessionId: player.sessionId, damage: monster.damage, monsterId: monster.id,
+      origin: { x: monster.x, y: monster.y }, unblockable: undefined },
   ]);
 });

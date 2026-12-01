@@ -48,6 +48,8 @@ import {
 import { RogueCombatSystem } from './RogueCombatSystem.js';
 import type { GameplayRepository } from '../repositories/gameplay-repository.js';
 import { MonsterManager } from './monster-manager.js';
+import { ARENA, ARENA_WARRIOR_SKILLS, WORLD_WARRIOR_REFERENCE_ATTACK, worldCombatArc, moveInWorld } from '@aetheria/shared';
+import type { WarriorStrike } from './world-warrior-combat.js';
 import { ForageManager } from './forage-manager.js';
 export class GameplayService {
   readonly rogue = new RogueCombatSystem();
@@ -109,6 +111,58 @@ export class GameplayService {
         this.rogue.states.get(id),
       ),
     );
+  }
+  directionalWarriorStrike(
+    id: string,
+    origin: RoguePosition,
+    strike: WarriorStrike,
+    stillPresent: () => boolean,
+    onHit: (event: CombatFeedback, snapshot?: GameplaySnapshot) => void,
+  ): Promise<boolean> | undefined {
+    if (this.queues.has(id)) return undefined;
+    const target = this.monstersManager.directionalTarget(origin, strike);
+    if (!target) return undefined;
+    return this.serial(id, () => this.serial(`monster:${target.id}`, async () => {
+      if (!stillPresent() || target.health <= 0 ||
+          !worldCombatArc(origin, target, strike.aim, strike.range, strike.arc)) return false;
+      const equipment = await this.repository.execute(id);
+      if (equipment.class !== 'warrior' || !stillPresent()) return false;
+      const weapon = combatWeapon(equipment);
+      const { attack } = calculateCharacterStats(
+        equipment.equipment, weapon ? WEAPON_DAMAGE[weapon] : UNARMED_DAMAGE,
+        equipment.attributes, equipment.talents,
+      );
+      const attributes = attributeBonuses(equipment.attributes);
+      const criticalChance = strike.skill ? attributes.skillCritChance : attributes.basicCritChance;
+      const isCrit = criticalChance > 0 && Math.random() < criticalChance;
+      const damage = Math.max(1, Math.round(attack * strike.damage / WORLD_WARRIOR_REFERENCE_ATTACK *
+        (strike.riposte ? ARENA.riposteMultiplier : 1) * (isCrit ? CRIT_MULTIPLIER : 1)));
+      const amount = Math.min(damage, target.health);
+      const lethal = amount >= target.health;
+      // A mesma transação dos golpes antigos concede saque, XP e progresso de missão.
+      const snapshot = lethal ? await this.repository.execute(id,
+        { id: crypto.randomUUID(), revision: equipment.revision, kind: 'attack', targetId: target.id },
+        { item: target.drop.itemId, quantity: target.drop.quantity, profession: 'warrior',
+          xp: target.xp, monster: target.kind, weapon }, origin,
+      ) : undefined;
+      this.monstersManager.takeDamage(target.id, amount, id);
+      const { x, y } = target;
+      if (!lethal) {
+        if (strike.finisher) this.monstersManager.stun(target.id, 350);
+        if (strike.skill === 'tendon_cut') {
+          const { slowMultiplier, slowDuration } = ARENA_WARRIOR_SKILLS.tendon_cut;
+          this.monstersManager.applySlow(target.id, slowMultiplier, slowDuration);
+        }
+        if (strike.skill === 'shield_rebuff') {
+          const { push } = ARENA_WARRIOR_SKILLS.shield_rebuff;
+          Object.assign(target, moveInWorld(x, y, Math.cos(strike.aim), Math.sin(strike.aim), 0.05, push / 0.05));
+        }
+      }
+      onHit({ kind: 'strike', attackerId: id, monsterId: target.id, weapon: weapon ?? null,
+        origin, x, y, amount, lethal, isCrit, directional: true, skillId: strike.skill,
+        finisher: strike.finisher, riposte: strike.riposte }, snapshot);
+      return true;
+    }));
   }
   act(
     id: string,

@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import {
   MAP_SIZE,
   TILE_SIZE,
-  WORLD_SPAWN,
   WORLD_ART_REVISION,
   CAMPFIRE,
   PLAZA_CAMPFIRE,
@@ -14,6 +13,7 @@ import {
   cropStatus,
   equippedWeapon,
   MONSTERS,
+  ARENA_ENEMY_ATTACKS,
   NPCS,
   SIGNPOSTS,
   type WorldArtwork,
@@ -21,6 +21,8 @@ import {
   type ResourceDefinition,
   type ForageNode,
   type CombatFeedback,
+  type WorldWarriorAction,
+  type WorldWarriorMotion,
 } from '@aetheria/shared';
 import { paintFarmPlot } from '../farm-plot-art';
 import { WorldAmbience } from '../world-ambience';
@@ -39,10 +41,14 @@ import {
   facingForCleave,
   isIronThrust,
 } from '../characters/animation';
-import { playCombatSound } from '../combat-audio';
+import { playCombatSound, unlockCombatAudio } from '../combat-audio';
+import { drawBladeTrail, drawDanger } from '../../combat-arena/combat-presentation';
+import { drawTendonSlow, drawWarriorSkill } from '../../combat-arena/warrior-skill-effects';
+import { DamagePopups } from '../../combat-arena/damage-popups';
 import { registerMageEffects, showMageWard } from '../mage-effects';
 import {
   showCombatEffect,
+  showMeleeImpact,
   showToolEffect,
   type ToolEffectKind,
 } from '../combat-effects';
@@ -51,6 +57,13 @@ import { audioManager } from '../audio/audio-manager';
 export class WorldScene extends Phaser.Scene {
   private avatar!: PlayerAvatar;
   private pressed = new Set<string>();
+  private worldGuard = false;
+  private guardUsesTarget = false;
+  private mouseAim = false;
+  private guardSentAt = 0;
+  private warriorMotions = new Map<string, WorldWarriorMotion>();
+  private warriorEffects!: Phaser.GameObjects.Graphics;
+  private warriorNumbers!: DamagePopups;
   private active = false;
   private focusRing!: Phaser.GameObjects.Graphics;
   private focusKey?: string;
@@ -289,14 +302,31 @@ export class WorldScene extends Phaser.Scene {
     this.focusRing = this.add.graphics().setDepth(5001);
     this.dangerRing = this.add.graphics().setDepth(2);
     this.targetRing = this.add.graphics().setDepth(20);
+    this.warriorEffects = this.add.graphics().setDepth(4999);
+    this.warriorNumbers = new DamagePopups(this);
+    this.input.mouse?.disableContextMenu();
+    gameBridge.warriorCommand = (action, useTarget) => this.commandWarrior(action, useTarget);
+    gameBridge.warriorMotion = (motion, local) => this.warriorMotions.set(local ? '' : motion.sessionId, motion);
+    this.input.on('pointermove', () => { this.mouseAim = true; });
 
     this.input.on(
       'pointerdown',
       (
-        _pointer: Phaser.Input.Pointer,
+        pointer: Phaser.Input.Pointer,
         currentlyOver: Phaser.GameObjects.GameObject[],
       ) => {
-        if (currentlyOver.length === 0) {
+        if (this.active && gameBridge.getSnapshot().gameplay?.class === 'warrior') {
+          this.mouseAim = true;
+          if (pointer.button === 2) {
+            this.commandWarrior({ kind: 'guard', held: true });
+            return;
+          }
+          if (pointer.button === 0 && currentlyOver.every(item => item.getData('warriorEnemy'))) {
+            this.commandWarrior({ kind: 'attack' });
+            return;
+          }
+        }
+        if (currentlyOver.length === 0 && pointer.button === 0) {
           gameBridge.selectTarget(null);
         }
       },
@@ -512,7 +542,7 @@ export class WorldScene extends Phaser.Scene {
         .setDepth(y)
         .play('bonfire-burn')
         .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => gameBridge.interact?.(fire.id));
+        .on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.button === 0) gameBridge.interact?.(fire.id); });
     }
 
     for (const plot of FARM_PLOTS) {
@@ -528,7 +558,7 @@ export class WorldScene extends Phaser.Scene {
       this.plots.set(plot.id, { shape, art, appearance: 'empty:null' });
       shape
         .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => gameBridge.interact?.(plot.id));
+        .on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.button === 0) gameBridge.interact?.(plot.id); });
     }
     const minPlotX = Math.min(...FARM_PLOTS.map((p) => p.tileX * 32 + 16));
     const maxPlotX = Math.max(...FARM_PLOTS.map((p) => p.tileX * 32 + 16));
@@ -576,7 +606,7 @@ export class WorldScene extends Phaser.Scene {
         .setScale(1.55)
         .setDepth(station.y)
         .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => gameBridge.interact?.(station.id));
+        .on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.button === 0) gameBridge.interact?.(station.id); });
 
       makeNameplate(
         this,
@@ -615,7 +645,8 @@ export class WorldScene extends Phaser.Scene {
       npcContainer.setDepth(npc.y);
       npcContainer
         .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => {
+        .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+          if (pointer.button !== 0) return;
           gameBridge.selectTarget(npc.id);
           gameBridge.interact?.(npc.id);
         });
@@ -632,7 +663,7 @@ export class WorldScene extends Phaser.Scene {
         .setOrigin(0.5, 29 / 32)
         .setDepth(post.y)
         .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => gameBridge.interact?.(post.id));
+        .on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.button === 0) gameBridge.interact?.(post.id); });
 
     }
 
@@ -647,7 +678,7 @@ export class WorldScene extends Phaser.Scene {
         .setOrigin(0.5, 26 / 32)
         .setDepth(chest.y)
         .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => gameBridge.interact?.(chest.id));
+        .on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.button === 0) gameBridge.interact?.(chest.id); });
 
       const nameplate = makeNameplate(
         this,
@@ -862,22 +893,37 @@ export class WorldScene extends Phaser.Scene {
     const focus = (event: FocusEvent) => {
       if (editable(event.target)) this.pressed.clear();
     };
-    const blur = () => this.pressed.clear();
+    const stopGuard = () => { if (this.worldGuard) this.commandWarrior({ kind: 'guard', held: false }); };
+    const pointerup = (event: PointerEvent) => { if (event.button === 2) stopGuard(); };
+    const blur = () => { this.pressed.clear(); stopGuard(); };
     window.addEventListener('keydown', keydown, true);
     window.addEventListener('keyup', keyup, true);
     window.addEventListener('focusin', focus);
     window.addEventListener('blur', blur);
+    window.addEventListener('pointerup', pointerup);
+    window.addEventListener('pointercancel', stopGuard);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', keydown, true);
       window.removeEventListener('keyup', keyup, true);
       window.removeEventListener('focusin', focus);
       window.removeEventListener('blur', blur);
+      window.removeEventListener('pointerup', pointerup);
+      window.removeEventListener('pointercancel', stopGuard);
+      gameBridge.warriorCommand = undefined;
+      gameBridge.warriorMotion = undefined;
+      this.warriorMotions.clear();
     });
     const unsubscribe = gameBridge.subscribe(() => {
       const next = gameBridge.getSnapshot().status === 'connected';
-      if (!next) this.pendingMeleeImpacts.length = 0;
-      if (next && !this.active)
-        this.avatar.setPosition(WORLD_SPAWN.x, WORLD_SPAWN.y);
+      if (!next) {
+        this.pendingMeleeImpacts.length = 0;
+        this.worldGuard = false;
+        this.warriorMotions.clear();
+      }
+      if (next && !this.active) {
+        this.avatar.setPosition(movement.position.x, movement.position.y);
+        this.cameras.main.centerOn(movement.position.x, movement.position.y);
+      }
       this.active = next;
       this.avatar.setVisible(next);
     });
@@ -969,7 +1015,7 @@ export class WorldScene extends Phaser.Scene {
         for (const tree of [adult, young, seedling])
           tree
             .setInteractive({ useHandCursor: true })
-            .on('pointerdown', () => gameBridge.interact?.(node.id));
+            .on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.button === 0) gameBridge.interact?.(node.id); });
         this.groveSprites.set(node.id, { adult, young, seedling });
         continue;
       }
@@ -993,7 +1039,7 @@ export class WorldScene extends Phaser.Scene {
       .image(node.x, node.y, quarryNode ? 'world-props' : texture, quarryNode ? frame : undefined)
       .setDepth(node.y)
       .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => gameBridge.interact?.(node.id));
+      .on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.button === 0) gameBridge.interact?.(node.id); });
     if (quarryNode) image.setOrigin(0.5, 1 - TILE_SIZE / 2 / image.height);
     else if (node.kind === 'ore') image.setTint(0xd8a786);
     const label = makeNameplate(this, node.name, 'object', node.x, node.y - (quarryNode ? image.height - TILE_SIZE / 2 + 4 : 29))
@@ -1069,12 +1115,78 @@ export class WorldScene extends Phaser.Scene {
       } else prop.setAlpha(alpha);
     }
   }
+  private commandWarrior(action: WorldWarriorAction, useTarget = false) {
+    const state = gameBridge.getSnapshot();
+    if (!this.active || state.gameplay?.class !== 'warrior') return;
+    const release = action.kind === 'guard' && !action.held;
+    if (!release && (state.inputBlocked || (state.health ?? 0) <= 0)) return;
+    if (action.kind === 'guard') {
+      this.worldGuard = !!action.held;
+      this.guardUsesTarget = useTarget;
+    }
+    else if (gameBridge.getCast()?.status === 'channeling')
+      gameBridge.cancelCast('Ação interrompida pelo combate.');
+    const facing = { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 };
+    const { x, y } = movement.position;
+    const target = useTarget ? state.monsters?.find(m => m.id === state.currentTargetId && m.health > 0) : undefined;
+    const pointer = this.input.activePointer;
+    const aimPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const aim = target ? Math.atan2(target.y - y, target.x - x) :
+      this.mouseAim && !useTarget ? Math.atan2(aimPoint.y - y, aimPoint.x - x) : facing[movement.direction];
+    const key = (...names: string[]) => Number(names.some(name => this.pressed.has(name)));
+    if (action.kind !== 'guard' || !this.worldGuard) unlockCombatAudio();
+    gameBridge.warriorSend?.({ ...action, aim, dx: key('d', 'right') - key('a', 'left'), dy: key('s', 'down') - key('w', 'up') });
+  }
+
+  private drawWarriorMotion(id: string, x: number, y: number, now: number) {
+    const motion = this.warriorMotions.get(id);
+    if (!motion) return;
+    const elapsed = now - motion.startedAt;
+    if (elapsed >= motion.duration) {
+      this.warriorMotions.delete(id);
+      return;
+    }
+    if (motion.dodge) {
+      const dx = Math.cos(motion.moveAim), dy = Math.sin(motion.moveAim);
+      this.warriorEffects.lineStyle(2, 0xaadfd0, 0.55).lineBetween(x - dx * 31, y - dy * 31, x - dx * 9, y - dy * 9);
+    } else if (motion.skill) {
+      drawWarriorSkill(this.warriorEffects, motion.skill, x, y, motion.aim, elapsed, motion.moveAim);
+    } else drawBladeTrail(this.warriorEffects, x, y, motion.aim, elapsed, motion.combo, !!motion.riposte);
+    return motion;
+  }
+
   private combat(
     event: CombatFeedback,
     local: boolean,
     attackerSession?: string,
   ) {
     if (!this.active) return;
+    if (event.kind === 'strike' && event.directional) {
+      const target = this.monsterSprites.get(event.monsterId);
+      if (target) target.hurtUntil = this.time.now + 135;
+      if (local || this.cameras.main.worldView.contains(event.x, event.y)) {
+        this.warriorNumbers.show({ ...event, kind: event.lethal ? 'kill' : 'hit', critical: event.isCrit });
+        showMeleeImpact(this, event.x, event.y, Math.atan2(event.y - event.origin.y, event.x - event.origin.x),
+          !!(event.isCrit || event.finisher || event.riposte), event.weapon, false);
+      }
+      if (local) { playCombatSound('strike'); audioManager.notifyCombatAction(); }
+      return;
+    }
+    if (event.kind === 'parry' || event.kind === 'block' ||
+      (local && gameBridge.getSnapshot().gameplay?.class === 'warrior' && (event.kind === 'hurt' || event.kind === 'dodge'))) {
+      if (local || this.cameras.main.worldView.contains(event.x, event.y)) {
+        this.warriorNumbers.show({ kind: event.kind === 'hurt' ? 'enemy-hit' : event.kind, amount: event.amount, x: event.x, y: event.y });
+      }
+      if (local) {
+        if (event.kind === 'hurt' || event.kind === 'block') {
+          playCombatSound('hurt');
+          if (gameBridge.getCast()?.status === 'channeling') gameBridge.cancelCast('Sofreu dano!');
+          if (event.kind === 'hurt') this.avatar.playGesture('hit', this.time.now);
+        }
+        audioManager.notifyCombatAction();
+      }
+      return;
+    }
     if (event.kind === 'warrior') {
       const actor = local ? this.avatar : attackerSession ? this.remoteSprites.get(attackerSession) : undefined;
       if (event.skillId === 'taunt') actor?.warrior?.gesture('taunt', this.time.now);
@@ -1299,6 +1411,15 @@ export class WorldScene extends Phaser.Scene {
       focused instanceof HTMLInputElement ||
       focused instanceof HTMLTextAreaElement ||
       (focused instanceof HTMLElement && focused.isContentEditable);
+    if (this.worldGuard) {
+      if (!this.active || typing || farmState.inputBlocked || (farmState.health ?? 0) <= 0) {
+        this.worldGuard = false;
+        this.commandWarrior({ kind: 'guard', held: false });
+      } else if (time - this.guardSentAt >= 85) {
+        this.guardSentAt = time;
+        this.commandWarrior({ kind: 'guard', held: true }, this.guardUsesTarget);
+      }
+    }
     const down = (key: string) => (this.pressed.has(key.toLowerCase()) ? 1 : 0);
     const dx =
       this.active && !typing
@@ -1341,6 +1462,8 @@ export class WorldScene extends Phaser.Scene {
       }
     } else this.accumulator = 0;
     const next = movement.position;
+    this.warriorEffects.clear();
+    const combatNow = Date.now();
     this.avatar.setRoguePresence(
       farmState.gameplay?.class === 'rogue',
       farmState.stealthUntil,
@@ -1358,7 +1481,11 @@ export class WorldScene extends Phaser.Scene {
       farmState.health,
       movement.speed * (this.pressed.has('shift') ? 0.6 : 1),
     );
-    if (this.avatar.warrior) this.avatar.warrior.guardUntil = movement.bulwarkUntil;
+    if (this.avatar.warrior) {
+      this.avatar.warrior.guardUntil = movement.bulwarkUntil;
+      this.avatar.warrior.guarding = movement.warriorGuarding;
+      this.avatar.warrior.motion = this.drawWarriorMotion('', next.x, next.y, combatNow);
+    }
     const pose = this.avatar.updatePose(
       time,
       next.x,
@@ -1399,7 +1526,11 @@ export class WorldScene extends Phaser.Scene {
         remote.health,
         remote.speed,
       );
-      if (sprite.warrior) sprite.warrior.guardUntil = remote.bulwarkUntil ?? 0;
+      if (sprite.warrior) {
+        sprite.warrior.guardUntil = remote.bulwarkUntil ?? 0;
+        sprite.warrior.guarding = !!remote.warriorGuarding;
+        sprite.warrior.motion = this.drawWarriorMotion(id, point.x, point.y, combatNow);
+      }
       sprite.updatePose(
         time,
         point.x,
@@ -1417,6 +1548,7 @@ export class WorldScene extends Phaser.Scene {
       if (!movement.remotes.has(id)) {
         sprite.destroy();
         this.remoteSprites.delete(id);
+        this.warriorMotions.delete(id);
       }
     this.syncForage(farmState.forage);
     this.updateResources(farmState.resources ?? {}, Date.now());
@@ -1493,10 +1625,12 @@ export class WorldScene extends Phaser.Scene {
         ]);
         container.setSize(hostile ? 48 : 32, hostile ? 64 : 32);
         container
+          .setData('warriorEnemy', true)
           .setInteractive({ useHandCursor: true })
-          .on('pointerdown', () => {
+          .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            if (pointer.button === 2) return;
             gameBridge.selectTarget(m.id);
-            gameBridge.interact?.(m.id);
+            if (gameBridge.getSnapshot().gameplay?.class !== 'warrior') gameBridge.interact?.(m.id);
           });
 
         entry = {
@@ -1596,7 +1730,14 @@ export class WorldScene extends Phaser.Scene {
             entry.body.clearTint();
           }
         }
-        if (charging) {
+        if (m.telegraph && (m.state === 'windup' || m.state === 'attack')) {
+          const { attack, aim, range, startedAt, windup } = m.telegraph;
+          const profile = ARENA_ENEMY_ATTACKS[attack];
+          const elapsed = combatNow - startedAt;
+          const active = m.state === 'attack';
+          const progress = Phaser.Math.Clamp(active ? (elapsed - windup) / profile.active : elapsed / windup, 0, 1);
+          drawDanger(this.dangerRing, m.x, m.y, aim, progress, active, { ...profile, range }, attack);
+        } else if (charging) {
           this.dangerRing
             .fillStyle(0xf6513d, 0.25)
             .fillCircle(m.x, m.y, m.attackRange);
@@ -1604,6 +1745,7 @@ export class WorldScene extends Phaser.Scene {
             .lineStyle(2, 0xff5533, 0.95)
             .strokeCircle(m.x, m.y, m.attackRange);
         }
+        if (m.slowUntil && m.slowUntil > combatNow) drawTendonSlow(this.dangerRing, m.x, m.y, m.slowUntil - combatNow);
 
         const isSelected = farmState.currentTargetId === m.id;
         const showHp =

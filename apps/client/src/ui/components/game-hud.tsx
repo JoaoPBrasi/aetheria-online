@@ -34,6 +34,7 @@ import { CraftingPanel } from './crafting-panel';
 import { DialogueModal } from './dialogue-modal';
 import { CastBar } from './cast-bar';
 import { Hotbar } from './hotbar';
+import { WarriorCombatBar } from './warrior-combat-bar';
 import { Minimap } from './minimap';
 import { TargetFrame } from './target-frame';
 import { QuestTracker } from './quest-tracker';
@@ -207,6 +208,10 @@ export function GameHud({
   const handlePlayerAttack = () => {
     const snap = gameBridge.getSnapshot();
     if (snap.status !== 'connected' || (snap.health ?? 0) <= 0) return;
+    if (snap.gameplay?.class === 'warrior') {
+      gameBridge.warriorCommand?.({ kind: 'attack' }, true);
+      return;
+    }
 
     audioManager.unlockAudio();
     audioManager.playSfx('strike');
@@ -301,7 +306,7 @@ export function GameHud({
         monster.state === 'windup' &&
         monster.targetId === characterId &&
         Math.hypot(position.x - monster.x, position.y - monster.y) <=
-          monster.attackRange + 8,
+          (monster.telegraph?.range ?? monster.attackRange) + 9,
     );
   const nearby = gameBridge.getNearbyInteraction();
   useEffect(() => {
@@ -429,7 +434,10 @@ export function GameHud({
       }
       if (item?.enabled) {
         audioManager.unlockAudio();
-        if (item.payload.kind === 'gather') {
+        if (item.payload.kind === 'attack' && now.gameplay.class === 'warrior') {
+          if (typeof item.payload.targetId === 'string') gameBridge.selectTarget(item.payload.targetId);
+          gameBridge.warriorCommand?.({ kind: 'attack' }, true);
+        } else if (item.payload.kind === 'gather') {
           const nodeName =
             typeof item.payload.node === 'string' ? item.payload.node : '';
           const isWood =
@@ -590,6 +598,22 @@ export function GameHud({
         return;
       if (e.repeat) return;
       const k = e.key.toLowerCase();
+      const warriorState = gameBridge.getSnapshot();
+      if (!panel && !e.ctrlKey && !e.altKey && !e.metaKey && warriorState.gameplay?.class === 'warrior') {
+        if (k === ' ') {
+          e.preventDefault();
+          gameBridge.warriorCommand?.({ kind: 'dodge' });
+          return;
+        }
+        const skill = k === 'q' ? 'step_cut' : k === 'f' ? 'tendon_cut' :
+          k === 'e' && (warriorState.warriorCombat?.shieldUntil ?? 0) > Date.now() &&
+          (warriorState.warriorCombat?.cooldowns.shield_rebuff ?? 0) <= Date.now() ? 'shield_rebuff' : undefined;
+        if (skill) {
+          e.preventDefault();
+          gameBridge.warriorCommand?.({ kind: 'skill', skill });
+          return;
+        }
+      }
       if (!panel && e.shiftKey && /^Digit[1-3]$/.test(e.code)) {
         const skill = skillsForClass(gameBridge.getSnapshot().gameplay?.class)[Number(e.code.slice(-1)) + 3];
         if (skill) { e.preventDefault(); triggerSkill(skill); return; }
@@ -711,7 +735,7 @@ export function GameHud({
     };
   }, [menuOpen]);
   return (
-    <div className="game-hud medieval-hud">
+    <div className="game-hud medieval-hud" data-combat-style={s.gameplay?.class}>
       <TargetFrame />
       <div className="hud-hero-dock">
         <CharacterIdentityPanel
@@ -764,7 +788,7 @@ export function GameHud({
       )}
       {!panel && threatened && (
         <div className="combat-warning" data-testid="enemy-windup">
-          Recue do círculo!
+          {s.gameplay?.class === 'warrior' ? 'Observe o aviso · Espaço para esquivar' : 'Recue do círculo!'}
         </div>
       )}
       {s.combatText &&
@@ -837,6 +861,10 @@ export function GameHud({
       <CastBar />
       {s.gameplay && (
         <Hotbar
+          warriorActions={s.gameplay.class === 'warrior' && (
+            <WarriorCombatBar status={s.warriorCombat} now={s.worldTime ?? Date.now()}
+              onSkill={skill => gameBridge.warriorCommand?.({ kind: 'skill', skill })} />
+          )}
           inventory={s.gameplay.inventory}
           equipment={s.gameplay.equipment}
           characterClass={s.gameplay?.class}
@@ -853,6 +881,8 @@ export function GameHud({
         />
       )}
       <MobileControls
+        onGuard={s.gameplay?.class === 'warrior' ? held => gameBridge.warriorCommand?.({ kind: 'guard', held }, true) : undefined}
+        onDodge={s.gameplay?.class === 'warrior' ? () => gameBridge.warriorCommand?.({ kind: 'dodge' }, true) : undefined}
         onInteract={() => gameBridge.interact?.()}
         onAttack={handlePlayerAttack}
         onToggleMenu={() => setMenuOpen((v) => !v)}

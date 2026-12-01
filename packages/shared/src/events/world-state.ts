@@ -28,6 +28,7 @@ export class PlayerPresence extends Schema {
   declare foodBuffUntil: number;
   declare gender: string;
   declare bulwarkUntil: number;
+  declare warriorGuarding: boolean;
   constructor() {
     super();
     this.characterId = '';
@@ -52,6 +53,7 @@ export class PlayerPresence extends Schema {
     this.foodBuffUntil = 0;
     this.gender = 'male';
     this.bulwarkUntil = 0;
+    this.warriorGuarding = false;
   }
 }
 defineTypes(PlayerPresence, {
@@ -77,6 +79,7 @@ defineTypes(PlayerPresence, {
   foodBuffUntil: 'float64',
   gender: 'string',
   bulwarkUntil: 'float64',
+  warriorGuarding: 'boolean',
 });
 export class WorldState extends Schema {
   declare mapId: string;

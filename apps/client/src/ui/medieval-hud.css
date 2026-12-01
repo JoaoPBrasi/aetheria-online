@@ -2818,6 +2818,49 @@
 .rogue-buffs { font-size: 10px; color: #a9bc83; }
 .rogue-energy-short { position: absolute; bottom: 2px; font-size: 8px; color: #f6c794; }
 .hotbar-skill-slot:disabled { cursor: default; filter: saturate(.45); }
+
+.warrior-combat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  font-size: 11px;
+}
+.warrior-combat-bar button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border: 1px solid #9c8052;
+  border-radius: 4px;
+  color: #f4dc9f;
+  background: #2d241b;
+  text-align: left;
+}
+.warrior-combat-bar button:disabled { opacity: .63; }
+.warrior-combat-bar kbd { color: #f3cf81; }
+.warrior-combat-bar button small {
+  display: block;
+  color: #dbcaad;
+  font-size: 9px;
+}
+.warrior-chain { color: #ffe392; min-width: 20px; }
+.medieval-hud[data-combat-style='warrior'] .hud-context { bottom: 214px; }
+.medieval-hud[data-combat-style='warrior'] .combat-warning,
+.medieval-hud[data-combat-style='warrior'] .combat-feedback {
+  left: auto;
+  right: 14px;
+  transform: none;
+  max-width: min(240px, 44vw);
+}
+.medieval-hud[data-combat-style='warrior'] .combat-warning { top: 269px; }
+.medieval-hud[data-combat-style='warrior'] .combat-feedback { top: 306px; }
+@media (max-width: 760px) {
+  .medieval-hud[data-combat-style='warrior'] .hud-context { bottom: 190px; }
+  .medieval-hud[data-combat-style='warrior'] .combat-warning { top: calc(50% - 185px); }
+  .medieval-hud[data-combat-style='warrior'] .combat-feedback { top: calc(50% - 135px); }
+}
 .item-art--oak_staff { display: inline-block; width: 7px; height: 30px; background: #79502f; border: 2px solid #332821; box-shadow: inset 2px 0 #b68a4a; transform: rotate(25deg); position: relative; }
 .item-art--oak_staff::before { content: ''; position: absolute; width: 11px; height: 9px; left: -4px; top: -4px; background: #79b6a8; border: 2px solid #485653; box-shadow: inset 3px 0 #c1d8bf; }
 

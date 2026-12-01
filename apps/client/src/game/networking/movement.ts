@@ -21,6 +21,7 @@ export const movement = {
   seq: 0,
   speed: BASE_MOVEMENT_SPEED,
   bulwarkUntil: 0,
+  warriorGuarding: false,
   pending: [] as MovementInput[],
   remotes: new Map<
     string,
@@ -36,6 +37,7 @@ export const movement = {
       hairStyle: string;
       gender?: Cosmetics['gender'];
       bulwarkUntil?: number;
+      warriorGuarding?: boolean;
       direction: Facing;
       weapon?: WeaponId;
       class: string; health: number; stealthUntil: number; poisonUntil: number; speed: number;
@@ -47,6 +49,7 @@ export const movement = {
     this.seq = 0;
     this.speed = BASE_MOVEMENT_SPEED;
     this.bulwarkUntil = 0;
+    this.warriorGuarding = false;
     this.remotes.clear();
     this.send = undefined;
     this.position = { ...WORLD_SPAWN };
@@ -60,7 +63,7 @@ export const movement = {
       return;
     const input = { seq: ++this.seq, dx: Math.sign(dx), dy: Math.sign(dy), ...(walk ? { walk: true } : {}) };
     this.pending.push(input);
-    this.direction = facingFromInput(input.dx, input.dy, this.direction);
+    if (!this.warriorGuarding) this.direction = facingFromInput(input.dx, input.dy, this.direction);
     this.position = moveInWorld(
       this.position.x,
       this.position.y,
@@ -85,11 +88,12 @@ export const movement = {
       this.seq = Math.max(this.seq, player.ack);
       this.speed = player.movementSpeed ?? BASE_MOVEMENT_SPEED;
       this.bulwarkUntil = player.bulwarkUntil ?? 0;
+      this.warriorGuarding = !!player.warriorGuarding;
       this.pending = this.pending.filter((i) => i.seq > player.ack);
       this.position = { x: player.x, y: player.y };
       this.direction = validFacing(player.direction);
       for (const i of this.pending) {
-        this.direction = facingFromInput(i.dx, i.dy, this.direction);
+        if (!this.warriorGuarding) this.direction = facingFromInput(i.dx, i.dy, this.direction);
         this.position = moveInWorld(
           this.position.x,
           this.position.y,
@@ -119,6 +123,7 @@ export const movement = {
         hairStyle: p.hairStyle,
         gender: p.gender === 'female' ? 'female' : 'male',
         bulwarkUntil: p.bulwarkUntil ?? 0,
+        warriorGuarding: p.warriorGuarding,
         direction: validFacing(p.direction),
         weapon: p.weapon || undefined,
         class: p.class, health: p.health, stealthUntil: p.stealthUntil, poisonUntil: p.poisonUntil, speed: p.movementSpeed,

@@ -1,5 +1,7 @@
 # Arena de combate com mira livre
 
+O Guerreiro usa esse núcleo também em [Brumavale](warrior-combat.md), com dano calculado a partir da arma e dos atributos e recompensas do mundo persistente.
+
 Protótipo de 29/11/2026, na branch `release`. A prioridade é testar resposta dos controles, ritmo e legibilidade antes de produzir novas imagens.
 
 ## Acesso

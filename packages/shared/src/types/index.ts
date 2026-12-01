@@ -10,6 +10,7 @@ export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 export type ConnectionStatus = 'offline' | 'connecting' | 'connected' | 'error';
 export interface GameSnapshot {
   gameplay?: import('../data/gameplay.js').GameplaySnapshot;
+  warriorCombat?: import('../data/world-warrior.js').WorldWarriorStatus;
   gameplayError?: string | null;
   actionPending?: boolean;
   questPending?: boolean;

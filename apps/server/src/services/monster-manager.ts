@@ -1,6 +1,10 @@
 import {
   MONSTERS,
   canStand,
+  ARENA_ENEMY_ATTACKS,
+  arenaEnemyAttack,
+  worldCombatArc,
+  type ArenaEnemyAttack,
   type ItemId,
   type MonsterSnapshot,
   type MonsterKind,
@@ -37,6 +41,10 @@ export interface RuntimeMonster {
   stunnedUntil?: number;
   tauntedBy?: string;
   tauntUntil?: number;
+  telegraph?: MonsterSnapshot['telegraph'];
+  recoveryUntil?: number;
+  lastPattern?: ArenaEnemyAttack;
+  patternRepeats?: number;
 }
 
 export interface PlayerTarget {
@@ -47,8 +55,10 @@ export interface PlayerTarget {
   health: number;
   connected: boolean;
   perceptionRange?: number;
+  directional?: boolean;
 }
 
+type MonsterHit = { sessionId: string; damage: number; origin: { x: number; y: number }; monsterId: string; unblockable?: boolean };
 export class MonsterManager {
   private monsters = new Map<string, RuntimeMonster>();
   private published: MonsterSnapshot[] = [];
@@ -95,7 +105,9 @@ export class MonsterManager {
         old.state !== monster.state ||
         old.targetId !== monster.targetCharacterId ||
         old.strikeAt !== monster.strikeAt ||
-        old.attackRange !== monster.attackRange
+        old.attackRange !== monster.attackRange ||
+        old.telegraph !== monster.telegraph ||
+        old.slowUntil !== monster.slowUntil
       ) {
         if (snapshots === this.published) snapshots = snapshots.slice();
         snapshots[index] = {
@@ -108,6 +120,8 @@ export class MonsterManager {
           targetId: monster.targetCharacterId,
           strikeAt: monster.strikeAt,
           attackRange: monster.attackRange,
+          telegraph: monster.telegraph,
+          slowUntil: monster.slowUntil,
         };
       }
       index++;
@@ -117,6 +131,19 @@ export class MonsterManager {
 
   get(id: string): RuntimeMonster | undefined {
     return this.monsters.get(id);
+  }
+
+  directionalTarget(origin: { x: number; y: number }, strike: { aim: number; range: number; arc: number }) {
+    let selected: RuntimeMonster | undefined;
+    let nearest = Infinity;
+    for (const monster of this.monsters.values()) {
+      if (monster.health <= 0 || monster.state === 'return') continue;
+      const distance = Math.hypot(monster.x - origin.x, monster.y - origin.y);
+      if (distance >= nearest || !worldCombatArc(origin, monster, strike.aim, strike.range, strike.arc)) continue;
+      selected = monster;
+      nearest = distance;
+    }
+    return selected;
   }
   threatens(characterId: string) {
     return [...this.monsters.values()].some(
@@ -141,6 +168,8 @@ export class MonsterManager {
       monster.respawnTime = Date.now() + 15000;
       monster.targetCharacterId = undefined;
       monster.strikeAt = undefined;
+      monster.telegraph = undefined;
+      monster.slowUntil = undefined;
       monster.tauntedBy = undefined;
       monster.tauntUntil = undefined;
       monster.stunnedUntil = undefined;
@@ -159,8 +188,8 @@ export class MonsterManager {
     players: Map<string, PlayerTarget>,
     now = Date.now(),
     smokeClouds: { x: number; y: number; radius: number }[] = [],
-  ): { playerDamages: { sessionId: string; damage: number }[] } {
-    const playerDamages: { sessionId: string; damage: number }[] = [];
+  ): { playerDamages: MonsterHit[] } {
+    const playerDamages: MonsterHit[] = [];
 
     for (const m of this.monsters.values()) {
       const smokeRange = smokeClouds.some((cloud) => Math.hypot(m.x - cloud.x, m.y - cloud.y) <= cloud.radius) ? 24 : Infinity;
@@ -170,6 +199,7 @@ export class MonsterManager {
           m.health = m.maxHealth;
           m.x = m.spawnX;
           m.y = m.spawnY;
+          m.recoveryUntil = m.lastPattern = m.patternRepeats = undefined;
         }
         continue;
       }
@@ -183,6 +213,7 @@ export class MonsterManager {
       if (!target || !target.connected || target.health <= 0 || Math.hypot(target.x - m.x, target.y - m.y) > Math.min(target.perceptionRange ?? Infinity, smokeRange)) {
         m.targetCharacterId = undefined;
         m.strikeAt = undefined;
+        m.telegraph = undefined;
         target = undefined;
         m.tauntedBy = undefined;
         m.tauntUntil = undefined;
@@ -192,6 +223,7 @@ export class MonsterManager {
       if (target && distFromSpawn > m.returnRange) {
         m.targetCharacterId = undefined;
         m.strikeAt = undefined;
+        m.telegraph = undefined;
         target = undefined;
         m.state = 'return';
         m.tauntedBy = undefined;
@@ -210,21 +242,42 @@ export class MonsterManager {
           m.strikeAt = undefined;
           m.lastAttackTime = now;
           m.state = 'attack';
-          if (dist <= m.attackRange)
+          const pattern = m.telegraph;
+          const profile = pattern ? ARENA_ENEMY_ATTACKS[pattern.attack] : undefined;
+          m.recoveryUntil = now + (pattern?.recovery ?? RECOVERY_MS);
+          if (pattern && profile ? worldCombatArc(m, target, pattern.aim, pattern.range, profile.arc) : dist <= m.attackRange)
             playerDamages.push({
               sessionId: target.sessionId,
-              damage: m.damage,
+              damage: profile ? Math.round(m.damage * profile.damage / ARENA_ENEMY_ATTACKS.sweep.damage) : m.damage,
+              origin: { x: m.x, y: m.y },
+              monsterId: m.id,
+              unblockable: profile?.unblockable,
             });
           continue;
         }
+        if (m.telegraph && now >= m.telegraph.startedAt + m.telegraph.windup + ARENA_ENEMY_ATTACKS[m.telegraph.attack].active) m.telegraph = undefined;
+        if (m.state === 'attack' && now < (m.recoveryUntil ?? 0)) continue;
         if (dist <= m.attackRange) {
-          if (now - m.lastAttackTime >= RECOVERY_MS) {
+          if (now >= (m.recoveryUntil ?? m.lastAttackTime + RECOVERY_MS)) {
             m.state = 'windup';
-            m.strikeAt = now + WINDUP_MS;
+            if (m.kind === 'slime' && target.directional) {
+              const enraged = m.health < m.maxHealth / 2;
+              const candidates = (Object.keys(ARENA_ENEMY_ATTACKS) as ArenaEnemyAttack[])
+                .filter(attack => m.patternRepeats !== 2 || attack !== m.lastPattern);
+              const attack = candidates[Math.floor(Math.random() * candidates.length)]!;
+              const profile = arenaEnemyAttack(attack, enraged);
+              m.patternRepeats = attack === m.lastPattern ? (m.patternRepeats ?? 0) + 1 : 1;
+              m.lastPattern = attack;
+              m.telegraph = { attack, startedAt: now, windup: profile.windup,
+                recovery: profile.active + profile.recovery,
+                aim: Math.atan2(dy, dx), range: m.attackRange * profile.range / ARENA_ENEMY_ATTACKS.sweep.range };
+              m.strikeAt = now + profile.windup;
+            } else m.strikeAt = now + WINDUP_MS;
           }
         } else {
           m.state = 'chase';
           let effectiveSpeed = m.speed;
+          if (m.kind === 'slime' && target.directional && m.health < m.maxHealth / 2) effectiveSpeed *= 1.32;
           if (m.rootUntil && now < m.rootUntil) {
             effectiveSpeed = 0;
           } else if (m.slowUntil && now < m.slowUntil) {
@@ -293,6 +346,7 @@ export class MonsterManager {
     if (!monster || monster.health <= 0) return;
     monster.stunnedUntil = Date.now() + durationMs;
     monster.strikeAt = undefined;
+    monster.telegraph = undefined;
     monster.state = 'chase';
   }
 
@@ -305,6 +359,7 @@ export class MonsterManager {
       monster.tauntUntil = Date.now() + durationMs;
       monster.targetCharacterId = characterId;
       monster.strikeAt = undefined;
+      monster.telegraph = undefined;
       monster.state = 'chase';
       count++;
     }

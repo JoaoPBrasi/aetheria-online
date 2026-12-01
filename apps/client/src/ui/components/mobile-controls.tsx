@@ -3,6 +3,8 @@ import { gameBridge } from '../../game/managers/game-bridge';
 import { inputManager } from '../../systems/input';
 
 interface MobileControlsProps {
+  onGuard?: (held: boolean) => void;
+  onDodge?: () => void;
   onInteract?: () => void;
   onAttack?: () => void;
   onCycleTarget?: () => void;
@@ -21,6 +23,8 @@ function formatGamepadName(rawName: string): string {
 }
 
 export function MobileControls({
+  onGuard,
+  onDodge,
   onInteract,
   onAttack,
   onCycleTarget,
@@ -373,6 +377,19 @@ export function MobileControls({
             className="mobile-actions-container"
             aria-label="Ações Rápidas de Toque"
           >
+            {onGuard && (
+              <button type="button" className="mobile-action-btn" aria-label="Segurar defesa"
+                onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); onGuard(true); }}
+                onPointerUp={() => onGuard(false)} onLostPointerCapture={() => onGuard(false)}
+                onPointerCancel={() => onGuard(false)}>
+                <span className="btn-icon">🛡</span><span className="btn-label">Defesa</span>
+              </button>
+            )}
+            {onDodge && (
+              <button type="button" className="mobile-action-btn" onClick={onDodge}>
+                <span className="btn-icon">↗</span><span className="btn-label">Esquiva</span>
+              </button>
+            )}
             {/* Botão de Trocar de Alvo (Tab) */}
             <button
               type="button"

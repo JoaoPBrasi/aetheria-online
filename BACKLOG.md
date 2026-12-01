@@ -30,6 +30,9 @@ O orquestrador acionará automaticamente:
 - [x] **Habilidades iniciais do Guerreiro equilibrado na arena:**
   - Passo Cortante para reposicionar, Rebate de Escudo após bloqueio comum e Corte de Tendão como alternativa ao terceiro golpe.
   - Atalhos Q, E e F, recargas e efeitos distintos. Regras e critérios em [docs/combat-arena.md](docs/combat-arena.md).
+- [x] **Combate de mira livre do Guerreiro em Brumavale:**
+  - Combo, guarda, aparo, esquiva e Q/E/F no mundo principal. Slimes exibem sinais para os ataques sorteados contra o Guerreiro.
+  - Dano escalado por equipamento e atributos, com saque, XP e missões do mundo. Controles em [docs/warrior-combat.md](docs/warrior-combat.md).
 - [x] **Submenu Retrátil Medieval & Limpeza da UI da Hotbar:**
   - Remoção da barra estática colidindo por trás da barra de skills; criação de menu suspenso retrátil no canto inferior (`📜 Menu (Esc)`) com todos os atalhos (Talentos, Mochila, Herói, Ofícios, Horta, Missões, Som).
 - [x] **Sprites Modulares do Herói (64×64 px) & Customizador de Personagens:**
@@ -60,6 +63,7 @@ O orquestrador acionará automaticamente:
   - *Engenheiro:* Integração no sistema de inventário autoritativo.
 
 #### ⚔️ Épico B: Perigos, Áreas Hostis e Combate
+- [ ] **Especializações do Guerreiro:** definir os ramos ofensivo, equilibrado e defensivo e o desbloqueio de habilidades no painel de talentos.
 - [ ] **B1 — Dano de Fogo na Fogueira Orc (*Bonfire*):**
   - *PO:* Dano por segundo (DPS) de queimadura ao pisar no raio da fogueira do acampamento orc.
   - *Artista:* Efeito de partículas de brasas e faíscas subindo.

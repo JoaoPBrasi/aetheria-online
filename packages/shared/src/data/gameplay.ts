@@ -649,6 +649,8 @@ export interface MonsterSnapshot {
   targetId?: string;
   strikeAt?: number;
   attackRange: number;
+  telegraph?: { attack: import('./arena-combat.js').ArenaEnemyAttack; aim: number; startedAt: number; windup: number; range: number; recovery: number };
+  slowUntil?: number;
 }
 
 export type CombatFeedback =
@@ -684,9 +686,12 @@ export type CombatFeedback =
       skillId?: string;
       rogueAnimation?: import('./RogueConfig.js').RogueAnimation;
       periodic?: boolean;
+      directional?: boolean;
+      riposte?: boolean;
+      finisher?: boolean;
     }
   | {
-      kind: 'hurt' | 'heal' | 'dodge';
+      kind: 'hurt' | 'heal' | 'dodge' | 'block' | 'parry';
       source?: 'food' | 'skill';
       playerId: string;
       x: number;

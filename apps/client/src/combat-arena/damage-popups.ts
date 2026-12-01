@@ -93,18 +93,18 @@ export class DamagePopups {
       -Math.floor(label.width / 2),
       number.y - label.height - 2,
     );
-    const width = this.scene.scale.gameSize.width;
+    const view = this.scene.cameras.main.worldView;
     const margin =
       Math.ceil(Math.max(number.width, label?.width ?? 0) / 2) + 10;
     const fromX = Math.round(
-      Math.max(margin, Math.min(width - margin, event.x + lane)),
+      view.width <= margin * 2 ? view.centerX : Math.max(view.left + margin, Math.min(view.right - margin, event.x + lane)),
     );
     const fromY = Math.round(
-      Math.max(58, event.y - (monster ? 68 : 91) - Math.min(near, 2) * 16),
+      Math.max(view.top + 62, event.y - (monster ? 68 : 91) - Math.min(near, 2) * 16),
     );
     const box = this.scene.add
       .container(fromX, fromY, [number])
-      .setDepth(2100 + near);
+      .setDepth(5200 + near);
     if (label) box.add(label);
     const entry = {
       box,
