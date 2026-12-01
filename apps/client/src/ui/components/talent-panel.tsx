@@ -35,7 +35,7 @@ export function TalentPanel({
         aria-label="Talentos do Guerreiro"
       >
         <WarriorBuildPanel
-          key={JSON.stringify(build)}
+          key={gameplay.characterId}
           build={build}
           level={combatLevel(xp)}
           xp={xp % TALENT_XP}

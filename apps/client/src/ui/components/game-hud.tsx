@@ -603,6 +603,8 @@ export function GameHud({
         return;
       if (e.repeat) return;
       const k = e.key.toLowerCase();
+      if (panel === 'talents' && k === ' ' &&
+          e.target instanceof HTMLElement && e.target.closest('button')) return;
       const warriorState = gameBridge.getSnapshot();
       if (!panel && !e.ctrlKey && !e.altKey && !e.metaKey && warriorState.gameplay?.class === 'warrior') {
         if (k === ' ') {

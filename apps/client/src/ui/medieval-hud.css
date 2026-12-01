@@ -2842,6 +2842,38 @@
 .warrior-tree-board header { padding: 13px 12px 0; text-align: center; }
 .warrior-tree-board h2 { color: #ffe9c8; margin: 0 0 3px; font-size: 23px; }
 .warrior-tree-board header p { color: #dbc29e; margin: 0; font-size: 12px; }
+.warrior-tree-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 12px;
+  margin-top: 9px;
+  color: #ddc7ab;
+  font-size: 11px;
+}
+.warrior-tree-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.warrior-tree-legend span::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--branch);
+  border-radius: 2px;
+  background: var(--branch-glow);
+}
+.warrior-tree-legend [data-type='modifier']::before {
+  border-color: #a6c7e1;
+  border-radius: 50%;
+  background: #3d5875;
+}
+.warrior-tree-legend [data-type='locked']::before {
+  border-color: #746a5e;
+  background: #2e2923;
+  box-shadow: inset 0 0 4px #0e0c0a;
+}
 .warrior-tree-map {
   --row-step: 59px;
   --map-top: 32px;
@@ -2861,39 +2893,65 @@
   --dy: calc(var(--rows) * var(--row-step));
   width: hypot(var(--dx), var(--dy));
   height: 2px;
+  pointer-events: none;
   transform-origin: left center;
   transform: rotate(atan2(var(--dy), var(--dx)));
   background: var(--branch-glow);
 }
 .warrior-tree-link[data-planned='true'] { background: #624a38; }
 .warrior-tree-map .warrior-tree-node {
+  --node-rim: var(--branch);
+  --node-fill: var(--branch-glow);
+  --node-shadow: inset 0 0 0 2px #24160e;
+  --selection-shadow: 0 0 0 0 transparent;
   display: grid;
   width: 45px;
   height: 45px;
   padding: 0;
   place-items: center;
-  border: 2px solid var(--branch);
+  border: 2px solid var(--node-rim);
   border-radius: 8px;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   color: #fff0d0;
-  background: radial-gradient(circle at 50% 28%, var(--branch-glow), #292018 80%);
-  box-shadow: 0 2px 5px #090604, inset 0 0 0 2px #24160e;
+  box-shadow: var(--selection-shadow), var(--node-shadow), 0 2px 5px #090604;
 }
-.warrior-tree-map .warrior-tree-node[data-kind='slow'],
-.warrior-tree-map .warrior-tree-node[data-kind='signature'] { border-radius: 50%; }
+.warrior-tree-map .warrior-tree-node,
+.medieval-hud .warrior-tree-map .warrior-tree-node:is(:hover, :active) {
+  transform: none;
+  transition: none;
+  background: radial-gradient(circle at 50% 28%, var(--node-fill), #292018 80%);
+}
+.warrior-tree-map .warrior-tree-node[data-type='modifier'] {
+  --node-rim: #a6c7e1;
+  --node-fill: #3d5875;
+  border-radius: 50%;
+}
 .warrior-tree-map .warrior-tree-node[data-kind='planned'] { border-style: dashed; }
 .warrior-tree-map .warrior-tree-node[data-locked='true'] {
-  border-color: #806248;
-  color: #bcaa92;
-  background: radial-gradient(circle at 50% 28%, #534639, #211a15 80%);
+  --node-rim: #746a5e;
+  --node-fill: #332d27;
+  --node-shadow: inset 0 0 13px 3px #0d0b09;
+  color: #a79580;
 }
-.warrior-tree-map .warrior-tree-node:is(:hover, :focus-visible, [aria-pressed='true']) {
-  border-color: #fff0cc;
-  outline: 1px solid var(--branch);
+.warrior-tree-map .warrior-tree-node[data-usage='saved'] {
+  --node-rim: #aec88e;
+}
+.warrior-tree-map .warrior-tree-node[data-usage='pending'] {
+  --node-rim: #eac47e;
+}
+.warrior-tree-map .warrior-tree-node[aria-pressed='true'] {
+  --selection-shadow: 0 0 0 2px #f7e0b8bf, 0 0 14px 5px #efc98b52;
+}
+.warrior-tree-map .warrior-tree-node:focus-visible {
+  outline: 1px dashed #fff0cc;
   outline-offset: 3px;
 }
-.warrior-tree-icon { font: 22px/1 Georgia, serif; text-shadow: 0 2px 2px #140d08; }
-.warrior-tree-level {
+.warrior-tree-icon { font: 22px/1 Georgia, serif; text-shadow: 0 2px 2px #140d08; pointer-events: none; }
+.warrior-tree-node[data-locked='true'] .warrior-tree-icon { opacity: .68; }
+.warrior-tree-level, .warrior-tree-mark {
   position: absolute;
   right: -5px;
   bottom: -5px;
@@ -2904,8 +2962,25 @@
   background: #1c150f;
   border: 1px solid #9a744a;
   font: 10px/1.1 monospace;
+  pointer-events: none;
+}
+.warrior-tree-mark {
+  top: -5px;
+  bottom: auto;
+  color: #192013;
+  background: #aec88e;
+  border-color: #192013;
+  font-weight: bold;
+}
+.warrior-tree-node[data-usage='pending'] .warrior-tree-mark {
+  color: #291c0d;
+  background: #eac47e;
+  border-color: #291c0d;
 }
 .warrior-build-details { display: grid; gap: 10px; }
+@media (min-width: 651px) {
+  .warrior-build-details { position: sticky; top: 62px; }
+}
 .warrior-tree-detail, .warrior-tree-loadout {
   display: grid;
   gap: 8px;
@@ -2916,9 +2991,13 @@
   background: #292017;
 }
 .warrior-tree-detail { scroll-margin-top: 58px; }
+.warrior-tree-heading { display: grid; gap: 5px; }
+.warrior-tree-back { display: none; }
 .warrior-tree-detail h3, .warrior-tree-loadout h3 { margin: 0; color: #ffe7c1; font-size: 17px; }
 .warrior-tree-kind { color: var(--branch); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.warrior-tree-kind[data-type='modifier'] { color: #a6c7e1; }
 .warrior-node-status { color: #e8bd80; }
+.warrior-node-status[data-usage='saved'] { color: #c1d9a6; }
 .warrior-build-panel label { display: grid; gap: 4px; min-width: 0; font-size: 12px; }
 .warrior-tree-loadout label { grid-template-columns: 60px minmax(0, 1fr); align-items: center; }
 .warrior-build-panel select {
@@ -2951,7 +3030,8 @@
   .warrior-tree-layout { grid-template-columns: minmax(0, 1fr); }
   .warrior-branch-tabs button { flex-wrap: wrap; gap: 3px 5px; font-size: 11px; }
   .warrior-tree-map { --row-step: 51px; --map-top: 28px; }
-  .warrior-tree-map .warrior-tree-node { width: 41px; height: 41px; }
+  .warrior-tree-map .warrior-tree-node { width: 44px; height: 44px; }
+  .warrior-tree-back { display: block; justify-self: start; }
 }
 .talent-branches {
   display: grid;
