@@ -2771,6 +2771,35 @@
   width: 100%;
   accent-color: #d5a458;
 }
+.warrior-build-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 12px;
+  border: 1px solid #875c36;
+  background: #382619;
+  border-radius: 5px;
+}
+.warrior-build-panel legend { color: #ffe6bf; font-weight: bold; }
+.warrior-build-panel label { display: grid; gap: 4px; font-size: 12px; min-width: 0; }
+.warrior-build-panel select {
+  min-width: 0;
+  width: 100%;
+  padding: 5px;
+  border: 1px solid #875c36;
+  border-radius: 3px;
+  background: #281b13;
+  color: #ffe8bc;
+}
+.warrior-build-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+}
+.warrior-build-skills { margin: 0; padding-left: 18px; font-size: 12px; }
+.warrior-build-panel p { margin: 0; font-size: 12px; }
+.warrior-build-panel button { justify-self: start; }
 .talent-branches {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

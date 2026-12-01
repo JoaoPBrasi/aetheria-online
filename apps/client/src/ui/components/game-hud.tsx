@@ -8,6 +8,9 @@ import {
   cropStatusLabel,
   PROFESSION_NAMES,
   levelForXp,
+  combatLevel,
+  TALENT_XP,
+  XP_PER_LEVEL,
   WORLD_REGIONS,
   SIGNPOSTS,
   type Signpost,
@@ -21,6 +24,8 @@ import {
   type Cosmetics,
   cycleNextTarget,
   COMBAT_SKILLS,
+  DEFAULT_WARRIOR_BUILD,
+  warriorSkillHint,
   skillsForClass, isRogueSkill,
   type SkillId,
 } from '@aetheria/shared';
@@ -605,9 +610,10 @@ export function GameHud({
           gameBridge.warriorCommand?.({ kind: 'dodge' });
           return;
         }
-        const skill = k === 'q' ? 'step_cut' : k === 'f' ? 'tendon_cut' :
-          k === 'e' && (warriorState.warriorCombat?.shieldUntil ?? 0) > Date.now() &&
-          (warriorState.warriorCombat?.cooldowns.shield_rebuff ?? 0) <= Date.now() ? 'shield_rebuff' : undefined;
+        const slots = (warriorState.gameplay.warriorBuild ?? DEFAULT_WARRIOR_BUILD).skills;
+        const skill = k === 'q' ? slots[0] : k === 'f' ? slots[2] :
+          k === 'e' && !warriorSkillHint(slots[1], warriorState.warriorCombat, Date.now()) &&
+          (slots[1] !== 'step_cut' || !gameBridge.getNearbyInteraction()) ? slots[1] : undefined;
         if (skill) {
           e.preventDefault();
           gameBridge.warriorCommand?.({ kind: 'skill', skill });
@@ -863,6 +869,7 @@ export function GameHud({
         <Hotbar
           warriorActions={s.gameplay.class === 'warrior' && (
             <WarriorCombatBar status={s.warriorCombat} now={s.worldTime ?? Date.now()}
+              build={s.gameplay.warriorBuild ?? DEFAULT_WARRIOR_BUILD}
               onSkill={skill => gameBridge.warriorCommand?.({ kind: 'skill', skill })} />
           )}
           inventory={s.gameplay.inventory}
@@ -1178,6 +1185,8 @@ export function GameHud({
                 onAllocate={(talent) =>
                   connection?.action({ kind: 'allocate_talent', talent })
                 }
+                onBuild={(build) => connection?.action({ kind: 'warrior_build', build })}
+                error={s.gameplayError ?? undefined}
               />
             )
           ) : panel === 'quests' ? (
@@ -1232,18 +1241,22 @@ export function GameHud({
                 ))}
               </div>
               <h3>Seu progresso</h3>
-              {s.gameplay?.skills.map((p) => (
-                <p key={p.profession}>
-                  {PROFESSION_NAMES[p.profession]}{' '}
-                  <b>Nível {levelForXp(p.xp)}</b>
-                  <progress
-                    aria-label={PROFESSION_NAMES[p.profession]}
-                    max={100 * levelForXp(p.xp) ** 2}
-                    value={p.xp}
-                  />
-                  <small>{p.xp} XP</small>
-                </p>
-              ))}
+              {s.gameplay?.skills.map((p) => {
+                const warrior = p.profession === 'warrior' && s.gameplay?.class === 'warrior';
+                const level = warrior ? combatLevel(p.xp) : levelForXp(p.xp);
+                return (
+                  <p key={p.profession}>
+                    {PROFESSION_NAMES[p.profession]}{' '}
+                    <b>Nível {level}</b>
+                    <progress
+                      aria-label={PROFESSION_NAMES[p.profession]}
+                      max={warrior ? TALENT_XP : XP_PER_LEVEL * level ** 2}
+                      value={warrior ? p.xp % TALENT_XP : p.xp}
+                    />
+                    <small>{p.xp} XP</small>
+                  </p>
+                );
+              })}
             </section>
           )}
         </div>

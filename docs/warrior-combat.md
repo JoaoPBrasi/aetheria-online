@@ -18,4 +18,4 @@ Os tempos e os valores de referência são compartilhados com a arena. O ataque 
 
 Slimes que atacam um Guerreiro sorteiam varrida, bote ou impacto circular, com sinais no chão e direção travada. O dano e o alcance usam as estatísticas do monstro. O impacto atravessa a guarda. A fúria acelera ataques futuros abaixo de 50% da vida.
 
-As recargas e as janelas de combate são temporárias na sala. Talentos persistentes continuam no painel **N**, com pontos vinculados ao nível de combate. A escolha de novos ramos de especialização fica para a etapa de design de habilidades.
+As recargas e as janelas de combate são temporárias na sala. As teclas da tabela mostram a configuração inicial. No painel **N**, o Guerreiro pode trocar o ramo ativo, reconfigurar Q/E/F e ajustar o modificador fora de combate. A configuração fica salva por personagem. Consulte a [progressão das especializações](warrior-specializations.md).

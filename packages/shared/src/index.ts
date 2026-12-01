@@ -31,3 +31,4 @@ export * from './data/chests.js';
 export * from './data/rogue-art.js';
 export * from './data/arena-combat.js';
 export * from './data/world-warrior.js';
+export * from './data/warrior-build.js';

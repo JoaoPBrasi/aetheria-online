@@ -337,8 +337,10 @@ export class MonsterManager {
   applySlow(id: string, multiplier: number, durationMs: number): void {
     const monster = this.monsters.get(id);
     if (!monster) return;
+    const now = Date.now();
+    if ((monster.slowUntil ?? 0) > now && (monster.slowMultiplier ?? 1) < multiplier) return;
     monster.slowMultiplier = multiplier;
-    monster.slowUntil = Date.now() + durationMs;
+    monster.slowUntil = now + durationMs;
   }
 
   stun(id: string, durationMs: number) {

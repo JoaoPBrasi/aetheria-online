@@ -6,6 +6,7 @@ import { HUNTER_SKILL_IDS } from './HunterConfig.js';
 import { CAMPFIRE, CAMPFIRE_REST_RANGE, PLAZA_CAMPFIRE } from './world.js';
 import { EQUIPMENT_SLOTS } from './equipment.js';
 import { TALENT_IDS, type TalentRanks } from './talents.js';
+import { WarriorBuildSchema, type WarriorBuild } from './warrior-build.js';
 import { ATTRIBUTE_IDS, type AttributeRanks } from './attributes.js';
 import { cemeteryPosition } from './cemetery.js';
 export * from './resources.js';
@@ -100,6 +101,7 @@ export interface GameplaySnapshot {
   equipment: { slot: string; itemId: ItemId }[];
   skills: { profession: string; xp: number }[];
   talents?: TalentRanks;
+  warriorBuild?: WarriorBuild;
   attributes?: AttributeRanks;
 }
 export function combatWeapon({
@@ -705,6 +707,11 @@ const itemIds = Object.keys(ITEMS) as [ItemId, ...ItemId[]];
 const slot = z.number().int().min(0).max(23);
 const base = { id: z.uuid(), revision: z.number().int().nonnegative() };
 export const GameActionSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...base,
+    kind: z.literal('warrior_build'),
+    build: WarriorBuildSchema,
+  }).strict(),
   z
     .object({
       ...base,

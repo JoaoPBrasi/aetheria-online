@@ -149,13 +149,16 @@ export class GameplayService {
       const { x, y } = target;
       if (!lethal) {
         if (strike.finisher) this.monstersManager.stun(target.id, 350);
-        if (strike.skill === 'tendon_cut') {
+        if (strike.buildSkill === 'tendon_cut') {
           const { slowMultiplier, slowDuration } = ARENA_WARRIOR_SKILLS.tendon_cut;
           this.monstersManager.applySlow(target.id, slowMultiplier, slowDuration);
         }
+        if (strike.slowing)
+          this.monstersManager.applySlow(target.id, 0.8, 1000);
         if (strike.skill === 'shield_rebuff') {
           const { push } = ARENA_WARRIOR_SKILLS.shield_rebuff;
-          Object.assign(target, moveInWorld(x, y, Math.cos(strike.aim), Math.sin(strike.aim), 0.05, push / 0.05));
+          const distance = strike.buildSkill === 'retreating_step' ? 12 : push;
+          Object.assign(target, moveInWorld(x, y, Math.cos(strike.aim), Math.sin(strike.aim), 0.05, distance / 0.05));
         }
       }
       onHit({ kind: 'strike', attackerId: id, monsterId: target.id, weapon: weapon ?? null,

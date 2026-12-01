@@ -1,8 +1,11 @@
 import {
   ARENA,
-  ARENA_WARRIOR_SKILLS,
+  DEFAULT_WARRIOR_BUILD,
+  WORLD_WARRIOR_SKILLS,
   arenaAngleDistance,
   type ArenaSkillId,
+  type WarriorBuild,
+  type WorldWarriorSkillId,
   type WorldWarriorInput,
   type WorldWarriorMotion,
   type WorldWarriorStatus,
@@ -14,20 +17,26 @@ export interface WarriorStrike {
   arc: number;
   damage: number;
   skill?: ArenaSkillId;
+  buildSkill?: WorldWarriorSkillId;
+  slowing?: boolean;
   riposte: boolean;
   finisher: boolean;
 }
 
 type Swing = Omit<WorldWarriorMotion, 'sessionId'> & {
+  buildSkill?: WorldWarriorSkillId;
   attempted: boolean;
   hit: boolean;
   advancedMs: number;
 };
 const timing = (swing: Swing) =>
-  swing.skill ? ARENA_WARRIOR_SKILLS[swing.skill] : ARENA.combo[swing.combo]!;
+  swing.buildSkill
+    ? WORLD_WARRIOR_SKILLS[swing.buildSkill]
+    : ARENA.combo[swing.combo]!;
 
 /** Conserva as janelas da arena. O mundo resolve movimento, colisões e acertos. */
 export class WorldWarriorCombat {
+  build = DEFAULT_WARRIOR_BUILD;
   private action?: Swing;
   private lastSwing?: Swing;
   private buffer?: { input: WorldWarriorInput; until: number };
@@ -62,10 +71,11 @@ export class WorldWarriorCombat {
     const swing = this.action;
     if (input.kind === 'skill') {
       const skill = input.skill!;
+      const { family } = WORLD_WARRIOR_SKILLS[skill];
       if (
         !this.available(skill, now) ||
         (swing &&
-          (skill !== 'tendon_cut' ||
+          (family !== 'tendon_cut' ||
             swing.combo !== 1 ||
             !swing.hit ||
             swing.skill))
@@ -74,7 +84,7 @@ export class WorldWarriorCombat {
       this.buffer = {
         input,
         until:
-          skill === 'tendon_cut'
+          family === 'tendon_cut'
             ? this.status.tendonUntil
             : now + ARENA.bufferMs,
       };
@@ -119,15 +129,22 @@ export class WorldWarriorCombat {
         elapsed >= move.windup &&
         elapsed < move.windup + move.active
       ) {
-        const hit = strike({
-          aim: active.aim,
-          range: move.range,
-          arc: move.arc,
-          damage: move.damage,
-          skill: active.skill,
-          riposte: !!active.riposte,
-          finisher: !active.skill && active.combo === 2,
-        });
+        const hit =
+          move.damage > 0
+            ? strike({
+                aim: active.aim,
+                range: move.range,
+                arc: move.arc,
+                damage: move.damage,
+                skill: active.skill,
+                buildSkill: active.buildSkill,
+                slowing:
+                  !!active.buildSkill &&
+                  this.build.slowingSkill === active.buildSkill,
+                riposte: !!active.riposte,
+                finisher: !active.skill && active.combo === 2,
+              })
+            : undefined;
         if (hit) {
           active.attempted = true;
           void hit
@@ -155,10 +172,12 @@ export class WorldWarriorCombat {
     const input = this.buffer?.input;
     if (!input || (this.action && input.kind !== 'dodge')) return;
     this.buffer = undefined;
-    const skill = input.skill;
+    const buildSkill = input.skill;
+    const profile = buildSkill ? WORLD_WARRIOR_SKILLS[buildSkill] : undefined;
+    const skill = profile?.family;
     const dodge = input.kind === 'dodge';
     const riposte = input.kind === 'attack' && status.riposteUntil > now;
-    if (skill && !this.available(skill, now)) return;
+    if (buildSkill && !this.available(buildSkill, now)) return;
     if (input.kind === 'attack' && this.guarding(now) && !riposte) return;
     const combo = skill
       ? skill === 'tendon_cut'
@@ -167,14 +186,13 @@ export class WorldWarriorCombat {
       : riposte || now > this.comboUntil
         ? 0
         : this.nextCombo;
-    const move = skill ? ARENA_WARRIOR_SKILLS[skill] : ARENA.combo[combo]!;
+    const move = profile ?? ARENA.combo[combo]!;
     const moveAim =
       input.dx || input.dy
         ? Math.atan2(input.dy ?? 0, input.dx ?? 0)
         : input.aim;
     if (dodge) status.dodgeReadyAt = now + ARENA.dodgeCooldown;
-    if (skill)
-      status.cooldowns[skill] = now + ARENA_WARRIOR_SKILLS[skill].cooldownMs;
+    if (skill) status.cooldowns[skill] = now + profile!.cooldownMs;
     if (skill === 'shield_rebuff') status.shieldUntil = 0;
     if (!dodge) status.riposteUntil = 0;
     status.tendonUntil = 0;
@@ -190,24 +208,44 @@ export class WorldWarriorCombat {
       dodge,
       riposte,
     };
-    this.action = { ...motion, hit: false, attempted: false, advancedMs: 0 };
+    this.action = {
+      ...motion,
+      buildSkill,
+      hit: false,
+      attempted: false,
+      advancedMs: 0,
+    };
     this.lastSwing = this.action;
     onStart(motion);
   }
 
   movement(now: number) {
     const action = this.action ?? this.lastSwing;
+    const skill = action?.buildSkill
+      ? WORLD_WARRIOR_SKILLS[action.buildSkill]
+      : undefined;
+    const move = skill?.movement;
     const forced = action?.dodge
-      ? { duration: ARENA.dodgeDuration, speed: ARENA.dodgeSpeed }
-      : action?.skill === 'step_cut'
+      ? {
+          offset: 0,
+          duration: ARENA.dodgeDuration,
+          speed: ARENA.dodgeSpeed,
+          aim: action.moveAim,
+        }
+      : action && skill && move
         ? {
-            duration: ARENA_WARRIOR_SKILLS.step_cut.windup,
-            speed: ARENA_WARRIOR_SKILLS.step_cut.stepSpeed,
+            offset: move.backward ? skill.windup + skill.active : 0,
+            duration: move.backward ? 100 : skill.windup,
+            speed: move.speed,
+            aim: move.backward ? action.aim + Math.PI : action.moveAim,
           }
         : undefined;
     const elapsed =
       forced && action
-        ? Math.max(0, Math.min(now - action.startedAt, forced.duration))
+        ? Math.max(
+            0,
+            Math.min(now - action.startedAt - forced.offset, forced.duration),
+          )
         : 0;
     const seconds = action
       ? Math.max(0, elapsed - action.advancedMs) / 1000
@@ -216,26 +254,40 @@ export class WorldWarriorCombat {
     if (forced && action && (seconds > 0 || now === action.startedAt))
       return {
         multiplier: 0,
-        advance: { aim: action.moveAim, speed: forced.speed, seconds },
+        advance: { aim: forced.aim, speed: forced.speed, seconds },
       };
-    return { multiplier: this.action ? 0.65 : this.guarding(now) ? 0.5 : 1 };
+    return { multiplier: this.guarding(now) ? 0.5 : this.action ? 0.65 : 1 };
   }
 
   get busy() {
     return !!this.action || !!this.buffer;
   }
+  setBuild(build: WarriorBuild) {
+    this.build = build;
+    this.cancel();
+  }
+  private wall(now: number) {
+    const action = this.action;
+    if (!action?.buildSkill) return undefined;
+    const profile = WORLD_WARRIOR_SKILLS[action.buildSkill];
+    const start = action.startedAt + profile.windup;
+    if (profile.guard && now >= start && now < start + profile.active)
+      return profile.guard;
+  }
   guarding(now: number) {
-    return !this.action && this.guardUntil > now;
+    return !!this.wall(now) || (!this.action && this.guardUntil > now);
   }
   defend(heading: number, unblockable: boolean, now: number) {
     const elapsed = this.action ? now - this.action.startedAt : 0;
     if (this.action?.dodge && elapsed >= 20 && elapsed <= 180) return 'dodge';
+    const wall = this.wall(now);
     if (
       unblockable ||
       !this.guarding(now) ||
-      arenaAngleDistance(this.aim, heading) > Math.PI / 3
+      arenaAngleDistance(this.aim, heading) > (wall ?? Math.PI / 3)
     )
       return;
+    if (wall) return 'block';
     if (now - this.guardPressedAt <= ARENA.parryWindow) {
       this.status.riposteUntil = now + ARENA.riposteWindow;
       this.buffer = undefined;
@@ -260,11 +312,13 @@ export class WorldWarriorCombat {
     this.guardUntil = 0;
     this.guardKey = false;
   }
-  private available(skill: ArenaSkillId, now: number) {
+  private available(skill: WorldWarriorSkillId, now: number) {
+    const family = WORLD_WARRIOR_SKILLS[skill].family;
     return (
-      now >= this.status.cooldowns[skill] &&
-      (skill === 'step_cut' ||
-        (skill === 'shield_rebuff'
+      this.build.skills.includes(skill) &&
+      now >= this.status.cooldowns[family] &&
+      (family === 'step_cut' ||
+        (family === 'shield_rebuff'
           ? this.status.shieldUntil
           : this.status.tendonUntil) > now)
     );

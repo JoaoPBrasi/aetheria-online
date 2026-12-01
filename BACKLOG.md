@@ -63,7 +63,8 @@ O orquestrador acionará automaticamente:
   - *Engenheiro:* Integração no sistema de inventário autoritativo.
 
 #### ⚔️ Épico B: Perigos, Áreas Hostis e Combate
-- [ ] **Especializações do Guerreiro:** definir os ramos ofensivo, equilibrado e defensivo e o desbloqueio de habilidades no painel de talentos.
+- [x] **Especializações do Guerreiro, etapa inicial:** ramo ativo, barra Q/E/F, habilidades dos níveis 1 e 4 e modificador Retardante no nível 2.
+- [ ] **Especializações do Guerreiro, níveis 6 a 20:** implementar e balancear as 24 habilidades restantes e os modificadores de quebra de guarda, atordoamento e derrubada. Ver [Especializações do Guerreiro](docs/warrior-specializations.md).
 - [ ] **B1 — Dano de Fogo na Fogueira Orc (*Bonfire*):**
   - *PO:* Dano por segundo (DPS) de queimadura ao pisar no raio da fogueira do acampamento orc.
   - *Artista:* Efeito de partículas de brasas e faíscas subindo.

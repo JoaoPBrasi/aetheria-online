@@ -40,6 +40,7 @@ model Character {
   rogueState        Json                 @default("{}")
   gold              Int                  @default(50)
   talents           Json                 @default("{}")
+  warriorBuild      Json                 @default("{}")
   attributes        Json                 @default("{}")
   revision          Int                  @default(0)
   starterGranted    Boolean              @default(false)

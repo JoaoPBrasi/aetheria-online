@@ -1,5 +1,13 @@
 import { expect, it, vi } from 'vitest';
-import { ARENA, WorldWarriorInputSchema } from '@aetheria/shared';
+import {
+  ARENA,
+  DEFAULT_WARRIOR_BUILD,
+  WorldWarriorInputSchema,
+  WarriorBuildSchema,
+  readWarriorBuild,
+  warriorBuildAllowed,
+  type WarriorBuild,
+} from '@aetheria/shared';
 import { WorldWarriorCombat } from './world-warrior-combat.js';
 
 it('valida intenção sem aceitar alvos, dano ou uma direção infinita', () => {
@@ -97,4 +105,88 @@ it('só libera F após confirmação do segundo acerto e o executa no lugar do t
     finisher: false,
   });
   expect(start).toHaveBeenCalledTimes(3);
+});
+
+it('valida níveis, ramo ativo, espaços únicos e o ponto de modificação', () => {
+  const build: WarriorBuild = {
+    branch: 'offensive',
+    skills: ['step_cut', 'shield_rebuff', 'crushing_blow'],
+    slowingSkill: 'crushing_blow',
+  };
+  expect(warriorBuildAllowed(build, 299)).toBe(false);
+  expect(warriorBuildAllowed(build, 300)).toBe(true);
+  expect(warriorBuildAllowed({ ...build, branch: 'defensive' }, 300)).toBe(
+    false,
+  );
+  expect(
+    warriorBuildAllowed({ ...build, slowingSkill: 'retreating_step' }, 300),
+  ).toBe(false);
+  expect(
+    WarriorBuildSchema.safeParse({
+      ...build,
+      skills: ['step_cut', 'step_cut', 'tendon_cut'],
+    }).success,
+  ).toBe(false);
+  expect(readWarriorBuild({}, 0)).toEqual(DEFAULT_WARRIOR_BUILD);
+  const starterSlow = {
+    ...DEFAULT_WARRIOR_BUILD,
+    slowingSkill: 'step_cut',
+  } as const;
+  expect(warriorBuildAllowed(starterSlow, 99)).toBe(false);
+  expect(warriorBuildAllowed(starterSlow, 100)).toBe(true);
+});
+
+it('Muralha exige bloco, protege num arco maior e mantém a recarga ao trocar a build', () => {
+  const combat = new WorldWarriorCombat();
+  const start = vi.fn();
+  const hit = vi.fn();
+  const wall = { kind: 'skill', skill: 'shield_wall', aim: 0 } as const;
+  combat.status.shieldUntil = 1500;
+  combat.receive(wall, 1000);
+  combat.tick(1000, start, hit);
+  expect(start).not.toHaveBeenCalled();
+
+  combat.setBuild({
+    branch: 'defensive',
+    skills: ['step_cut', 'shield_wall', 'tendon_cut'],
+    slowingSkill: null,
+  });
+  combat.receive({ kind: 'guard', aim: 0, held: true }, 1000);
+  expect(combat.defend(0, false, 1200)).toBe('block');
+  combat.receive(wall, 1230);
+  combat.tick(1230, start, hit);
+  combat.tick(1300, start, hit);
+  expect(combat.defend(Math.PI * 0.45, false, 1350)).toBe('block');
+  expect(combat.defend(0, true, 1350)).toBeUndefined();
+  expect(combat.defend(Math.PI, false, 1350)).toBeUndefined();
+  expect(hit).not.toHaveBeenCalled();
+  combat.tick(2700, start, hit);
+  combat.setBuild(DEFAULT_WARRIOR_BUILD);
+  expect(combat.status.cooldowns.shield_rebuff).toBe(10730);
+});
+
+it('Passo de Retorno golpeia antes de recuar e aplica o modificador equipado', () => {
+  const combat = new WorldWarriorCombat();
+  const start = vi.fn();
+  const hit = vi.fn().mockResolvedValue(true);
+  combat.setBuild({
+    branch: 'balanced',
+    skills: ['step_cut', 'retreating_step', 'tendon_cut'],
+    slowingSkill: 'retreating_step',
+  });
+  combat.status.shieldUntil = 1400;
+  combat.receive({ kind: 'skill', skill: 'retreating_step', aim: 0 }, 1000);
+  combat.tick(1000, start, hit);
+  combat.tick(1100, start, hit);
+  expect(combat.movement(1100).advance).toBeUndefined();
+  expect(hit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      buildSkill: 'retreating_step',
+      slowing: true,
+      damage: 10,
+    }),
+  );
+  const move = combat.movement(1280).advance!;
+  expect(move.aim).toBe(Math.PI);
+  expect(move.seconds * move.speed).toBeCloseTo(28);
 });

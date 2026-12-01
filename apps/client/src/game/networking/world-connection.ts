@@ -163,6 +163,7 @@ export class WorldConnection {
             this.lastAction.kind !== 'attack' &&
             this.lastAction.kind !== 'equip' &&
             this.lastAction.kind !== 'unequip' &&
+            this.lastAction.kind !== 'warrior_build' &&
             !(
               this.lastAction.kind === 'skill' &&
               typeof this.lastAction.skillId === 'string' &&

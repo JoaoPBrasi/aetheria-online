@@ -8,6 +8,9 @@ import {
   canStand,
   moveInWorld,
   WorldWarriorInputSchema,
+  WARRIOR_BUILD_ERROR,
+  WARRIOR_BUILD_IN_COMBAT,
+  WARRIOR_BUILD_LOCK_MS,
   WORLD_SPAWN,
   isNearRestCampfire,
   ROASTED_TURNIP_HEAL,
@@ -42,6 +45,7 @@ export class WorldRoom extends Room<{
   private warriorCombat = new Map<string, WorldWarriorCombat>();
   private warriorStatus = new Map<string, string>();
   private warriorLimits = new Map<string, { second: number; count: number }>();
+  private warriorBuilding = new Set<string>();
   private lastSync = new Map<string, number>();
   private lastCombat = new Map<string, number>();
   private eating = new Set<string>();
@@ -148,8 +152,19 @@ export class WorldRoom extends Room<{
       }
     });
     this.onMessage('action', async (client, raw: unknown) => {
-      const p = this.state.players.get(client.sessionId);
+      const id = client.sessionId;
+      const p = this.state.players.get(id);
       if (!p?.connected) return;
+      const changingBuild = !!raw && typeof raw === 'object' && 'kind' in raw && raw.kind === 'warrior_build';
+      if (changingBuild) {
+        if (this.warriorBuilding.has(id) || this.warriorCombat.get(id)?.busy ||
+            Date.now() - (this.lastCombat.get(id) ?? 0) < WARRIOR_BUILD_LOCK_MS ||
+            this.gameplay.monstersManager.threatens(p.characterId)) {
+          client.send('gameplayError', WARRIOR_BUILD_IN_COMBAT);
+          return;
+        }
+        this.warriorBuilding.add(id);
+      }
       if (p.class === 'warrior' && raw && typeof raw === 'object' && 'kind' in raw &&
           (raw.kind === 'attack' || (raw.kind === 'skill' && this.warriorCombat.get(client.sessionId)?.busy))) {
         client.send('gameplayError', raw.kind === 'attack' ? 'Use a mira livre para atacar.' : 'Aguarde a ação atual.');
@@ -216,6 +231,8 @@ export class WorldRoom extends Room<{
             };
           },
         );
+        if (changingBuild && snapshot.warriorBuild && this.state.players.get(id) === p)
+          this.getWarrior(id).setBuild(snapshot.warriorBuild);
         client.send('gameplay', snapshot);
         const stats = calculateCharacterStats(
           snapshot.equipment,
@@ -292,6 +309,7 @@ export class WorldRoom extends Room<{
           'Monstro fora de alcance.',
           'Aguarde o golpe anterior.',
           'Investimento de talento indisponível.',
+          WARRIOR_BUILD_ERROR,
           'Sem pontos de atributo.',
           'Atributo no grau máximo.',
         ];
@@ -303,6 +321,7 @@ export class WorldRoom extends Room<{
         );
       } finally {
         if (startedEating) this.eating.delete(client.sessionId);
+        if (changingBuild) this.warriorBuilding.delete(id);
       }
     });
     this.clock.setInterval(() => {
@@ -315,7 +334,8 @@ export class WorldRoom extends Room<{
     this.onMessage('warriorInput', (client, message: unknown) => {
       const id = client.sessionId;
       const player = this.state.players.get(id);
-      if (!player?.connected || player.class !== 'warrior' || player.health <= 0 || this.eating.has(id)) return;
+      if (!player?.connected || player.class !== 'warrior' || player.health <= 0 ||
+          this.eating.has(id) || this.warriorBuilding.has(id)) return;
       const now = Date.now();
       const second = Math.floor(now / 1000);
       let limit = this.warriorLimits.get(id);
@@ -410,7 +430,10 @@ export class WorldRoom extends Room<{
           (this.characterStats.get(player.characterId)?.movementSpeed ?? BASE_MOVEMENT_SPEED) *
           stealthSpeed * (meal?.speedMultiplier ?? 1);
         if (warrior) {
-          warrior.tick(now, (motion) => this.broadcast('warriorMotion', { ...motion, sessionId: id }), (strike) => {
+          warrior.tick(now, (motion) => {
+            this.lastCombat.set(id, now);
+            this.broadcast('warriorMotion', { ...motion, sessionId: id });
+          }, (strike) => {
             const present = () => player.connected && player.health > 0 && this.state.players.get(id) === player;
             return this.gameplay.directionalWarriorStrike(player.characterId,
               { x: player.x, y: player.y, direction: player.direction, health: player.health }, strike, present,
@@ -689,6 +712,7 @@ export class WorldRoom extends Room<{
     player.y = pos.y;
     player.direction = candidate.direction;
     this.inputs.set(client.sessionId, new MovementQueue());
+    if (snapshot?.warriorBuild) this.getWarrior(client.sessionId).setBuild(snapshot.warriorBuild);
     this.state.players.set(client.sessionId, player);
     try {
       client.send('plots', await this.gameplay.plots());
@@ -703,6 +727,7 @@ export class WorldRoom extends Room<{
     this.warriorCombat.delete(client.sessionId);
     this.warriorStatus.delete(client.sessionId);
     this.warriorLimits.delete(client.sessionId);
+    this.warriorBuilding.delete(client.sessionId);
     this.lastSync.delete(client.sessionId);
     this.lastCombat.delete(client.sessionId);
     this.mageBarriers.delete(client.sessionId);

@@ -7,21 +7,29 @@ import {
   talentBlock,
   type GameplaySnapshot,
   type TalentId,
+  DEFAULT_WARRIOR_BUILD,
+  type WarriorBuild,
 } from '@aetheria/shared';
+import { WarriorBuildPanel } from './warrior-build-panel';
 
 export function TalentPanel({
   gameplay,
   busy,
   onAllocate,
+  onBuild,
+  error,
 }: {
   gameplay: GameplaySnapshot;
   busy: boolean;
   onAllocate: (id: TalentId) => void;
+  onBuild?: (build: WarriorBuild) => void;
+  error?: string;
 }) {
   const xp =
     gameplay.skills.find((skill) => skill.profession === 'warrior')?.xp ?? 0;
   const ranks = gameplay.talents ?? {};
   const points = availableTalentPoints(xp, ranks);
+  const build = gameplay.warriorBuild ?? DEFAULT_WARRIOR_BUILD;
   const nodes = (ids: readonly TalentId[]) =>
     ids.map((id) => {
       const talent = TALENTS[id];
@@ -60,6 +68,10 @@ export function TalentPanel({
         combate
         <progress value={xp % TALENT_XP} max={TALENT_XP} />
       </label>
+      {gameplay.class === 'warrior' && onBuild && (
+        <WarriorBuildPanel key={JSON.stringify(build)} build={build} level={combatLevel(xp)}
+          busy={busy} onSave={onBuild} error={error} />
+      )}
       <div className="talent-branches">
         {(['strength', 'vitality', 'intellect'] as const).map((root) => (
           <ul key={root} aria-label={TALENTS[root].name}>

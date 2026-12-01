@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { type ArenaSkillId, arenaAngleDistance } from './arena-combat.js';
 import {
-  ARENA_WARRIOR_SKILLS,
-  type ArenaSkillId,
-  arenaAngleDistance,
-} from './arena-combat.js';
+  WORLD_WARRIOR_SKILL_IDS,
+  WORLD_WARRIOR_SKILLS,
+  type WorldWarriorSkillId,
+} from './warrior-build.js';
 import { canStand } from './world.js';
 
 // Ataque de referência da espada inicial com os atributos do Guerreiro.
@@ -16,11 +17,7 @@ export const WorldWarriorInputSchema = z
     dx: z.number().int().min(-1).max(1).optional(),
     dy: z.number().int().min(-1).max(1).optional(),
     held: z.boolean().optional(),
-    skill: z
-      .enum(
-        Object.keys(ARENA_WARRIOR_SKILLS) as [ArenaSkillId, ...ArenaSkillId[]],
-      )
-      .optional(),
+    skill: z.enum(WORLD_WARRIOR_SKILL_IDS).optional(),
   })
   .strict()
   .refine(
@@ -37,6 +34,21 @@ export interface WorldWarriorStatus {
   riposteUntil: number;
   dodgeReadyAt: number;
   cooldowns: Record<ArenaSkillId, number>;
+}
+export function warriorSkillHint(
+  id: WorldWarriorSkillId,
+  status: WorldWarriorStatus | undefined,
+  now: number,
+) {
+  if (!status) return 'Aguarde a conexão';
+  const family = WORLD_WARRIOR_SKILLS[id].family;
+  const cooldown = status.cooldowns[family] - now;
+  if (cooldown > 0)
+    return `${(cooldown / 1000).toFixed(1).replace('.', ',')} s`;
+  if (family === 'shield_rebuff' && status.shieldUntil <= now)
+    return 'Bloqueie um golpe';
+  if (family === 'tendon_cut' && status.tendonUntil <= now)
+    return 'Acerte o segundo golpe';
 }
 export interface WorldWarriorMotion {
   sessionId: string;

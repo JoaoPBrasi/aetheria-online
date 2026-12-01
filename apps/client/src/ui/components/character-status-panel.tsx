@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { activeFoodBuff, levelForXp, XP_PER_LEVEL } from '@aetheria/shared';
+import { activeFoodBuff, combatLevel, levelForXp, TALENT_XP, XP_PER_LEVEL } from '@aetheria/shared';
 
 export interface CharacterStatusPanelProps {
   health: number;
@@ -37,9 +37,10 @@ export function CharacterStatusPanel({
   foodBuffUntil = 0,
 }: CharacterStatusPanelProps) {
   // Cálculo de Nível e Progresso de XP
-  const currentLevel = levelForXp(xp);
-  const currentLevelBaseXp = Math.pow(currentLevel - 1, 2) * XP_PER_LEVEL;
-  const nextLevelBaseXp = Math.pow(currentLevel, 2) * XP_PER_LEVEL;
+  const warrior = characterClass === 'warrior';
+  const currentLevel = warrior ? combatLevel(xp) : levelForXp(xp);
+  const currentLevelBaseXp = warrior ? (currentLevel - 1) * TALENT_XP : (currentLevel - 1) ** 2 * XP_PER_LEVEL;
+  const nextLevelBaseXp = warrior ? currentLevel * TALENT_XP : currentLevel ** 2 * XP_PER_LEVEL;
   const xpNeeded = Math.max(1, nextLevelBaseXp - currentLevelBaseXp);
   const xpProgress = Math.max(0, xp - currentLevelBaseXp);
   const xpPct = Math.max(0, Math.min(100, (xpProgress / xpNeeded) * 100));
@@ -116,7 +117,7 @@ export function CharacterStatusPanel({
       {/* 1. Indicador de Nível com linha nítida e barra sutil de XP */}
       <div className="status-level-row">
         <div className="status-level-badge-container">
-          <span className="status-level-caption">NÍVEL</span>
+          <span className="status-level-caption">{warrior ? 'NÍVEL DE COMBATE' : 'NÍVEL'}</span>
           <strong className="status-level-number">{currentLevel}</strong>
         </div>
         <div

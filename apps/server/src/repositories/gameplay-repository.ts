@@ -9,6 +9,9 @@ import {
   readAttributeRanks,
   readTalentRanks,
   talentBlock,
+  readWarriorBuild,
+  warriorBuildAllowed,
+  WARRIOR_BUILD_ERROR,
   transferItem,
   CROPS,
   FARM_RANGE,
@@ -106,6 +109,9 @@ export class GameplayRepository {
         characterId,
         revision: c.revision,
         talents: readTalentRanks(c.talents),
+        warriorBuild: c.class === 'warrior'
+          ? readWarriorBuild(c.warriorBuild, c.skills.find((skill) => skill.profession === 'warrior')?.xp ?? 0)
+          : undefined,
         attributes: readAttributeRanks(c.attributes),
         gold: c.gold,
         inventory: c.inventory.map((s) => ({
@@ -133,6 +139,9 @@ export class GameplayRepository {
       const skills = new Map(
         initial.skills.map((skill) => [skill.profession, skill.xp]),
       );
+      const build = action?.kind === 'warrior_build' ? action.build : undefined;
+      if (build && (c.class !== 'warrior' || !warriorBuildAllowed(build, skills.get('warrior') ?? 0)))
+        throw new Error(WARRIOR_BUILD_ERROR);
       let equipment = initial.equipment;
       let currentGold = c.gold;
       let changed = false;
@@ -604,6 +613,7 @@ export class GameplayRepository {
       let revision = c.revision;
       if (
         changed ||
+        build ||
         rogueCommit ||
         position ||
         action?.kind === 'allocate_talent' ||
@@ -625,6 +635,7 @@ export class GameplayRepository {
             farmingKitGranted: kitGranted,
             gold: currentGold,
             talents: action?.kind === 'allocate_talent' ? talents : undefined,
+            warriorBuild: build,
             attributes:
               action?.kind === 'allocate_attribute' ? attributes : undefined,
             revision: { increment: 1 },
@@ -646,6 +657,7 @@ export class GameplayRepository {
         characterId,
         revision,
         talents,
+        warriorBuild: build ?? initial.warriorBuild,
         attributes,
         gold: currentGold,
         inventory: slots.sort((a, b) => a.index - b.index),
