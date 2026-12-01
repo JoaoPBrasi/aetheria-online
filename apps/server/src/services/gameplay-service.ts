@@ -9,14 +9,13 @@ import {
   attributeBonuses,
   calculateCharacterStats,
   CRIT_MULTIPLIER,
-  physicalTalentBonus,
   arcaneTalentBonus,
   COMBAT_SKILLS,
   calculateSkillDamage,
   type SkillId,
   isMageSkill,
   isWarriorSkill,
-  WARRIOR_CONFIG,
+  WARRIOR_EQUIPPED_SKILLS_ONLY,
   MAGE_CONFIG,
   type CombatFeedback,
   type GameplaySnapshot,
@@ -328,7 +327,9 @@ export class GameplayService {
           throw new RogueActionError('Esta habilidade não pertence ao Ladino.');
         if (isMageSkill(action.skillId) && equipment.class !== 'mage')
           throw new Error('Esta habilidade pertence ao Mago.');
-        if (isWarriorSkill(action.skillId) && equipment.class !== 'warrior')
+        if (equipment.class === 'warrior')
+          throw new Error(WARRIOR_EQUIPPED_SKILLS_ONLY);
+        if (isWarriorSkill(action.skillId))
           throw new Error('Esta habilidade pertence ao Guerreiro.');
         const skill = Object.values(COMBAT_SKILLS).find(
           (definition) => definition.id === action.skillId,
@@ -385,39 +386,6 @@ export class GameplayService {
           return snapshot;
         }
 
-        if (action.skillId === 'bulwark' || action.skillId === 'taunt') {
-          const snapshot = await this.repository.execute(id, action, undefined, position);
-          const current = getPosition();
-          playerSkills.set(action.skillId, now + skill.cooldownMs);
-          if (!current || (current.health !== undefined && current.health <= 0)) return snapshot;
-          const durationMs = action.skillId === 'bulwark' ? WARRIOR_CONFIG.bulwarkDurationMs : WARRIOR_CONFIG.tauntDurationMs;
-          const amount = action.skillId === 'taunt'
-            ? this.monstersManager.taunt(id, current, skill.range, durationMs)
-            : 0;
-          onStrike?.({ kind: 'warrior', playerId: id, x: current.x, y: current.y, amount, skillId: action.skillId, durationMs });
-          return snapshot;
-        }
-
-        if (action.skillId === 'battle_cry') {
-          const snapshot = await this.repository.execute(
-            id,
-            action,
-            undefined,
-            position,
-          );
-          playerSkills.set(action.skillId, now + skill.cooldownMs);
-          onStrike?.({
-            kind: 'heal',
-            source: 'skill',
-            playerId: id,
-            x: position.x,
-            y: position.y,
-            amount: 40,
-            skillId: 'battle_cry',
-          });
-          return snapshot;
-        }
-
         if (action.skillId === 'disengage') {
           const snapshot = await this.repository.execute(
             id,
@@ -461,11 +429,7 @@ export class GameplayService {
               ? arcaneTalentBonus(ranks) +
                 attributes.arcaneDamage +
                 (ranks?.magic_dart ?? 0) * 4
-              : action.skillId === 'charge'
-                ? physicalTalentBonus(ranks) +
-                  attributes.physicalAttack +
-                  (ranks?.charge ?? 0) * 5
-                : (ranks?.cleave ?? 0) * 4;
+              : (ranks?.cleave ?? 0) * 4;
           const { damage, isCrit } = calculateSkillDamage(
             action.skillId,
             attack,
@@ -503,7 +467,6 @@ export class GameplayService {
             current,
           );
           this.monstersManager.takeDamage(monster.id, damage, id);
-          if (action.skillId === 'shield_bash') this.monstersManager.stun(monster.id, WARRIOR_CONFIG.shieldStunMs);
           if (action.skillId === 'concussive_shot') {
             this.monstersManager.applySlow(monster.id, 0.5, 3500);
           } else if (action.skillId === 'snare_trap') {

@@ -9,6 +9,8 @@ import { canStand } from './world.js';
 
 // Ataque de referência da espada inicial com os atributos do Guerreiro.
 export const WORLD_WARRIOR_REFERENCE_ATTACK = 48;
+export const WARRIOR_EQUIPPED_SKILLS_ONLY =
+  'Use as habilidades equipadas em Q, E e F.';
 
 export const WorldWarriorInputSchema = z
   .object({

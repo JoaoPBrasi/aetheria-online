@@ -76,7 +76,7 @@ export const HOTBAR_SKILL_IDS: readonly SkillId[] = [
 
 export const CRIT_CHANCE = 0.15;
 export const skillsForClass = (characterClass?: string): readonly SkillId[] => {
-  if (characterClass === 'warrior') return WARRIOR_SKILL_IDS;
+  if (characterClass === 'warrior') return [];
   if (characterClass === 'mage') return MAGE_SKILL_IDS;
   if (characterClass === 'hunter') return HUNTER_SKILL_IDS;
   if (characterClass === 'rogue') return ROGUE_SKILL_IDS;

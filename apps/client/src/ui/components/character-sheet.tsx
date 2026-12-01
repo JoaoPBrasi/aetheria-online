@@ -17,6 +17,7 @@ import { CharacterPortrait } from './character-portrait';
 import { GameplayPanel } from './gameplay-panel';
 import { ItemIcon, MetalCorners } from './medieval-art';
 import { AttributePanel } from './attribute-panel';
+import type { WarriorConsumableSettings } from '../warrior-consumables';
 
 export type CharacterView = 'bag' | 'equipment';
 
@@ -46,11 +47,13 @@ export function CharacterSheet({
   connection,
   name,
   look,
+  quickItems,
 }: {
   view: CharacterView;
   connection: WorldConnection | null;
   name: string;
   look: Cosmetics;
+  quickItems?: WarriorConsumableSettings;
 }) {
   const state = useSyncExternalStore(
     gameBridge.subscribe,
@@ -115,7 +118,7 @@ export function CharacterSheet({
               <small>ouro</small>
             </span>
           </div>
-          <GameplayPanel connection={connection} section="bag" />
+          <GameplayPanel connection={connection} section="bag" quickItems={quickItems} />
         </section>
       ) : (
         <section

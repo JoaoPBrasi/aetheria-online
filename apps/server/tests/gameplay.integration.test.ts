@@ -5,6 +5,8 @@ import {
   QUARRY_RESOURCES,
   CRAFTING_STATIONS,
   ROASTED_TURNIP_HEAL,
+  WARRIOR_SKILL_IDS,
+  WARRIOR_EQUIPPED_SKILLS_ONLY,
   type FoodId,
   type CombatFeedback,
   cosmeticsOf,
@@ -140,6 +142,19 @@ it('preserva os slots e equipamentos que uma coleta não altera', async () => {
     await db.characterEquipment.findMany({ where: { characterId } }),
   ).toEqual(unchanged.equipment);
 });
+it('aposenta os comandos de habilidade legados do Guerreiro', async () => {
+  const id = await fixture();
+  const before = await service.sync(id);
+  const feedback = vi.fn();
+  for (const skillId of [...WARRIOR_SKILL_IDS, 'heal']) {
+    await expect(service.act(id, {
+      id: randomUUID(), revision: before.revision, kind: 'skill', skillId,
+    }, position, feedback)).rejects.toThrow(WARRIOR_EQUIPPED_SKILLS_ONLY);
+  }
+  expect(feedback).not.toHaveBeenCalled();
+  expect((await service.sync(id)).revision).toBe(before.revision);
+});
+
 it('persists talents, validates prerequisites and never spends a point twice', async () => {
   const id = await fixture('mage');
   const before = await service.sync(id);

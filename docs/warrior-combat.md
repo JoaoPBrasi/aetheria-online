@@ -11,6 +11,7 @@ No jogo principal, o Guerreiro usa mira livre, combo, esquiva, guarda frontal, a
 | Q | Passo Cortante, com deslocamento máximo de 48 px |
 | E | Rebate de Escudo na janela de bloqueio comum. Em outros momentos, interage com recursos e NPCs |
 | F | Corte de Tendão, que substitui o terceiro golpe após o segundo acerto |
+| 1 e 2 | Consumíveis escolhidos na mochila |
 
 Os botões de habilidade indicam recarga e pré-requisitos. Em telas de toque, a defesa e a esquiva também têm botões próprios. O ataque pelo botão de toque pode mirar no monstro selecionado. Outros personagens visíveis recebem a animação da ação sincronizada pelo servidor.
 
@@ -19,3 +20,5 @@ Os tempos e os valores de referência são compartilhados com a arena. O ataque 
 Slimes que atacam um Guerreiro sorteiam varrida, bote ou impacto circular, com sinais no chão e direção travada. O dano e o alcance usam as estatísticas do monstro. O impacto atravessa a guarda. A fúria acelera ataques futuros abaixo de 50% da vida.
 
 As recargas e as janelas de combate são temporárias na sala. As teclas da tabela mostram a configuração inicial. No painel **N**, o Guerreiro pode trocar o ramo ativo, reconfigurar Q/E/F e ajustar o modificador fora de combate. A configuração fica salva por personagem. Consulte a [progressão das especializações](warrior-specializations.md).
+
+A faixa do Guerreiro agrupa as três habilidades equipadas e dois atalhos livres para comida de cura ou de efeito temporário. Na mochila, selecione um consumível e use **Colocar no atalho**. Os atalhos são salvos neste navegador por personagem e acompanham o tipo do item. A quantidade da faixa soma as pilhas da mochila. Um atalho sem estoque volta a funcionar ao repor o item. Os comandos legados de habilidade do Guerreiro foram retirados do combate do mundo.

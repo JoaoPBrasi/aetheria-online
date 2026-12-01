@@ -8,6 +8,7 @@ import {
   canStand,
   moveInWorld,
   WorldWarriorInputSchema,
+  WARRIOR_EQUIPPED_SKILLS_ONLY,
   WARRIOR_BUILD_ERROR,
   WARRIOR_BUILD_IN_COMBAT,
   WARRIOR_BUILD_LOCK_MS,
@@ -28,7 +29,6 @@ import {
   type CharacterAttributes,
   ROGUE_CONFIG,
   MAGE_CONFIG,
-  WARRIOR_CONFIG,
   absorbMageDamage,
 } from '@aetheria/shared';
 import { RogueActionError } from '../services/RogueAbilitySystem.js';
@@ -166,8 +166,8 @@ export class WorldRoom extends Room<{
         this.warriorBuilding.add(id);
       }
       if (p.class === 'warrior' && raw && typeof raw === 'object' && 'kind' in raw &&
-          (raw.kind === 'attack' || (raw.kind === 'skill' && this.warriorCombat.get(client.sessionId)?.busy))) {
-        client.send('gameplayError', raw.kind === 'attack' ? 'Use a mira livre para atacar.' : 'Aguarde a ação atual.');
+          (raw.kind === 'attack' || raw.kind === 'skill')) {
+        client.send('gameplayError', raw.kind === 'attack' ? 'Use a mira livre para atacar.' : WARRIOR_EQUIPPED_SKILLS_ONLY);
         return;
       }
       let startedEating = false;
@@ -188,16 +188,10 @@ export class WorldRoom extends Room<{
               p.health += amount;
               event = { ...event, amount };
             }
-            if (event.kind === 'warrior' && event.skillId === 'bulwark' && p.connected && p.health > 0)
-              p.bulwarkUntil = Date.now() + event.durationMs;
             if (event.kind === 'barrier' && p.connected && p.health > 0)
               this.mageBarriers.set(client.sessionId, {
                 remaining: event.amount, until: Date.now() + MAGE_CONFIG.barrierDurationMs,
               });
-            if (event.kind === 'strike' && event.skillId === 'charge') {
-              p.x = event.origin.x;
-              p.y = event.origin.y;
-            }
             this.sendCombat(event);
           },
           (food) => {
@@ -309,6 +303,7 @@ export class WorldRoom extends Room<{
           'Monstro fora de alcance.',
           'Aguarde o golpe anterior.',
           'Investimento de talento indisponível.',
+          WARRIOR_EQUIPPED_SKILLS_ONLY,
           WARRIOR_BUILD_ERROR,
           'Sem pontos de atributo.',
           'Atributo no grau máximo.',
@@ -533,8 +528,7 @@ export class WorldRoom extends Room<{
           const meal = activeFoodBuff(player.foodBuff, player.foodBuffUntil, now);
           const defense = (stats?.defense ?? 0) + (meal?.defense ?? 0);
           const barrier = this.mageBarriers.get(hit.sessionId);
-          const guardedDamage = Math.max(1, Math.round((hit.damage - defense) *
-            (player.bulwarkUntil > now ? WARRIOR_CONFIG.bulwarkDamageMultiplier : 1)));
+          const guardedDamage = Math.max(1, Math.round(hit.damage - defense));
           const impact = absorbMageDamage(defenseResult === 'block' ? Math.max(1, Math.round(guardedDamage * (warrior?.blockDamageMultiplier(now) ?? 0.2))) : guardedDamage, barrier, now);
           if (barrier && impact.remaining > 0) barrier.remaining = impact.remaining;
           else if (barrier) this.mageBarriers.delete(hit.sessionId);

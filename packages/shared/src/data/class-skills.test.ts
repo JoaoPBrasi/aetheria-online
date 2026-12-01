@@ -10,14 +10,8 @@ import { HUNTER_SKILL_IDS, HUNTER_CONFIG } from './HunterConfig.js';
 import { WEAPON_DAMAGE } from './gameplay.js';
 
 describe('Kits de Habilidades por Classe', () => {
-  it('retorna as sete habilidades do Guerreiro', () => {
-    const skills = skillsForClass('warrior');
-    expect(skills).toEqual(WARRIOR_SKILL_IDS);
-    expect(skills).toHaveLength(7);
-    expect(skills).toContain('rending_strike');
-    expect(skills).toContain('charge');
-    expect(skills).toContain('slam');
-    expect(skills).toContain('battle_cry');
+  it('reserva os atalhos numéricos do Guerreiro aos consumíveis', () => {
+    expect(skillsForClass('warrior')).toEqual([]);
   });
 
   it('retorna os 4 slots de habilidades para o Mago', () => {

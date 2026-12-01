@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ITEMS,
   isFood,
@@ -15,7 +15,6 @@ import {
 import { ItemIcon, MetalCorners } from './medieval-art';
 
 interface HotbarProps {
-  warriorActions?: ReactNode;
   characterClass?: string;
   energy?: number;
   inventory: Slot[];
@@ -138,7 +137,6 @@ function getItemTooltipInfo(itemId: ItemId) {
 }
 
 export function Hotbar({
-  warriorActions,
   characterClass,
   energy = 100,
   inventory,
@@ -300,7 +298,6 @@ export function Hotbar({
           BARRA DE AÇÕES MMORPG: CORPO CENTRAL MULTI-LINHAS
           ====================================================================== */}
       <div className="mmorpg-hotbar-frame">
-        {warriorActions}
         <MetalCorners />
 
         {/* 1. Mini-Barra Utilitária de Topo (Utility Strip) */}

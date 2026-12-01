@@ -15,12 +15,15 @@ import { gameBridge } from '../../game/managers/game-bridge';
 import type { WorldConnection } from '../../game/networking/world-connection';
 import { FarmingPanel } from './farming-panel';
 import { ItemIcon } from './medieval-art';
+import type { WarriorConsumableSettings } from '../warrior-consumables';
 export function GameplayPanel({
   connection,
   section = 'all',
+  quickItems,
 }: {
   connection: WorldConnection | null;
   section?: 'all' | 'bag' | 'farm';
+  quickItems?: WarriorConsumableSettings;
 }) {
   const state = useSyncExternalStore(
     gameBridge.subscribe,
@@ -40,6 +43,7 @@ export function GameplayPanel({
   const disabled =
     state.status !== 'connected' || state.actionPending || state.questPending;
   const source = snapshot.inventory.find((s) => s.index === selected);
+  const consumable = source && isFood(source.itemId) ? source.itemId : undefined;
   return (
     <section
       className={`gameplay-panel${section === 'bag' ? ' inventory-paper' : ''}`}
@@ -109,6 +113,21 @@ export function GameplayPanel({
             )}
             {source && isFood(source.itemId) && (
               <p>{foodDescription(source.itemId)}</p>
+            )}
+            {consumable && quickItems && (
+              <div className="inventory-quick-assign" role="group" aria-label="Colocar no atalho">
+                <span>Colocar no atalho</span>
+                {([0, 1] as const).map((index) => {
+                  const assigned = quickItems.slots[index] === consumable;
+                  return (
+                    <button type="button" key={index} aria-pressed={assigned}
+                      aria-label={`${assigned ? 'Remover do atalho' : 'Colocar no atalho'} ${index + 1}`}
+                      onClick={() => quickItems.onAssign(index, assigned ? null : consumable)}>
+                      <kbd>{index + 1}</kbd>
+                    </button>
+                  );
+                })}
+              </div>
             )}
             {source && (
               <div className="inventory-controls">

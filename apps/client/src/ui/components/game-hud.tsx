@@ -28,6 +28,7 @@ import {
   warriorSkillHint,
   skillsForClass, isRogueSkill,
   type SkillId,
+  type FoodId,
 } from '@aetheria/shared';
 import { gameBridge } from '../../game/managers/game-bridge';
 import type { WorldConnection } from '../../game/networking/world-connection';
@@ -39,7 +40,13 @@ import { CraftingPanel } from './crafting-panel';
 import { DialogueModal } from './dialogue-modal';
 import { CastBar } from './cast-bar';
 import { Hotbar } from './hotbar';
-import { WarriorCombatBar } from './warrior-combat-bar';
+import { WarriorCombatBar, WarriorConsumableBar } from './warrior-combat-bar';
+import {
+  readWarriorConsumables,
+  saveWarriorConsumables,
+  type ConsumableIndex,
+  type WarriorConsumables,
+} from '../warrior-consumables';
 import { Minimap } from './minimap';
 import { TargetFrame } from './target-frame';
 import { QuestTracker } from './quest-tracker';
@@ -126,6 +133,21 @@ export function GameHud({
   const [skillCooldowns, setSkillCooldowns] = useState<
     Partial<Record<SkillId, number>>
   >({});
+  const [quickSlots, setQuickSlots] = useState(() => readWarriorConsumables(characterId));
+  const assignQuickSlot = (index: ConsumableIndex, item: FoodId | null) => {
+    const next: WarriorConsumables = [...quickSlots];
+    next[index] = item;
+    setQuickSlots(next);
+    saveWarriorConsumables(characterId, next);
+  };
+  const useQuickSlot = (index: ConsumableIndex) => {
+    const item = quickSlots[index];
+    const state = gameBridge.getSnapshot();
+    if (!item || panel || state.gameplay?.class !== 'warrior' || (state.health ?? 0) <= 0) return;
+    if (item === 'roasted_turnip' && (state.health ?? 100) >= (state.maxHealth ?? 100)) return;
+    const slot = state.gameplay.inventory.find((entry) => entry.itemId === item);
+    if (slot) connection?.action({ kind: 'consume', from: slot.index });
+  };
 
   const triggerSkill = (skillId: SkillId) => {
     const config = COMBAT_SKILLS[skillId];
@@ -607,6 +629,11 @@ export function GameHud({
           e.target instanceof HTMLElement && e.target.closest('button')) return;
       const warriorState = gameBridge.getSnapshot();
       if (!panel && !e.ctrlKey && !e.altKey && !e.metaKey && warriorState.gameplay?.class === 'warrior') {
+        if (!e.shiftKey && (k === '1' || k === '2')) {
+          e.preventDefault();
+          useQuickSlot(k === '1' ? 0 : 1);
+          return;
+        }
         if (k === ' ') {
           e.preventDefault();
           gameBridge.warriorCommand?.({ kind: 'dodge' });
@@ -622,12 +649,13 @@ export function GameHud({
           return;
         }
       }
-      if (!panel && e.shiftKey && /^Digit[1-3]$/.test(e.code)) {
-        const skill = skillsForClass(gameBridge.getSnapshot().gameplay?.class)[Number(e.code.slice(-1)) + 3];
+      const otherClass = warriorState.gameplay?.class !== 'warrior';
+      if (!panel && otherClass && e.shiftKey && /^Digit[1-3]$/.test(e.code)) {
+        const skill = skillsForClass(warriorState.gameplay?.class)[Number(e.code.slice(-1)) + 3];
         if (skill) { e.preventDefault(); triggerSkill(skill); return; }
       }
       const num = parseInt(k, 10);
-      if (!panel && !isNaN(num) && num >= 1 && num <= 8) {
+      if (!panel && otherClass && !isNaN(num) && num >= 1 && num <= 8) {
         e.preventDefault();
         if (num >= 1 && num <= 4) {
           const skillId = skillsForClass(gameBridge.getSnapshot().gameplay?.class)[num - 1];
@@ -725,7 +753,7 @@ export function GameHud({
       window.removeEventListener('keydown', key);
       gameBridge.interact = undefined;
     };
-  }, [connection, panel, seedPlotId, menuOpen, activeSignpost]);
+  }, [connection, panel, seedPlotId, menuOpen, activeSignpost, quickSlots]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -867,13 +895,25 @@ export function GameHud({
         </div>
       )}
       <CastBar />
-      {s.gameplay && (
+      {s.gameplay && (s.gameplay.class === 'warrior' ? (
+        <div className="hotbar-container warrior-action-dock" aria-label="Barra de ações do Guerreiro">
+          <WarriorCombatBar
+            status={s.warriorCombat}
+            now={s.worldTime ?? Date.now()}
+            build={s.gameplay.warriorBuild ?? DEFAULT_WARRIOR_BUILD}
+            onSkill={(skill) => gameBridge.warriorCommand?.({ kind: 'skill', skill })}
+          />
+          <WarriorConsumableBar
+            slots={quickSlots}
+            inventory={s.gameplay.inventory}
+            busy={!!panel || s.status !== 'connected' || !!s.actionPending || !!s.questPending || (s.health ?? 0) <= 0}
+            fullHealth={(s.health ?? 100) >= (s.maxHealth ?? 100)}
+            onConsume={useQuickSlot}
+            onAssign={() => { setMenuOpen(false); setPanel('bag'); }}
+          />
+        </div>
+      ) : (
         <Hotbar
-          warriorActions={s.gameplay.class === 'warrior' && (
-            <WarriorCombatBar status={s.warriorCombat} now={s.worldTime ?? Date.now()}
-              build={s.gameplay.warriorBuild ?? DEFAULT_WARRIOR_BUILD}
-              onSkill={skill => gameBridge.warriorCommand?.({ kind: 'skill', skill })} />
-          )}
           inventory={s.gameplay.inventory}
           equipment={s.gameplay.equipment}
           characterClass={s.gameplay?.class}
@@ -888,7 +928,7 @@ export function GameHud({
           }
           onUnequip={() => connection?.action({ kind: 'unequip' })}
         />
-      )}
+      ))}
       <MobileControls
         onGuard={s.gameplay?.class === 'warrior' ? held => gameBridge.warriorCommand?.({ kind: 'guard', held }, true) : undefined}
         onDodge={s.gameplay?.class === 'warrior' ? () => gameBridge.warriorCommand?.({ kind: 'dodge' }, true) : undefined}
@@ -1203,6 +1243,7 @@ export function GameHud({
               connection={connection}
               name={name}
               look={look}
+              quickItems={s.gameplay?.class === 'warrior' ? { slots: quickSlots, onAssign: assignQuickSlot } : undefined}
             />
           ) : panel === 'farm' ? (
             <GameplayPanel connection={connection} section="farm" />
