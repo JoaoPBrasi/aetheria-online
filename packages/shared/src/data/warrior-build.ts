@@ -172,6 +172,7 @@ export const WARRIOR_BUILD_ERROR =
 export const WARRIOR_BUILD_IN_COMBAT =
   'Aguarde sair de combate para trocar a build.';
 export const WARRIOR_BUILD_LOCK_MS = 5000;
+export const WARRIOR_MODIFIER_LEVEL = 2;
 
 export function warriorSkillAvailable(
   id: WorldWarriorSkillId,
@@ -213,7 +214,7 @@ export function warriorBuildAllowed(build: WarriorBuild, xp: number) {
       ? build.slowingSkill === null &&
         warriorSpecializationAvailable(build, level)
       : build.slowingSkill === null ||
-        (level >= 2 &&
+        (level >= WARRIOR_MODIFIER_LEVEL &&
           build.skills.includes(build.slowingSkill) &&
           canAttachWarriorSlow(build.slowingSkill)))
   );

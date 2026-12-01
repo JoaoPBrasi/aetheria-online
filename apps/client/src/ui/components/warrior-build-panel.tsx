@@ -7,6 +7,7 @@ import {
   WORLD_WARRIOR_SKILL_IDS,
   WARRIOR_BUILD_ERROR,
   WARRIOR_BUILD_IN_COMBAT,
+  WARRIOR_MODIFIER_LEVEL,
   WARRIOR_SIGNATURES,
   TALENT_XP,
   canAttachWarriorSlow,
@@ -57,6 +58,11 @@ export function WarriorBuildPanel({
   const tree = WARRIOR_TREES[viewed];
   const node = tree.nodes[selection.index]!;
   const changed = saved !== JSON.stringify(draft);
+  const totalPoints = level >= WARRIOR_MODIFIER_LEVEL ? 1 : 0;
+  const availablePoints =
+    build.specialized || build.slowingSkill ? 0 : totalPoints;
+  const previewPoints =
+    draft.specialized || draft.slowingSkill ? 0 : totalPoints;
   useLayoutEffect(() => {
     if (selection.reveal && window.matchMedia('(max-width: 650px)').matches)
       detail.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -177,6 +183,19 @@ export function WarriorBuildPanel({
         <span>
           {xp}/{TALENT_XP} XP
         </span>
+      </div>
+      <div className="warrior-points-summary" role="status" aria-atomic="true">
+        <span>Pontos de modificação disponíveis</span>
+        <strong>
+          {availablePoints} / {totalPoints}
+        </strong>
+        <small data-pending={previewPoints !== availablePoints}>
+          {totalPoints === 0
+            ? `1 ponto no nível ${WARRIOR_MODIFIER_LEVEL}`
+            : previewPoints !== availablePoints
+              ? `Após salvar: ${previewPoints} / ${totalPoints} disponíveis`
+              : 'Compartilhados entre os três ramos'}
+        </small>
       </div>
       <div className="warrior-tree-layout">
         <section
@@ -397,11 +416,9 @@ export function WarriorBuildPanel({
                 </select>
               </label>
             ))}
-            <p>
-              {level < 2
-                ? '1 ponto de modificação no nível 2'
-                : (modifier ?? '1 ponto de modificação disponível')}
-            </p>
+            {totalPoints > 0 && (
+              <p>Modificação na build · {modifier ?? 'Nenhuma'}</p>
+            )}
             <button
               type="button"
               className="warrior-tree-save"

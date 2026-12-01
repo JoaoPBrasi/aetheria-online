@@ -2700,13 +2700,20 @@
   z-index: 55;
 }
 .medieval-hud .hud-modal:has(.warrior-talents) {
+  --warrior-modal-header: 54px;
+  --warrior-point-summary: 47px;
   top: 16px;
   bottom: auto;
   right: 18px;
   width: min(850px, calc(100vw - 36px));
   max-height: calc(100% - 32px);
+  scrollbar-gutter: stable;
   z-index: 115;
   background: linear-gradient(#302317, #211810);
+}
+.medieval-hud .hud-modal:has(.warrior-talents) > header {
+  box-sizing: border-box;
+  height: var(--warrior-modal-header);
 }
 .medieval-hud .attribute-jump {
   align-self: center;
@@ -2825,6 +2832,27 @@
   font-size: 11px;
 }
 .warrior-tree-progress progress { flex: 1; width: auto; min-width: 20px; height: 7px; margin: 0; }
+.warrior-points-summary {
+  position: sticky;
+  top: var(--warrior-modal-header);
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: var(--warrior-point-summary);
+  padding: 5px 10px;
+  border: 1px solid #795538;
+  border-radius: 5px;
+  background: #302317;
+  color: #ffe8c2;
+  font-size: 12px;
+}
+.warrior-points-summary strong { font: bold 15px/1 monospace; }
+.warrior-points-summary small { grid-column: 1 / -1; color: #dbc29e; font-size: 11px; }
+.warrior-points-summary small[data-pending='true'] { color: #f5cd86; }
 .warrior-tree-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(250px, .71fr);
@@ -2979,7 +3007,15 @@
 }
 .warrior-build-details { display: grid; gap: 10px; }
 @media (min-width: 651px) {
-  .warrior-build-details { position: sticky; top: 62px; }
+  .warrior-build-details {
+    position: sticky;
+    top: calc(var(--warrior-modal-header) + var(--warrior-point-summary) + 8px);
+  }
+  .warrior-tree-detail {
+    box-sizing: border-box;
+    min-height: 210px;
+    align-content: start;
+  }
 }
 .warrior-tree-detail, .warrior-tree-loadout {
   display: grid;
@@ -2990,7 +3026,7 @@
   border-radius: 4px;
   background: #292017;
 }
-.warrior-tree-detail { scroll-margin-top: 58px; }
+.warrior-tree-detail { scroll-margin-top: calc(var(--warrior-modal-header) + var(--warrior-point-summary) + 8px); }
 .warrior-tree-heading { display: grid; gap: 5px; }
 .warrior-tree-back { display: none; }
 .warrior-tree-detail h3, .warrior-tree-loadout h3 { margin: 0; color: #ffe7c1; font-size: 17px; }

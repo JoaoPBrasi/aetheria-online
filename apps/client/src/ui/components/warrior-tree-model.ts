@@ -2,6 +2,7 @@ import {
   WORLD_WARRIOR_SKILLS,
   WORLD_WARRIOR_SKILL_IDS,
   WARRIOR_SIGNATURES,
+  WARRIOR_MODIFIER_LEVEL,
   type WarriorBuild,
   type WorldWarriorSkillId,
 } from '@aetheria/shared';
@@ -107,7 +108,7 @@ function warriorTree(branch: Branch) {
       name: 'Retardante',
       description:
         'Reduz a velocidade de perseguição do alvo em 20% por 1 s ao acertar.',
-      level: 2,
+      level: WARRIOR_MODIFIER_LEVEL,
       icon: '⌛',
       column: 0,
       row: 1,
