@@ -22,14 +22,32 @@ export function TalentPanel({
   gameplay: GameplaySnapshot;
   busy: boolean;
   onAllocate: (id: TalentId) => void;
-  onBuild?: (build: WarriorBuild) => void;
+  onBuild: (build: WarriorBuild) => void;
   error?: string;
 }) {
   const xp =
     gameplay.skills.find((skill) => skill.profession === 'warrior')?.xp ?? 0;
+  if (gameplay.class === 'warrior') {
+    const build = gameplay.warriorBuild ?? DEFAULT_WARRIOR_BUILD;
+    return (
+      <section
+        className="talent-panel warrior-talents"
+        aria-label="Talentos do Guerreiro"
+      >
+        <WarriorBuildPanel
+          key={JSON.stringify(build)}
+          build={build}
+          level={combatLevel(xp)}
+          xp={xp % TALENT_XP}
+          busy={busy}
+          onSave={onBuild}
+          error={error}
+        />
+      </section>
+    );
+  }
   const ranks = gameplay.talents ?? {};
   const points = availableTalentPoints(xp, ranks);
-  const build = gameplay.warriorBuild ?? DEFAULT_WARRIOR_BUILD;
   const nodes = (ids: readonly TalentId[]) =>
     ids.map((id) => {
       const talent = TALENTS[id];
@@ -68,10 +86,6 @@ export function TalentPanel({
         combate
         <progress value={xp % TALENT_XP} max={TALENT_XP} />
       </label>
-      {gameplay.class === 'warrior' && onBuild && (
-        <WarriorBuildPanel key={JSON.stringify(build)} build={build} level={combatLevel(xp)}
-          busy={busy} onSave={onBuild} error={error} />
-      )}
       <div className="talent-branches">
         {(['strength', 'vitality', 'intellect'] as const).map((root) => (
           <ul key={root} aria-label={TALENTS[root].name}>

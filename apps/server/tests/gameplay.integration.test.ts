@@ -31,13 +31,14 @@ const at =
     y,
     direction: 'down',
   });
-async function fixture() {
+async function fixture(characterClass: 'warrior' | 'mage' = 'warrior') {
   const s = await identities.session();
   const a = await identities.authenticate(s.token);
   accounts.push(a.id);
   const c = await identities.createCharacter(s.token, {
     name: 'Coleta Teste',
     appearance: 'sage',
+    class: characterClass,
   });
   // Estes cenários exercitam personagens desarmados, sem bônus de classe.
   await db.characterEquipment.deleteMany({ where: { characterId: c.id } });
@@ -140,7 +141,7 @@ it('preserva os slots e equipamentos que uma coleta não altera', async () => {
   ).toEqual(unchanged.equipment);
 });
 it('persists talents, validates prerequisites and never spends a point twice', async () => {
-  const id = await fixture();
+  const id = await fixture('mage');
   const before = await service.sync(id);
   const action = {
     id: randomUUID(),
@@ -186,8 +187,11 @@ it('persists talents, validates prerequisites and never spends a point twice', a
 });
 it('gives attributes a separate budget and applies Luck to gathering and kills', async () => {
   const id = await fixture();
+  const previousTalents = { strength: 1, intellect: 2 };
+  await db.character.update({ where: { id }, data: { talents: previousTalents } });
   const local = new GameplayService(new GameplayRepository(db));
   const initial = await local.sync(id);
+  expect(initial.talents).toEqual({});
   const learn = {
     id: randomUUID(),
     revision: initial.revision,
@@ -210,7 +214,7 @@ it('gives attributes a separate budget and applies Luck to gathering and kills',
       position,
     ),
   ).rejects.toThrow('Sem pontos');
-  const withTalent = await local.act(
+  await expect(local.act(
     id,
     {
       id: randomUUID(),
@@ -219,14 +223,14 @@ it('gives attributes a separate budget and applies Luck to gathering and kills',
       talent: 'strength',
     },
     position,
-  );
+  )).rejects.toThrow('Investimento de talento indisponível.');
   const roll = vi.spyOn(Math, 'random').mockReturnValue(0.025);
   try {
     const collected = await local.act(
       id,
       {
         id: randomUUID(),
-        revision: withTalent.revision,
+        revision: allocated.revision,
         kind: 'gather',
         node: stone.id,
       },
@@ -256,7 +260,8 @@ it('gives attributes a separate budget and applies Luck to gathering and kills',
   }
   const restored = await new GameplayRepository(db).execute(id);
   expect(restored.attributes).toEqual({ luck: 1 });
-  expect(restored.talents).toEqual({ strength: 1 });
+  expect(restored.talents).toEqual({});
+  expect((await db.character.findUniqueOrThrow({ where: { id } })).talents).toEqual(previousTalents);
 });
 afterAll(async () => {
   await db.account.deleteMany({ where: { id: { in: accounts } } });

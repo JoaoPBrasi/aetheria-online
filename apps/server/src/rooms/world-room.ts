@@ -535,7 +535,7 @@ export class WorldRoom extends Room<{
           const barrier = this.mageBarriers.get(hit.sessionId);
           const guardedDamage = Math.max(1, Math.round((hit.damage - defense) *
             (player.bulwarkUntil > now ? WARRIOR_CONFIG.bulwarkDamageMultiplier : 1)));
-          const impact = absorbMageDamage(defenseResult === 'block' ? Math.max(1, Math.round(guardedDamage * 0.2)) : guardedDamage, barrier, now);
+          const impact = absorbMageDamage(defenseResult === 'block' ? Math.max(1, Math.round(guardedDamage * (warrior?.blockDamageMultiplier(now) ?? 0.2))) : guardedDamage, barrier, now);
           if (barrier && impact.remaining > 0) barrier.remaining = impact.remaining;
           else if (barrier) this.mageBarriers.delete(hit.sessionId);
           if (impact.absorbed > 0) this.sendCombat({

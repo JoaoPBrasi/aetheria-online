@@ -6,6 +6,7 @@ import {
   WarriorBuildSchema,
   readWarriorBuild,
   warriorBuildAllowed,
+  warriorSkillProfile,
   type WarriorBuild,
 } from '@aetheria/shared';
 import { WorldWarriorCombat } from './world-warrior-combat.js';
@@ -189,4 +190,44 @@ it('Passo de Retorno golpeia antes de recuar e aplica o modificador equipado', (
   const move = combat.movement(1280).advance!;
   expect(move.aim).toBe(Math.PI);
   expect(move.seconds * move.speed).toBeCloseTo(28);
+});
+
+it('ativa apenas um modificador e exige a habilidade do ramo equipada', () => {
+  const build: WarriorBuild = {
+    branch: 'offensive',
+    skills: ['step_cut', 'shield_rebuff', 'crushing_blow'],
+    slowingSkill: null,
+    specialized: true,
+  };
+  expect(warriorBuildAllowed(build, 299)).toBe(false);
+  expect(warriorBuildAllowed(build, 300)).toBe(true);
+  expect(warriorBuildAllowed({ ...build, slowingSkill: 'step_cut' }, 300)).toBe(
+    false,
+  );
+  expect(
+    warriorBuildAllowed({ ...DEFAULT_WARRIOR_BUILD, specialized: true }, 300),
+  ).toBe(false);
+  expect(warriorSkillProfile('crushing_blow', build)).toMatchObject({
+    damage: 42,
+    arc: 1.2,
+  });
+  expect(warriorSkillProfile('step_cut', build).damage).toBe(16);
+});
+
+it('Guarda Firme reduz o dano recebido somente durante a Muralha', () => {
+  const combat = new WorldWarriorCombat();
+  combat.setBuild({
+    branch: 'defensive',
+    skills: ['step_cut', 'shield_wall', 'tendon_cut'],
+    slowingSkill: null,
+    specialized: true,
+  });
+  combat.status.shieldUntil = 1500;
+  combat.receive({ kind: 'skill', skill: 'shield_wall', aim: 0 }, 1000);
+  combat.tick(1000, vi.fn(), vi.fn());
+  expect(combat.blockDamageMultiplier(1000)).toBe(0.2);
+  expect(combat.defend(0, false, 1170)).toBe('block');
+  expect(combat.blockDamageMultiplier(1170)).toBe(0.12);
+  expect(combat.defend(0, true, 1170)).toBeUndefined();
+  expect(combat.blockDamageMultiplier(2500)).toBe(0.2);
 });

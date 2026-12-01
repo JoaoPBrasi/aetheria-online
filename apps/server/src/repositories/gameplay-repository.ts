@@ -108,7 +108,7 @@ export class GameplayRepository {
             : undefined,
         characterId,
         revision: c.revision,
-        talents: readTalentRanks(c.talents),
+        talents: c.class === 'warrior' ? {} : readTalentRanks(c.talents),
         warriorBuild: c.class === 'warrior'
           ? readWarriorBuild(c.warriorBuild, c.skills.find((skill) => skill.profession === 'warrior')?.xp ?? 0)
           : undefined,
@@ -198,7 +198,7 @@ export class GameplayRepository {
       if (action?.kind === 'allocate_talent') {
         const xp =
           c.skills.find((skill) => skill.profession === 'warrior')?.xp ?? 0;
-        if (talentBlock(action.talent, talents, xp))
+        if (c.class === 'warrior' || talentBlock(action.talent, talents, xp))
           throw new Error('Investimento de talento indisponível.');
         talents[action.talent] = (talents[action.talent] ?? 0) + 1;
       }

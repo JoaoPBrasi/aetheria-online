@@ -2,6 +2,7 @@ import {
   ARENA,
   DEFAULT_WARRIOR_BUILD,
   WORLD_WARRIOR_SKILLS,
+  warriorSkillProfile,
   arenaAngleDistance,
   type ArenaSkillId,
   type WarriorBuild,
@@ -29,11 +30,6 @@ type Swing = Omit<WorldWarriorMotion, 'sessionId'> & {
   hit: boolean;
   advancedMs: number;
 };
-const timing = (swing: Swing) =>
-  swing.buildSkill
-    ? WORLD_WARRIOR_SKILLS[swing.buildSkill]
-    : ARENA.combo[swing.combo]!;
-
 /** Conserva as janelas da arena. O mundo resolve movimento, colisões e acertos. */
 export class WorldWarriorCombat {
   build = DEFAULT_WARRIOR_BUILD;
@@ -90,13 +86,12 @@ export class WorldWarriorCombat {
       };
       return;
     }
+    const move = swing ? this.timing(swing) : undefined;
     if (
       input.kind === 'dodge' &&
       (now < this.status.dodgeReadyAt ||
         (swing &&
-          (swing.dodge ||
-            now <
-              swing.startedAt + timing(swing).windup + timing(swing).active)))
+          (swing.dodge || now < swing.startedAt + move!.windup + move!.active)))
     )
       return;
     if (input.kind === 'attack' && swing?.dodge) return;
@@ -122,7 +117,7 @@ export class WorldWarriorCombat {
     if (this.buffer && now > this.buffer.until) this.buffer = undefined;
     const active = this.action;
     if (active && !active.dodge) {
-      const move = timing(active);
+      const move = this.timing(active);
       const elapsed = now - active.startedAt;
       if (
         !active.attempted &&
@@ -173,7 +168,9 @@ export class WorldWarriorCombat {
     if (!input || (this.action && input.kind !== 'dodge')) return;
     this.buffer = undefined;
     const buildSkill = input.skill;
-    const profile = buildSkill ? WORLD_WARRIOR_SKILLS[buildSkill] : undefined;
+    const profile = buildSkill
+      ? warriorSkillProfile(buildSkill, this.build)
+      : undefined;
     const skill = profile?.family;
     const dodge = input.kind === 'dodge';
     const riposte = input.kind === 'attack' && status.riposteUntil > now;
@@ -222,7 +219,7 @@ export class WorldWarriorCombat {
   movement(now: number) {
     const action = this.action ?? this.lastSwing;
     const skill = action?.buildSkill
-      ? WORLD_WARRIOR_SKILLS[action.buildSkill]
+      ? warriorSkillProfile(action.buildSkill, this.build)
       : undefined;
     const move = skill?.movement;
     const forced = action?.dodge
@@ -266,13 +263,24 @@ export class WorldWarriorCombat {
     this.build = build;
     this.cancel();
   }
+  private timing(swing: Swing) {
+    return swing.buildSkill
+      ? warriorSkillProfile(swing.buildSkill, this.build)
+      : ARENA.combo[swing.combo]!;
+  }
   private wall(now: number) {
     const action = this.action;
     if (!action?.buildSkill) return undefined;
-    const profile = WORLD_WARRIOR_SKILLS[action.buildSkill];
+    const profile = warriorSkillProfile(action.buildSkill, this.build);
     const start = action.startedAt + profile.windup;
     if (profile.guard && now >= start && now < start + profile.active)
-      return profile.guard;
+      return {
+        arc: profile.guard,
+        damageMultiplier: profile.guardDamageMultiplier ?? 0.2,
+      };
+  }
+  blockDamageMultiplier(now: number) {
+    return this.wall(now)?.damageMultiplier ?? 0.2;
   }
   guarding(now: number) {
     return !!this.wall(now) || (!this.action && this.guardUntil > now);
@@ -284,7 +292,7 @@ export class WorldWarriorCombat {
     if (
       unblockable ||
       !this.guarding(now) ||
-      arenaAngleDistance(this.aim, heading) > (wall ?? Math.PI / 3)
+      arenaAngleDistance(this.aim, heading) > (wall?.arc ?? Math.PI / 3)
     )
       return;
     if (wall) return 'block';

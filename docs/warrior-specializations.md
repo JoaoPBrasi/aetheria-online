@@ -23,7 +23,15 @@ As três habilidades iniciais e as três do nível 4 estão disponíveis na prim
 
 ## Modificadores e balanceamento
 
-O nível 2 concede um ponto de modificação. Nesta entrega, o jogador aplica **Retardante** a uma habilidade de dano equipada. Ele reduz em 20% a velocidade de perseguição do alvo por um segundo. Retirar o efeito devolve o ponto. Corte de Tendão já fornece lentidão própria. Muralha é guarda ativa.
+O painel **N** mostra uma árvore por vez. O jogador pode consultar os três ramos, preparar uma build e salvar a partir do mesmo painel. Os nós planejados até o nível 20 são uma prévia do catálogo.
+
+O nível 2 concede um ponto de modificação. **Retardante** reduz em 20% a velocidade de perseguição do alvo por um segundo após uma habilidade de dano equipada acertar. No nível 4, o mesmo ponto pode ser usado em um talento de especialização quando a habilidade correspondente está na barra:
+
+- **Gume Preciso** aumenta o dano de Golpe Demolidor de 36 para 42 e estreita seu arco de 1,45 para 1,2 radianos.
+- **Recuo Ágil** amplia o recuo do Passo de Retorno de 28 para 38 px.
+- **Guarda Firme** reduz a parcela de dano bloqueado recebida durante Muralha de 20% para 12%.
+
+A troca entre efeitos é gratuita fora de combate. Os antigos talentos de atributos e bônus de habilidades legadas deixam de ser aplicados ao Guerreiro. As alocações históricas permanecem no banco. A distribuição de atributos na ficha tem orçamento próprio.
 
 As próximas opções de teste são **Dilacerante** para quebrar guarda em inimigos que a usam, **Concussão** para um atordoamento breve e **Derrubada** para cancelar ataques elegíveis. O servidor deve limitar a frequência de controles fortes por alvo e dar resistência específica a chefes. Modificadores de controle devem disputar o mesmo orçamento de pontos.
 

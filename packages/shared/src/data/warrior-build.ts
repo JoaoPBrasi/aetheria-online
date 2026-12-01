@@ -29,6 +29,7 @@ type SkillProfile = {
   cooldownMs: number;
   movement?: { speed: number; backward?: boolean };
   guard?: number;
+  guardDamageMultiplier?: number;
 };
 
 export const WORLD_WARRIOR_SKILLS: Record<WorldWarriorSkillId, SkillProfile> = {
@@ -111,6 +112,41 @@ export const WORLD_WARRIOR_SKILL_IDS = [
   'shield_wall',
 ] as const;
 export type WorldWarriorSkillId = (typeof WORLD_WARRIOR_SKILL_IDS)[number];
+export const WARRIOR_SIGNATURES = {
+  offensive: {
+    skill: 'crushing_blow',
+    name: 'Gume Preciso',
+    description:
+      'Aumenta o dano do Golpe Demolidor em 17% e concentra o golpe em um arco mais estreito.',
+  },
+  balanced: {
+    skill: 'retreating_step',
+    name: 'Recuo Ágil',
+    description: 'Amplia o recuo do Passo de Retorno de 28 para 38 px.',
+  },
+  defensive: {
+    skill: 'shield_wall',
+    name: 'Guarda Firme',
+    description:
+      'Durante Muralha, recebe 12% do dano dos golpes bloqueados em vez de 20%.',
+  },
+} as const;
+const specializedProfiles: Partial<Record<WorldWarriorSkillId, SkillProfile>> =
+  {
+    crushing_blow: {
+      ...WORLD_WARRIOR_SKILLS.crushing_blow,
+      damage: 42,
+      arc: 1.2,
+    },
+    retreating_step: {
+      ...WORLD_WARRIOR_SKILLS.retreating_step,
+      movement: { speed: 380, backward: true },
+    },
+    shield_wall: {
+      ...WORLD_WARRIOR_SKILLS.shield_wall,
+      guardDamageMultiplier: 0.12,
+    },
+  };
 const skillId = z.enum(WORLD_WARRIOR_SKILL_IDS);
 export const WarriorBuildSchema = z
   .object({
@@ -122,6 +158,7 @@ export const WarriorBuildSchema = z
         'Equipe três habilidades diferentes.',
       ),
     slowingSkill: skillId.nullable(),
+    specialized: z.literal(true).optional(),
   })
   .strict();
 export type WarriorBuild = z.infer<typeof WarriorBuildSchema>;
@@ -147,16 +184,38 @@ export function warriorSkillAvailable(
 export function canAttachWarriorSlow(id: WorldWarriorSkillId) {
   return id !== 'tendon_cut' && id !== 'shield_wall';
 }
+export function warriorSpecializationAvailable(
+  build: WarriorBuild,
+  level: number,
+) {
+  const { skill } = WARRIOR_SIGNATURES[build.branch];
+  return (
+    level >= WORLD_WARRIOR_SKILLS[skill].level && build.skills.includes(skill)
+  );
+}
+export function warriorSkillProfile(
+  id: WorldWarriorSkillId,
+  build: WarriorBuild,
+) {
+  return (
+    (build.specialized && WARRIOR_SIGNATURES[build.branch].skill === id
+      ? specializedProfiles[id]
+      : undefined) ?? WORLD_WARRIOR_SKILLS[id]
+  );
+}
 export function warriorBuildAllowed(build: WarriorBuild, xp: number) {
   const level = combatLevel(xp);
   return (
     build.skills.every((id) =>
       warriorSkillAvailable(id, build.branch, level),
     ) &&
-    (build.slowingSkill === null ||
-      (level >= 2 &&
-        build.skills.includes(build.slowingSkill) &&
-        canAttachWarriorSlow(build.slowingSkill)))
+    (build.specialized
+      ? build.slowingSkill === null &&
+        warriorSpecializationAvailable(build, level)
+      : build.slowingSkill === null ||
+        (level >= 2 &&
+          build.skills.includes(build.slowingSkill) &&
+          canAttachWarriorSlow(build.slowingSkill)))
   );
 }
 export function readWarriorBuild(value: unknown, xp: number) {
