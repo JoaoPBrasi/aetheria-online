@@ -117,6 +117,45 @@ main {
   text-align: center;
   color: #c5dddb;
 }
+.skillbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 1px 0 8px;
+}
+.skillbar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 5px 10px;
+  min-width: 150px;
+  color: #e3ece9;
+}
+.skillbar kbd {
+  min-width: 24px;
+  text-align: center;
+}
+.skillbar small {
+  display: block;
+  margin-top: 2px;
+  color: #a9bfc4;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.skillbar button[data-state='ready'] {
+  border-color: #7bba93;
+  color: #d7f7db;
+}
+.skillbar button[data-state='active'] {
+  border-color: #ffd58d;
+  background: #40453b;
+}
+.skillbar button[data-state='locked'] kbd,
+.skillbar button[data-state='cooldown'] kbd {
+  color: #adbec1;
+}
 footer {
   padding: 12px 5vw 18px;
   display: flex;

@@ -34,6 +34,9 @@
             <option value="180">180 ms</option>
           </select></label
         >
+        <button id="damage-preview" type="button" disabled>
+          Prévia de dano
+        </button>
         <button id="restart" disabled>Reiniciar (R)</button
         ><a href="/">Voltar ao jogo</a>
       </div>
@@ -53,6 +56,29 @@
         <span id="chain">Sequência —</span>
         <span id="dodge">Esquiva —</span>
         <span id="enemy">Oponente —</span>
+      </div>
+      <div class="skillbar" role="group" aria-label="Habilidades do Guerreiro">
+        <button type="button" id="skill-step_cut" data-state="locked" disabled>
+          <kbd>Q</kbd><span>Passo Cortante<small>Aguardando arena</small></span>
+        </button>
+        <button
+          type="button"
+          id="skill-shield_rebuff"
+          data-state="locked"
+          disabled
+        >
+          <kbd>E</kbd
+          ><span>Rebate de Escudo<small>Bloqueie um golpe</small></span>
+        </button>
+        <button
+          type="button"
+          id="skill-tendon_cut"
+          data-state="locked"
+          disabled
+        >
+          <kbd>F</kbd
+          ><span>Corte de Tendão<small>Acerte o segundo golpe</small></span>
+        </button>
       </div>
       <p id="feedback" role="status">
         Entre na arena e experimente os controles.

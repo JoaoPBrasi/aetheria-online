@@ -1,4 +1,9 @@
-import { ARENA, type ArenaPlayerPhase } from '@aetheria/shared';
+import {
+  ARENA,
+  ARENA_WARRIOR_SKILLS,
+  type ArenaPlayerPhase,
+  type ArenaSkillId,
+} from '@aetheria/shared';
 
 export interface Joint {
   x: number;
@@ -15,6 +20,7 @@ export interface RigInput {
   dy: number;
   dt: number;
   now: number;
+  skill?: ArenaSkillId | null;
 }
 
 export interface Limb {
@@ -61,8 +67,10 @@ function stepAt(phase: number) {
 }
 
 function strikePose(input: RigInput) {
-  const { windup, active, recovery, arc } = ARENA.combo[input.combo]!;
-  const from = ((input.combo === 1 ? 1 : -1) * arc) / 2;
+  const { windup, active, recovery, arc } = input.skill
+    ? ARENA_WARRIOR_SKILLS[input.skill]
+    : ARENA.combo[input.combo]!;
+  const from = ((!input.skill && input.combo === 1 ? 1 : -1) * arc) / 2;
   const to = -from;
   const t = input.elapsed;
   if (input.phase === 'windup') {
@@ -109,9 +117,11 @@ export class WarriorRigMotion {
     const { aim, dx, dy, dt, phase, now } = input;
     const dodge = phase === 'dodge';
     const dead = phase === 'dead';
-    const guarding = phase === 'guard';
     const attacking =
       phase === 'windup' || phase === 'active' || phase === 'recovery';
+    const shieldAttack = attacking && input.skill === 'shield_rebuff';
+    const tendonAttack = attacking && input.skill === 'tendon_cut';
+    const guarding = phase === 'guard' || shieldAttack;
     const distance = Math.hypot(dx, dy);
     const moving = distance > 0.03 && !dead && !dodge;
     if (moving) {
@@ -146,15 +156,35 @@ export class WarriorRigMotion {
     const lowerYaw = this.hipsYaw;
 
     const dodgeProgress = clamp(input.elapsed / ARENA.dodgeDuration, 0, 1);
-    const crouch = dodge ? Math.sin(Math.PI * dodgeProgress) : guard * 0.23;
+    const skillTiming = input.skill
+      ? ARENA_WARRIOR_SKILLS[input.skill]
+      : undefined;
+    const skillWeight =
+      attacking && skillTiming
+        ? Math.sin(
+            Math.PI *
+              clamp(
+                input.elapsed /
+                  (skillTiming.windup +
+                    skillTiming.active +
+                    skillTiming.recovery),
+                0,
+                1,
+              ),
+          )
+        : 0;
+    const crouch = dodge
+      ? Math.sin(Math.PI * dodgeProgress)
+      : guard * 0.23 + (tendonAttack ? skillWeight * 0.38 : 0);
     const stepPhase = this.travel / STRIDE;
     const bob = Math.sin(stepPhase * Math.PI * 4) * this.strideWeight;
     const strike = attacking
       ? strikePose(input)
       : { sweep: -0.37, lift: 0, reach: 0 };
-    const turn = attacking
-      ? strike.sweep * (input.combo === 2 ? 0.15 : 0.22)
-      : 0;
+    const turn =
+      attacking && !shieldAttack
+        ? strike.sweep * (input.combo === 2 ? 0.15 : 0.22)
+        : 0;
     const upperYaw =
       lowerYaw + clamp(angleDelta(aim + turn, lowerYaw), -MAX_TWIST, MAX_TWIST);
     const pelvis = offset(
@@ -205,9 +235,10 @@ export class WarriorRigMotion {
       };
     });
 
-    const swordYaw = aim + strike.sweep;
-    const gripAngle = attacking ? swordYaw : upperYaw;
-    const swordReach = attacking ? 9 + strike.reach * 13 : 9 - guard * 3;
+    const swordYaw = shieldAttack ? upperYaw - 0.37 : aim + strike.sweep;
+    const swordAttacking = attacking && !shieldAttack;
+    const gripAngle = swordAttacking ? swordYaw : upperYaw;
+    const swordReach = swordAttacking ? 9 + strike.reach * 13 : 9 - guard * 3;
     const arms = [-1, 1].map((side): Limb => {
       const shoulder = offset(chest, upperYaw, 0, side * 10, -2);
       const elbow =
@@ -217,7 +248,9 @@ export class WarriorRigMotion {
               gripAngle,
               swordReach * 0.55,
               side * 2,
-              -8 + strike.lift * 5,
+              -8 +
+                (swordAttacking ? strike.lift * 5 : 0) -
+                (tendonAttack ? skillWeight * 8 : 0),
             )
           : offset(shoulder, upperYaw, 2 + guard * 4, 3, -9 + crouch * 5);
       const hand =
@@ -227,12 +260,17 @@ export class WarriorRigMotion {
               gripAngle,
               swordReach,
               side * 2,
-              -15 + strike.lift * (input.combo === 2 ? 23 : 15) + crouch * 8,
+              -15 +
+                (swordAttacking && !tendonAttack
+                  ? strike.lift * (!input.skill && input.combo === 2 ? 23 : 15)
+                  : 0) +
+                crouch * 8 -
+                (tendonAttack ? skillWeight * 12 : 0),
             )
           : offset(
               shoulder,
               aim,
-              5 + guard * 11,
+              5 + guard * 11 + (shieldAttack ? strike.reach * 17 : 0),
               2,
               -16 + guard * 11 + crouch * 8,
             );
@@ -256,8 +294,10 @@ export class WarriorRigMotion {
         swordYaw,
         28,
         0,
-        attacking
-          ? -5 + strike.lift * (input.combo === 2 ? 27 : 15)
+        swordAttacking
+          ? tendonAttack
+            ? -8
+            : -5 + strike.lift * (!input.skill && input.combo === 2 ? 27 : 15)
           : 15 - crouch * 12,
       ),
       shield: offset(shield, aim, 3, 0, 1),

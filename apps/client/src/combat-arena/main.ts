@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { Client, type Room } from '@colyseus/sdk';
 import {
   ARENA,
+  ARENA_WARRIOR_SKILLS,
   arenaEnemyAttack,
+  type ArenaSkillId,
   type ArenaSnapshot,
   type ArenaEvent,
   moveArenaBody,
@@ -13,7 +15,14 @@ import {
 } from '../game/characters/WarriorAnimations';
 import type { Facing } from '../game/characters/animation';
 import { WARRIOR_RIG_TEXTURE, WarriorRig } from './warrior-rig';
-import { drawBladeTrail, drawDanger, strikeFrame } from './combat-presentation';
+import {
+  drawBladeTrail,
+  drawDanger,
+  ENEMY_ATTACK_LABEL,
+  strikeFrame,
+} from './combat-presentation';
+import { drawTendonSlow, drawWarriorSkill } from './warrior-skill-effects';
+import { DamagePopups } from './damage-popups';
 import { showMeleeImpact } from '../game/combat-effects';
 import { playCombatSound, unlockCombatAudio } from '../game/combat-audio';
 import {
@@ -28,9 +37,21 @@ const element = <T extends HTMLElement>(id: string) =>
 const status = element('status');
 const feedback = element('feedback');
 const restart = element<HTMLButtonElement>('restart');
+const damagePreview = element<HTMLButtonElement>('damage-preview');
 const latency = element<HTMLSelectElement>('latency');
 const gender = element<HTMLSelectElement>('gender');
 const animationMode = element<HTMLSelectElement>('animation');
+const skillKeys: Partial<Record<string, ArenaSkillId>> = {
+  KeyQ: 'step_cut',
+  KeyE: 'shield_rebuff',
+  KeyF: 'tendon_cut',
+};
+const skillSlots = (Object.keys(ARENA_WARRIOR_SKILLS) as ArenaSkillId[]).map(
+  (id) => {
+    const button = element<HTMLButtonElement>('skill-' + id);
+    return { id, button, hint: button.querySelector('small')! };
+  },
+);
 const phaseLabel: Record<string, string> = {
   idle: 'Pronto',
   windup: 'Preparação',
@@ -78,11 +99,15 @@ class ArenaScene extends Phaser.Scene {
     aim: number;
     seq: number;
     combo: number;
+    skill?: ArenaSkillId;
+    moveAim?: number;
     confirmedStart?: number;
   };
   private lastAttack?: { combo: number; until: number };
   private effects!: Phaser.GameObjects.Graphics;
   private blade!: Phaser.GameObjects.Graphics;
+  private damagePopups!: DamagePopups;
+  private previewPopups!: DamagePopups;
   private player!: Phaser.GameObjects.Sprite;
   private rig!: WarriorRig;
   private enemy!: Phaser.GameObjects.Sprite;
@@ -91,6 +116,8 @@ class ArenaScene extends Phaser.Scene {
   private ghostIndex = 0;
   private stride = 0;
   private enemyDeathAt = 0;
+  private enemyTrailHp = 0;
+  private enemyTrailUntil = 0;
   private sequences: WarriorSequences = {};
   private hitUntil = 0;
   private enemyHitUntil = 0;
@@ -148,6 +175,8 @@ class ArenaScene extends Phaser.Scene {
     }
     this.effects = this.add.graphics();
     this.blade = this.add.graphics();
+    this.damagePopups = new DamagePopups(this);
+    this.previewPopups = new DamagePopups(this);
     this.player = this.add
       .sprite(this.x, this.y, 'arena-male', 'warrior-idle-down-0')
       .setOrigin(0.5, 0.75)
@@ -175,6 +204,12 @@ class ArenaScene extends Phaser.Scene {
     );
     const keydown = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.matches('select,button,a')) return;
+      const skill = skillKeys[e.code];
+      if (skill && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        if (!e.repeat) this.trySkill(skill);
+        return;
+      }
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR'].includes(e.code))
         e.preventDefault();
       this.keys.add(e.code);
@@ -217,11 +252,38 @@ class ArenaScene extends Phaser.Scene {
       }
     });
     restart.onclick = () => this.reset();
+    for (const { id, button } of skillSlots) {
+      button.onclick = () => {
+        canvas.focus();
+        this.trySkill(id);
+      };
+    }
+    damagePreview.disabled = false;
+    damagePreview.onclick = () => {
+      this.release();
+      this.previewPopups.clear();
+      const samples = [
+        { amount: 18 },
+        { amount: 54, critical: true },
+        { amount: 137, critical: true },
+        { amount: 36, finisher: true },
+      ];
+      samples.forEach((sample, index) => {
+        const x = (ARENA.width * (index + 1)) / (samples.length + 1);
+        this.previewPopups.show({ kind: 'hit', x, y: 208, ...sample }, true);
+      });
+    };
     latency.onchange = () => {
       this.release();
       feedback.textContent = `Latência adicional de ${latency.value} ms aplicada nos dois sentidos somados.`;
     };
     this.events.once('shutdown', () => {
+      for (const { button } of skillSlots) {
+        button.onclick = null;
+        button.disabled = true;
+      }
+      damagePreview.onclick = null;
+      damagePreview.disabled = true;
       this.epoch++;
       this.timers.forEach(clearTimeout);
       window.removeEventListener('keydown', keydown);
@@ -278,6 +340,7 @@ class ArenaScene extends Phaser.Scene {
         }),
       );
       room.onLeave(() => {
+        for (const { button } of skillSlots) button.disabled = true;
         this.connected = false;
         this.release();
         restart.disabled = true;
@@ -324,24 +387,36 @@ class ArenaScene extends Phaser.Scene {
         lead,
         Math.max(0, snapshot.player.actionUntil - snapshot.time) / 1000,
       );
-      const projected =
-        snapshot.player.phase === 'dodge'
-          ? moveArenaBody(
-              snapshot.player.x,
-              snapshot.player.y,
-              Math.cos(snapshot.player.actionAim) *
-                ARENA.dodgeSpeed *
-                dodgeLead,
-              Math.sin(snapshot.player.actionAim) *
-                ARENA.dodgeSpeed *
-                dodgeLead,
-            )
-          : moveArenaBody(
-              snapshot.player.x,
-              snapshot.player.y,
-              input.x * speed * lead,
-              input.y * speed * lead,
-            );
+      const author = snapshot.player;
+      const step = ARENA_WARRIOR_SKILLS.step_cut;
+      const isStep = author.skill === 'step_cut' && author.phase === 'windup';
+      const movement =
+        author.phase === 'dodge'
+          ? { aim: author.actionAim, distance: ARENA.dodgeSpeed * dodgeLead }
+          : isStep
+            ? {
+                aim: author.skillMoveAim,
+                distance:
+                  step.stepSpeed *
+                  Math.min(
+                    lead,
+                    Math.max(
+                      0,
+                      author.actionStarted + step.windup - snapshot.time,
+                    ) / 1000,
+                  ),
+              }
+            : undefined;
+      const projected = moveArenaBody(
+        author.x,
+        author.y,
+        movement
+          ? Math.cos(movement.aim) * movement.distance
+          : input.x * speed * lead,
+        movement
+          ? Math.sin(movement.aim) * movement.distance
+          : input.y * speed * lead,
+      );
       this.correction = { x: projected.x - this.x, y: projected.y - this.y };
       if (Math.hypot(this.correction.x, this.correction.y) > 160) {
         this.x = projected.x;
@@ -351,11 +426,14 @@ class ArenaScene extends Phaser.Scene {
     }
     const player = snapshot.player;
     const attacking = ['windup', 'active', 'recovery'].includes(player.phase);
-    if (attacking)
+    if (player.skill) this.lastAttack = undefined;
+    else if (attacking)
       this.lastAttack = { combo: player.combo, until: player.actionUntil };
     if (this.predicted && snapshot.ack >= this.predicted.seq) {
       const expected =
-        this.predicted.kind === 'attack' ? attacking : player.phase === 'dodge';
+        this.predicted.kind === 'attack'
+          ? attacking && (player.skill ?? undefined) === this.predicted.skill
+          : player.phase === 'dodge';
       const sameAction =
         this.predicted.confirmedStart === undefined ||
         this.predicted.confirmedStart === player.actionStarted;
@@ -384,7 +462,51 @@ class ArenaScene extends Phaser.Scene {
     this.guard = false;
     this.send();
   }
-  private send(attack = false, dodge = false) {
+  private skillState(
+    id: ArenaSkillId,
+    player: ArenaSnapshot['player'],
+    time: number,
+  ) {
+    if (player.skill === id) return { state: 'active', label: 'Em execução' };
+    const cooldown = player.skillCooldowns[id] - time;
+    if (cooldown > 0)
+      return {
+        state: 'cooldown',
+        label: `${(cooldown / 1000).toFixed(1).replace('.', ',')} s`,
+      };
+    if (id === 'shield_rebuff' && player.shieldUntil <= time)
+      return { state: 'locked', label: 'Bloqueie um golpe' };
+    if (id === 'tendon_cut' && player.tendonUntil <= time)
+      return { state: 'locked', label: 'Acerte o segundo golpe' };
+    const canQueue =
+      id === 'tendon_cut' &&
+      !player.skill &&
+      player.combo === 1 &&
+      (player.phase === 'active' || player.phase === 'recovery');
+    if (
+      player.hp <= 0 ||
+      (!canQueue && player.phase !== 'idle' && player.phase !== 'guard')
+    )
+      return { state: 'locked', label: 'Aguarde a ação atual' };
+    return { state: 'ready', label: 'Pronto' };
+  }
+
+  private trySkill(skill: ArenaSkillId) {
+    if (!this.connected || !this.snapshot || !this.ready || this.paused) return;
+    const { state, label } = this.skillState(
+      skill,
+      this.snapshot.player,
+      this.serverTime(),
+    );
+    if (state !== 'ready') {
+      feedback.textContent = `${ARENA_WARRIOR_SKILLS[skill].name} · ${label}`;
+      return;
+    }
+    unlockCombatAudio();
+    this.send(false, false, skill);
+  }
+
+  private send(attack = false, dodge = false, skill?: ArenaSkillId) {
     if (!this.connected || !this.ready || this.paused) return;
     const { x: moveX, y: moveY } = this.direction();
     const seq = ++this.seq;
@@ -396,6 +518,7 @@ class ArenaScene extends Phaser.Scene {
       attack,
       dodge,
       guard: this.guard,
+      ...(skill ? { skill } : {}),
     };
     this.delay(() => {
       if (this.connected) this.room?.send('input', input);
@@ -403,7 +526,17 @@ class ArenaScene extends Phaser.Scene {
     const player = this.snapshot?.player;
     if (player && player.hp > 0 && !this.predicted) {
       const readyToCounter = this.serverTime() < player.riposteUntil;
-      if (
+      if (skill && (player.phase === 'idle' || player.phase === 'guard')) {
+        this.predicted = {
+          kind: 'attack',
+          start: performance.now(),
+          seq,
+          aim: this.aim,
+          combo: skill === 'tendon_cut' ? 2 : 0,
+          skill,
+          moveAim: moveX || moveY ? Math.atan2(moveY, moveX) : this.aim,
+        };
+      } else if (
         dodge &&
         this.serverTime() >= player.dodgeReadyAt &&
         !['active', 'windup'].includes(player.phase)
@@ -447,8 +580,11 @@ class ArenaScene extends Phaser.Scene {
     this.lastAttack = undefined;
     this.rig.reset();
     this.blade.clear();
+    this.damagePopups.clear();
+    this.previewPopups.clear();
     this.stride = 0;
     this.enemyDeathAt = 0;
+    this.enemyTrailHp = this.enemyTrailUntil = 0;
     this.hitUntil = this.enemyHitUntil = this.visualPauseUntil = 0;
     this.nextGhostAt = 0;
     for (const ghost of this.ghosts) {
@@ -479,53 +615,22 @@ class ArenaScene extends Phaser.Scene {
   }
   private event(event: ArenaEvent) {
     const labels = {
-      hit: 'Acertou',
-      block: 'Bloqueio frontal',
+      hit: event.riposte
+        ? `Contra-ataque · ${event.amount} de dano`
+        : `Dano causado · ${event.amount}`,
+      block: `Bloqueio frontal · ${event.amount} de dano recebido`,
       parry: 'Aparo! Clique para contra-atacar.',
       dodge: 'Esquiva',
-      'enemy-hit': 'Dano recebido',
-      kill: 'Vitória! Pressione R para repetir.',
+      'enemy-hit': `Dano recebido · ${event.amount}`,
+      kill: `Vitória com ${event.amount} de dano no último golpe · R para repetir`,
     };
     feedback.textContent =
-      event.riposte && event.kind !== 'kill'
-        ? 'Contra-ataque acertou!'
+      event.skill && event.kind === 'hit'
+        ? `${ARENA_WARRIOR_SKILLS[event.skill].name} · ${event.amount} de dano`
         : labels[event.kind];
-    const color =
-      event.kind === 'enemy-hit'
-        ? '#ffad96'
-        : event.kind === 'parry'
-          ? '#9fe9ff'
-          : '#ffe3a0';
+    this.damagePopups.show(event);
     const hit = event.kind === 'hit' || event.kind === 'kill';
     const defended = event.kind === 'block' || event.kind === 'parry';
-    const message =
-      event.kind === 'kill'
-        ? String(event.amount)
-        : defended
-          ? event.kind === 'parry'
-            ? 'APARO'
-            : 'BLOQUEIO'
-          : event.amount
-            ? String(event.amount)
-            : 'ESQUIVA';
-    const text = this.add
-      .text(event.x, event.y - 60, message, {
-        fontSize: '14px',
-        fontFamily: 'system-ui',
-        fontStyle: 'bold',
-        color,
-        stroke: '#112126',
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5)
-      .setDepth(2000);
-    this.tweens.add({
-      targets: text,
-      y: text.y - 35,
-      alpha: 0,
-      duration: 650,
-      onComplete: () => text.destroy(),
-    });
     const now = performance.now();
     if (event.kind === 'enemy-hit') {
       this.hitUntil = now + 140;
@@ -533,10 +638,13 @@ class ArenaScene extends Phaser.Scene {
     }
     if (hit) {
       this.enemyHitUntil = now + 110;
+      this.enemyTrailUntil = now + 170;
+      this.enemyTrailHp = Math.max(
+        this.enemyTrailHp,
+        (this.snapshot?.enemy.hp ?? 0) + event.amount,
+      );
       const heavy =
-        this.snapshot?.player.combo === 2 ||
-        event.kind === 'kill' ||
-        !!event.riposte;
+        !!event.finisher || event.kind === 'kill' || !!event.riposte;
       this.visualPauseUntil = now + (heavy ? 56 : 32);
       showMeleeImpact(
         this,
@@ -600,6 +708,7 @@ class ArenaScene extends Phaser.Scene {
     if (this.predicted && now - this.predicted.start > 1000)
       this.predicted = undefined;
     const combo = this.predicted?.combo ?? p.combo;
+    const runningSkill = this.predicted ? this.predicted.skill : p.skill;
     const elapsed = Math.max(
       0,
       this.predicted
@@ -617,7 +726,9 @@ class ArenaScene extends Phaser.Scene {
               : 'idle'
             : p.phase;
     if (['windup', 'active', 'recovery'].includes(phase)) {
-      const timing = ARENA.combo[combo]!;
+      const timing = runningSkill
+        ? ARENA_WARRIOR_SKILLS[runningSkill]
+        : ARENA.combo[combo]!;
       phase =
         elapsed < timing.windup
           ? 'windup'
@@ -635,10 +746,21 @@ class ArenaScene extends Phaser.Scene {
       phase === 'recovery' ||
       phase === 'dodge';
     const angle = locked ? (this.predicted?.aim ?? p.actionAim) : this.aim;
+    const action =
+      phase === 'windup' || phase === 'active' || phase === 'recovery';
+    const skill = action ? runningSkill : undefined;
     const move = this.direction();
-    const speed = phase === 'dodge' ? ARENA.dodgeSpeed : this.speed(phase);
-    const dx = phase === 'dodge' ? Math.cos(angle) : move.x;
-    const dy = phase === 'dodge' ? Math.sin(angle) : move.y;
+    const stepping = phase === 'windup' && skill === 'step_cut';
+    const stepAim = this.predicted?.moveAim ?? p.skillMoveAim;
+    const moveAim = stepping ? stepAim : angle;
+    const speed =
+      phase === 'dodge'
+        ? ARENA.dodgeSpeed
+        : stepping
+          ? ARENA_WARRIOR_SKILLS.step_cut.stepSpeed
+          : this.speed(phase);
+    const dx = phase === 'dodge' || stepping ? Math.cos(moveAim) : move.x;
+    const dy = phase === 'dodge' || stepping ? Math.sin(moveAim) : move.y;
     const next = moveArenaBody(
       this.x,
       this.y,
@@ -688,7 +810,12 @@ class ArenaScene extends Phaser.Scene {
     const enemyFlash = now < this.enemyHitUntil;
     const squash =
       e.phase === 'windup'
-        ? dangerProgress * (enemyAttack.unblockable ? 0.42 : 0.27)
+        ? dangerProgress *
+          (enemyAttack.unblockable
+            ? 0.42
+            : e.attack === 'pounce'
+              ? -0.24
+              : 0.27)
         : e.phase === 'active'
           ? -0.14
           : 0;
@@ -700,6 +827,7 @@ class ArenaScene extends Phaser.Scene {
       .setScale(2.55 * (1 + squash * 0.6), 2.55 * (1 - squash));
     if (enemyFlash) this.enemy.setTintFill(0xffe8ab);
     else if (threat && enemyAttack.unblockable) this.enemy.setTint(0xff9969);
+    else if (threat && e.attack === 'pounce') this.enemy.setTint(0xf5aadd);
     else if (e.enraged || e.phase === 'windup') this.enemy.setTint(0xffbf96);
     else this.enemy.clearTint();
     const spriteMode = animationMode.value === 'sprite';
@@ -710,7 +838,17 @@ class ArenaScene extends Phaser.Scene {
       .setAlpha(alpha)
       .setVisible(!spriteMode);
     this.rig.render(
-      { phase, elapsed, combo, aim: angle, dx: strideX, dy: strideY, dt, now },
+      {
+        phase,
+        elapsed,
+        combo,
+        skill,
+        aim: angle,
+        dx: strideX,
+        dy: strideY,
+        dt,
+        now,
+      },
       gender.value === 'female',
       {
         debug: animationMode.value === 'joints',
@@ -724,14 +862,15 @@ class ArenaScene extends Phaser.Scene {
       .setAlpha(alpha);
     if (now < this.hitUntil) this.player.setTint(0xffaaaa);
     else this.player.clearTint();
-    const action = ['windup', 'active', 'recovery'].includes(phase);
     const animation =
       p.hp <= 0
         ? 'idle'
         : action
-          ? combo === 2
-            ? 'crush'
-            : 'slice'
+          ? skill === 'shield_rebuff'
+            ? 'shield_bash'
+            : combo === 2 && !skill
+              ? 'crush'
+              : 'slice'
           : phase === 'guard'
             ? 'bulwark'
             : Math.hypot(strideX, strideY) > 0.03 || phase === 'dodge'
@@ -746,7 +885,7 @@ class ArenaScene extends Phaser.Scene {
       if (phase === 'guard') frame = 2 + (Math.floor(now / 100) % 4);
       if (phase === 'dodge') frame = Math.floor(elapsed / 32) % 8;
       if (action) {
-        frame = strikeFrame(phase, elapsed, combo);
+        frame = strikeFrame(phase, elapsed, combo, skill);
         // Confirmações podem chegar entre quadros. Segura o contato em vez da pose anterior.
         if (now < this.visualPauseUntil) frame = 3;
       }
@@ -793,7 +932,7 @@ class ArenaScene extends Phaser.Scene {
       this.y + Math.sin(angle) * marker,
     );
     if (action && debug) {
-      const attack = ARENA.combo[combo]!;
+      const attack = skill ? ARENA_WARRIOR_SKILLS[skill] : ARENA.combo[combo]!;
       this.sector(
         this.x,
         this.y,
@@ -824,18 +963,54 @@ class ArenaScene extends Phaser.Scene {
       );
     }
     if (threat)
-      drawDanger(g, e.x, e.y, e.aim, dangerProgress, activeThreat, enemyAttack);
+      drawDanger(
+        g,
+        e.x,
+        e.y,
+        e.aim,
+        dangerProgress,
+        activeThreat,
+        enemyAttack,
+        e.attack,
+      );
     if (e.hp > 0) {
-      g.fillStyle(0x091415).fillRect(e.x - 24, e.y - 52, 48, 5);
-      g.fillStyle(e.enraged ? 0xff8066 : 0xf2a67a).fillRect(
-        e.x - 23,
-        e.y - 51,
-        (46 * e.hp) / e.maxHp,
-        3,
+      if (e.slowUntil > arenaTime)
+        drawTendonSlow(
+          g,
+          this.enemyPosition.x,
+          this.enemyPosition.y,
+          e.slowUntil - arenaTime,
+        );
+      const barX = Math.round(this.enemyPosition.x) - 24;
+      const barY =
+        Math.round(this.enemyPosition.y) -
+        (e.phase === 'windup' && e.attack === 'pounce' ? 63 : 54);
+      if (now > this.enemyTrailUntil) {
+        this.enemyTrailHp =
+          e.hp + Math.max(0, this.enemyTrailHp - e.hp) * Math.exp(-10 * dt);
+      }
+      const lost = Math.min(46, (46 * this.enemyTrailHp) / e.maxHp);
+      g.fillStyle(0x091415).fillRect(barX, barY, 48, 6);
+      g.fillStyle(0xffffb5).fillRect(barX + 1, barY + 1, Math.round(lost), 4);
+      g.fillStyle(e.enraged ? 0xef6159 : 0xf29783).fillRect(
+        barX + 1,
+        barY + 1,
+        Math.round((46 * e.hp) / e.maxHp),
+        4,
       );
     }
     this.blade.clear().setDepth(this.y + 1);
-    if (action)
+    if (skill)
+      drawWarriorSkill(
+        this.blade,
+        skill,
+        this.x,
+        this.y,
+        angle,
+        elapsed,
+        stepAim,
+      );
+    else if (action)
       drawBladeTrail(
         this.blade,
         this.x,
@@ -848,10 +1023,17 @@ class ArenaScene extends Phaser.Scene {
     if (now - this.hudAt > 100) {
       this.hudAt = now;
       element('health').textContent = `Vida ${p.hp} / ${p.maxHp}`;
+      for (const { id, button, hint } of skillSlots) {
+        const display = this.skillState(id, p, arenaTime);
+        button.disabled = p.hp <= 0;
+        button.dataset.state = display.state;
+        if (hint.textContent !== display.label)
+          hint.textContent = display.label;
+      }
       element('combo').textContent = canRiposte
         ? `Contra-ataque · ${((p.riposteUntil - arenaTime) / 1000).toFixed(1)} s`
         : action
-          ? `Golpe ${combo + 1} / 3 · ${phaseLabel[phase]}`
+          ? `${skill ? ARENA_WARRIOR_SKILLS[skill].name : `Golpe ${combo + 1} / 3`} · ${phaseLabel[phase]}`
           : (phaseLabel[phase] ?? phase);
       element('chain').textContent =
         p.chain > 0 ? `Sequência ×${p.chain}` : 'Sequência —';
@@ -859,7 +1041,7 @@ class ArenaScene extends Phaser.Scene {
         `Esquiva ${p.dodgeReadyAt <= arenaTime ? 'pronta' : `${((p.dodgeReadyAt - arenaTime) / 1000).toFixed(1)}s`}`;
       const enemyLabel = e.enraged ? 'Slime em fúria' : 'Slime';
       element('enemy').textContent = threat
-        ? `${enemyLabel} · ${enemyAttack.unblockable ? 'Impacto circular' : 'Varrida'}`
+        ? `${enemyLabel} · ${ENEMY_ATTACK_LABEL[e.attack]}`
         : `${enemyLabel} · ${phaseLabel[e.phase] ?? e.phase}`;
       element('network').textContent =
         `${Math.round(this.game.loop.actualFps)} FPS · ${Math.round(this.rtt)} ms RTT`;
@@ -868,15 +1050,11 @@ class ArenaScene extends Phaser.Scene {
           ? 'Você caiu · pressione R para tentar novamente'
           : e.hp <= 0
             ? 'Treino concluído · pressione R para repetir'
-            : threat && enemyAttack.unblockable
-              ? 'Impacto circular · esquive ou saia da área'
-              : canRiposte
-                ? 'Contra-ataque disponível · clique esquerdo'
-                : threat
-                  ? 'Varrida · defenda ou apare no momento do impacto'
-                  : e.enraged
-                    ? 'O slime entrou em fúria'
-                    : 'Treino livre · observe a preparação do slime';
+            : canRiposte
+              ? 'Contra-ataque disponível · clique esquerdo'
+              : e.enraged
+                ? 'O slime entrou em fúria'
+                : 'Treino livre · observe a preparação do slime';
       // Diagnóstico observável para validar previsão e autoridade sem expor comandos do servidor.
       this.game.canvas.dataset.arena = JSON.stringify({
         x: this.x,
@@ -895,6 +1073,11 @@ class ArenaScene extends Phaser.Scene {
         serverPhase: p.phase,
         combo: p.combo,
         chain: p.chain,
+        skill: p.skill,
+        skillCooldowns: p.skillCooldowns,
+        shieldUntil: p.shieldUntil,
+        tendonUntil: p.tendonUntil,
+        slowUntil: e.slowUntil,
         riposte: p.riposte,
         riposteUntil: p.riposteUntil,
         serverTime: arenaTime,

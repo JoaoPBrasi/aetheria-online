@@ -1,5 +1,17 @@
 import type Phaser from 'phaser';
-import { ARENA, type ArenaPlayerPhase } from '@aetheria/shared';
+import {
+  ARENA,
+  ARENA_WARRIOR_SKILLS,
+  type ArenaSkillId,
+  type ArenaPlayerPhase,
+  type ArenaEnemyAttack,
+} from '@aetheria/shared';
+
+export const ENEMY_ATTACK_LABEL: Record<ArenaEnemyAttack, string> = {
+  sweep: 'Varrida',
+  slam: 'Impacto circular',
+  pounce: 'Bote',
+};
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -8,8 +20,9 @@ export function strikeFrame(
   phase: ArenaPlayerPhase,
   elapsed: number,
   combo: number,
+  skill?: ArenaSkillId | null,
 ) {
-  const timing = ARENA.combo[combo]!;
+  const timing = skill ? ARENA_WARRIOR_SKILLS[skill] : ARENA.combo[combo]!;
   if (phase === 'windup')
     return Math.min(2, Math.floor((3 * elapsed) / timing.windup));
   if (phase === 'active')
@@ -73,6 +86,7 @@ export function drawDanger(
   progress: number,
   active: boolean,
   attack: { range: number; arc: number; unblockable: boolean },
+  kind: ArenaEnemyAttack,
 ) {
   const radius = attack.range;
   if (attack.unblockable) {
@@ -81,6 +95,35 @@ export function drawDanger(
   }
   const from = aim - attack.arc / 2;
   const to = aim + attack.arc / 2;
+  if (kind === 'pounce') {
+    const point = (r: number, yaw: number) => ({
+      x: x + Math.cos(yaw) * r,
+      y: y + Math.sin(yaw) * r,
+    });
+    const count = 3;
+    g.fillStyle(0xe96ba0, active ? 0.31 : 0.14)
+      .beginPath()
+      .moveTo(x, y);
+    g.arc(x, y, radius, from, to, false).closePath().fillPath();
+    g.lineStyle(2, 0xffadc3, 0.82).beginPath().moveTo(x, y);
+    g.arc(x, y, radius, from, to, false).closePath().strokePath();
+    for (let i = 0; i < count; i++) {
+      const r = active ? radius * (0.44 + i * 0.2) : radius * (0.28 + i * 0.22);
+      const t = active
+        ? 1 - progress
+        : Math.min(1, 0.28 + progress * (count - i));
+      const left = point(r - 11, aim - 0.24),
+        right = point(r - 11, aim + 0.24);
+      const tip = point(r + 7, aim);
+      g.lineStyle(active ? 4 : 2, active ? 0xffe4e9 : 0xff95b7, t);
+      g.beginPath()
+        .moveTo(left.x, left.y)
+        .lineTo(tip.x, tip.y)
+        .lineTo(right.x, right.y)
+        .strokePath();
+    }
+    return;
+  }
   g.fillStyle(0xef7759, active ? 0.18 : 0.09)
     .beginPath()
     .moveTo(x, y);

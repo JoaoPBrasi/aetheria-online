@@ -182,7 +182,7 @@ describe('arena de combate autoritativa', () => {
   });
 
   it('anuncia ataque inimigo e permite sair de sua área antes do impacto', () => {
-    const sim = new ArenaCombatService();
+    const sim = new ArenaCombatService(() => 0);
     Object.assign(sim.state.enemy, { x: 455, y: 320 });
     advance(sim, 10);
     expect(sim.state.enemy.phase).toBe('windup');
@@ -229,8 +229,8 @@ describe('decisões e contra-ataques da arena', () => {
       expect(sim.state.events.at(-1)?.kind).toBe(expected);
     }
   });
-  it('alterna varredura e impacto, preservando preparação e recuperação próprias', () => {
-    const sim = new ArenaCombatService();
+  it('aceita duas varridas sorteadas seguidas e evita uma terceira', () => {
+    const sim = new ArenaCombatService(() => 0);
     Object.assign(sim.state.enemy, { x: 455, y: 320 });
     advance(sim, 10);
     expect(sim.state.enemy.attack).toBe('sweep');
@@ -238,14 +238,48 @@ describe('decisões e contra-ataques da arena', () => {
       1440,
     );
     advance(sim, 1440);
+    expect(sim.state.enemy.attack).toBe('sweep');
+    expect(sim.state.player.hp).toBe(80);
+    advance(sim, 1440);
     expect(sim.state.enemy.attack).toBe('slam');
     expect(sim.state.enemy.phase).toBe('windup');
     expect(sim.state.enemy.actionUntil - sim.state.enemy.actionStarted).toBe(
       1960,
     );
-    advance(sim, 1960);
-    expect(sim.state.enemy.attack).toBe('sweep');
-    expect(sim.state.player.hp).toBe(51);
+    expect(sim.state.player.hp).toBe(60);
+  });
+
+  it('sorteia um bote direcional, trava a mira e permite sair pela lateral', () => {
+    const setup = () => {
+      const sim = new ArenaCombatService(() => 0.99);
+      Object.assign(sim.state.enemy, { x: 470, y: 320 });
+      advance(sim, 10);
+      expect(sim.state.enemy.attack).toBe('pounce');
+      expect(sim.state.enemy.phase).toBe('windup');
+      return sim;
+    };
+    const stationary = setup();
+    advance(stationary, 630);
+    expect(stationary.state.player.hp).toBe(77);
+    const sidestep = setup();
+    const aim = sidestep.state.enemy.aim;
+    advance(sidestep, 630, { moveY: 1 });
+    expect(sidestep.state.enemy.aim).toBe(aim);
+    expect(sidestep.state.player.hp).toBe(100);
+  });
+
+  it('o texto de dano letal recebe somente a vida que o alvo perdeu', () => {
+    const sim = new ArenaCombatService();
+    Object.assign(sim.state.enemy, {
+      x: 455,
+      hp: 7,
+      phase: 'stunned',
+      actionUntil: 5000,
+    });
+    send(sim, { attack: true });
+    advance(sim, 130);
+    expect(sim.state.enemy.hp).toBe(0);
+    expect(sim.state.events.at(-1)).toMatchObject({ kind: 'kill', amount: 7 });
   });
 
   it('impacto circular ignora guarda e aparo, mas respeita esquiva, alcance e obstáculos', () => {
@@ -286,7 +320,8 @@ describe('decisões e contra-ataques da arena', () => {
   });
 
   it('fúria acelera próxima ação e perseguição sem antecipar um golpe já anunciado', () => {
-    const sim = new ArenaCombatService();
+    const rolls = [0, 0.5];
+    const sim = new ArenaCombatService(() => rolls.shift() ?? 0);
     Object.assign(sim.state.enemy, { x: 455, y: 320 });
     advance(sim, 10);
     const until = sim.state.enemy.actionUntil;
@@ -301,7 +336,7 @@ describe('decisões e contra-ataques da arena', () => {
     expect(sim.state.enemy.actionUntil - sim.state.enemy.actionStarted).toBe(
       enraged.windup + enraged.active + enraged.recovery,
     );
-    for (const attack of ['slam', 'sweep'] as const) {
+    for (const attack of ['slam', 'sweep', 'pounce'] as const) {
       expect(arenaEnemyAttack(attack, true).windup).toBeGreaterThan(400);
       expect(arenaEnemyAttack(attack, true).windup).toBeLessThan(
         ARENA_ENEMY_ATTACKS[attack].windup,

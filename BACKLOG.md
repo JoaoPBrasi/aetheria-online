@@ -24,9 +24,12 @@ O orquestrador acionará automaticamente:
   - Sprite original em escala inteira, com modo articulado e juntas para comparação.
   - Acesso e critérios em [docs/combat-arena.md](docs/combat-arena.md). Não migra ainda as regras de Brumavale.
 - [x] **Arena com dificuldade e contra-ataque (pronta para playtest):**
-  - Slime alterna varrida defensável e impacto circular que atravessa o escudo. Abaixo de metade da vida, o ritmo acelera.
+  - Slime sorteia varrida, bote e impacto circular. Cada ataque tem um aviso próprio e o ritmo acelera abaixo de metade da vida.
   - Aparo abre um contra-ataque que inicia o combo. A sequência mostra acertos consecutivos e termina por erro, pausa ou dano direto.
-  - Cada padrão tem aviso e efeito próprios. A nitidez usa escala inteira e alinhamento à grade de pixels.
+  - O dano confirmado aparece acima do alvo e na barra de vida. A nitidez usa escala inteira e alinhamento à grade de pixels.
+- [x] **Habilidades iniciais do Guerreiro equilibrado na arena:**
+  - Passo Cortante para reposicionar, Rebate de Escudo após bloqueio comum e Corte de Tendão como alternativa ao terceiro golpe.
+  - Atalhos Q, E e F, recargas e efeitos distintos. Regras e critérios em [docs/combat-arena.md](docs/combat-arena.md).
 - [x] **Submenu Retrátil Medieval & Limpeza da UI da Hotbar:**
   - Remoção da barra estática colidindo por trás da barra de skills; criação de menu suspenso retrátil no canto inferior (`📜 Menu (Esc)`) com todos os atalhos (Talentos, Mochila, Herói, Ofícios, Horta, Missões, Som).
 - [x] **Sprites Modulares do Herói (64×64 px) & Customizador de Personagens:**

@@ -1,6 +1,43 @@
 import { z } from 'zod';
 
 export const ARENA_ROOM = 'combat-arena';
+export const ARENA_WARRIOR_SKILLS = {
+  step_cut: {
+    name: 'Passo Cortante',
+    windup: 100,
+    active: 100,
+    recovery: 220,
+    range: 72,
+    arc: 1.55,
+    damage: 16,
+    cooldownMs: 5500,
+    stepSpeed: 480,
+  },
+  shield_rebuff: {
+    name: 'Rebate de Escudo',
+    windup: 70,
+    active: 80,
+    recovery: 180,
+    range: 84,
+    arc: 1.5,
+    damage: 12,
+    cooldownMs: 5000,
+    push: 40,
+  },
+  tendon_cut: {
+    name: 'Corte de Tendão',
+    windup: 100,
+    active: 110,
+    recovery: 220,
+    range: 88,
+    arc: 1.9,
+    damage: 27,
+    cooldownMs: 6000,
+    slowMultiplier: 0.7,
+    slowDuration: 1600,
+  },
+} as const;
+export type ArenaSkillId = keyof typeof ARENA_WARRIOR_SKILLS;
 export const ARENA_ENEMY_ATTACKS = {
   sweep: {
     windup: 700,
@@ -19,6 +56,15 @@ export const ARENA_ENEMY_ATTACKS = {
     arc: Math.PI * 2,
     damage: 29,
     unblockable: true,
+  },
+  pounce: {
+    windup: 620,
+    active: 120,
+    recovery: 430,
+    range: 106,
+    arc: 0.78,
+    damage: 23,
+    unblockable: false,
   },
 } as const;
 export type ArenaEnemyAttack = keyof typeof ARENA_ENEMY_ATTACKS;
@@ -65,6 +111,8 @@ export const ARENA = {
   chainWindow: 1400,
   enemySpeed: 125,
   enemyEnragedSpeed: 165,
+  shieldWindow: 700,
+  tendonWindow: 450,
   // Aliases do golpe inicial para laboratórios existentes.
   enemyRange: ARENA_ENEMY_ATTACKS.sweep.range,
   enemyArc: ARENA_ENEMY_ATTACKS.sweep.arc,
@@ -82,6 +130,7 @@ export const ArenaInputSchema = z
     attack: z.boolean().optional(),
     guard: z.boolean().optional(),
     dodge: z.boolean().optional(),
+    skill: z.enum(['step_cut', 'shield_rebuff', 'tendon_cut']).optional(),
   })
   .strict();
 export type ArenaInput = z.infer<typeof ArenaInputSchema>;
@@ -96,6 +145,8 @@ export interface ArenaEvent {
   y: number;
   amount: number;
   riposte?: boolean;
+  finisher?: boolean;
+  skill?: ArenaSkillId;
 }
 export interface ArenaSnapshot {
   time: number;
@@ -116,6 +167,11 @@ export interface ArenaSnapshot {
     riposteUntil: number;
     riposte: boolean;
     chain: number;
+    skill: ArenaSkillId | null;
+    skillCooldowns: Record<ArenaSkillId, number>;
+    skillMoveAim: number;
+    shieldUntil: number;
+    tendonUntil: number;
   };
   enemy: {
     x: number;
@@ -128,6 +184,7 @@ export interface ArenaSnapshot {
     actionUntil: number;
     attack: ArenaEnemyAttack;
     enraged: boolean;
+    slowUntil: number;
   };
   events: ArenaEvent[];
 }
