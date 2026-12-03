@@ -81,6 +81,7 @@ export class WorldConnection {
     movement.reset();
     gameBridge.update({
       gameplay: undefined,
+      activityLog: [],
       gameplayError: null,
       actionPending: false,
       questPending: false,

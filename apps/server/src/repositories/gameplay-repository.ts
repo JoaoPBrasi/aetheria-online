@@ -80,6 +80,8 @@ export class GameplayRepository {
       profession: string;
       quantity?: number;
       xp?: number;
+      gold?: number;
+      authoritativeStrike?: true;
       monster?: MonsterKind;
       weapon?: ItemId;
       allies?: readonly string[];
@@ -136,7 +138,9 @@ export class GameplayRepository {
         }))
       )
         return initial;
-      if (action && action.revision !== c.revision)
+      // A recompensa de outro membro pode avançar a revisão durante um golpe do servidor.
+      const serverAttack = action?.kind === 'attack' && reward?.authoritativeStrike;
+      if (action && action.revision !== c.revision && !serverAttack)
         throw new Error('Estado desatualizado. Tente novamente.');
       let slots = initial.inventory.map((slot) => ({ ...slot }));
       const { talents, attributes } = initial;
@@ -517,6 +521,8 @@ export class GameplayRepository {
           );
           const totalXp = reward.xp ?? 30;
           const xpPerAlly = Math.floor(totalXp / (allies.length + 1));
+          const totalGold = reward.gold ?? 0;
+          const goldPerAlly = Math.floor(totalGold / (allies.length + 1));
           for (const ally of allies) {
             await tx.characterSkill.upsert({
               where: { characterId_profession: { characterId: ally, profession: 'warrior' } },
@@ -525,8 +531,12 @@ export class GameplayRepository {
             });
             await advanceQuests(tx, ally, 'defeat', reward.monster ?? 'slime', 1,
               { monsterId: action.targetId ?? '' });
-            await tx.character.update({ where: { id: ally }, data: { revision: { increment: 1 } } });
+            await tx.character.update({
+              where: { id: ally },
+              data: { revision: { increment: 1 }, gold: { increment: goldPerAlly } },
+            });
           }
+          currentGold += totalGold - goldPerAlly * allies.length;
           const trained = await tx.characterSkill.update({
             where: {
               characterId_profession: {

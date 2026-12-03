@@ -8,6 +8,11 @@ export type CharacterSummary = z.infer<typeof CharacterSummarySchema>;
 export type CreateCharacterInput = z.infer<typeof CreateCharacterSchema>;
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 export type ConnectionStatus = 'offline' | 'connecting' | 'connected' | 'error';
+export interface GameplayLogEntry {
+  revision: number;
+  createdAt: number;
+  text: string;
+}
 export interface GameSnapshot {
   gameplay?: import('../data/gameplay.js').GameplaySnapshot;
   warriorCombat?: import('../data/world-warrior.js').WorldWarriorStatus;
@@ -35,6 +40,7 @@ export interface GameSnapshot {
   farmTarget?: string;
   quests?: import('../data/quests.js').CharacterQuestState[];
   chatMessages?: import('../data/chat.js').ChatMessage[];
+  activityLog?: GameplayLogEntry[];
   partyState?: import('../data/party.js').PartyState;
   partyError?: string | null;
   selfSessionId?: string;

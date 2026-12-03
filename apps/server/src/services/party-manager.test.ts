@@ -1,6 +1,7 @@
 import {
   PARTY_INVITE_TTL_MS,
   PARTY_MAX_MEMBERS,
+  partyHuntBonusPercent,
   PartyCommandSchema,
   type PartyMember,
 } from '@aetheria/shared';
@@ -99,18 +100,22 @@ it('limita a um convite recebido e respeita recusa e expiração', () => {
   expect(manager.memberIds('b')).toEqual([]);
 });
 
-it('limita a composição a cinco membros e cancela convites excedentes', () => {
+it('limita a composição a seis membros e cancela convites excedentes', () => {
   const { manager, invite, accept } = fixture();
-  const invitations = ['b', 'c', 'd', 'e', 'f'].map(
+  const invitations = ['b', 'c', 'd', 'e', 'f', 'g'].map(
     (id) => [id, invite('a', id)] as const,
   );
   const allowed = invitations.slice(0, PARTY_MAX_MEMBERS - 1);
   for (const [recipient, inviteId] of allowed) accept(recipient, inviteId);
-  expect(manager.memberIds('a')).toEqual(['a', 'b', 'c', 'd', 'e']);
-  expect(manager.stateFor('f', now).invite).toBeNull();
-  expect(() => accept('f', invitations[4]![1])).toThrow('convite');
-  expect(() => invite('a', 'f')).toThrow('cheio');
+  expect(manager.memberIds('a')).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+  expect(manager.stateFor('g', now).invite).toBeNull();
+  expect(() => accept('g', invitations[5]![1])).toThrow('convite');
+  expect(() => invite('a', 'g')).toThrow('cheio');
   expect(() => invite('g', 'b')).toThrow('já participa');
+});
+
+it('acrescenta dois pontos percentuais de bônus de caça por aliado até 10%', () => {
+  expect([1, 2, 3, 4, 5, 6, 7].map(partyHuntBonusPercent)).toEqual([0, 2, 4, 6, 8, 10, 10]);
 });
 
 it('reserva operações ao líder e invalida seus convites após transferir o cargo', () => {

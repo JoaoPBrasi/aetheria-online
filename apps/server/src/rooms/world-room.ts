@@ -81,14 +81,16 @@ export class WorldRoom extends Room<{
     super();
   }
   onCreate() {
-    this.gameplay.partyAllies = (characterId, at) => {
+    this.gameplay.partyHunt = (characterId, at) => {
       const actor = [...this.state.players].find(([, player]) => player.characterId === characterId && player.connected);
-      if (!actor) return [];
-      return this.parties.memberIds(actor[0]).flatMap((sessionId) => {
+      const group = actor && this.parties.rewardGroup(actor[0]);
+      if (!group) return;
+      const allies = group.members.flatMap((sessionId) => {
         const ally = this.state.players.get(sessionId);
         return ally && ally.characterId !== characterId && ally.connected && ally.health > 0 &&
           Math.hypot(ally.x - at.x, ally.y - at.y) <= PARTY_REWARD_RANGE ? [ally.characterId] : [];
       });
+      return { key: group.key, allies };
     };
     this.gameplay.partyRewards = (allies) => {
       for (const [sessionId, player] of this.state.players)

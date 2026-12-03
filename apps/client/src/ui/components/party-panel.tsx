@@ -1,5 +1,6 @@
 import {
   PARTY_MAX_MEMBERS,
+  partyHuntBonusPercent,
   type PartyCommand,
   type PartyInvite,
   type PartyMember,
@@ -50,6 +51,9 @@ export function PartyPanel({
 }) {
   const leader = !!selfId && party?.leaderId === selfId;
   const members = party?.members ?? [];
+  const huntBonus = partyHuntBonusPercent(
+    members.filter(({ connected, health }) => connected && health > 0).length,
+  );
   const memberIds = new Set(members.map(({ sessionId }) => sessionId));
   const candidates = players.filter(
     ({ sessionId }) => sessionId !== selfId && !memberIds.has(sessionId),
@@ -65,6 +69,9 @@ export function PartyPanel({
               {members.length} / {PARTY_MAX_MEMBERS}
             </span>
           </h2>
+          <p className="party-hunt-bonus">
+            Bônus de caça de até <strong>+{huntBonus}% de XP e ouro</strong> com o grupo reunido.
+          </p>
           <ul className="party-member-list" aria-label="Membros do grupo">
             {members.map((member) => (
               <li className="party-panel-member" key={member.sessionId}>

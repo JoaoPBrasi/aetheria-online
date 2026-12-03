@@ -79,6 +79,11 @@ export class PartyManager {
     return [...(this.membership.get(sessionId)?.members ?? [])];
   }
 
+  rewardGroup(sessionId: string): { key: object; members: readonly string[] } | undefined {
+    const party = this.membership.get(sessionId);
+    if (party) return { key: party, members: party.members };
+  }
+
   expire(now = Date.now()) {
     let changed = false;
     for (const [recipient, invite] of this.invitations) {

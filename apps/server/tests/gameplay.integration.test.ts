@@ -47,6 +47,38 @@ async function fixture(characterClass: 'warrior' | 'mage' = 'warrior') {
   await db.character.update({ where: { id: c.id }, data: { attributes: {} } });
   return c.id;
 }
+
+it('bonifica XP e ouro entre seis aliados mesmo com abates simultâneos', async () => {
+  const members = await Promise.all(Array.from({ length: 6 }, () => fixture()));
+  const local = new GameplayService(repo);
+  const key = {};
+  local.partyHunt = (id) => ({ key, allies: members.filter((member) => member !== id) });
+
+  const first = local.monstersManager.get('slime-1')!;
+  const second = local.monstersManager.get('south-slime-2')!;
+  const attack = (id: string, monster: typeof first) => {
+    monster.health = 1;
+    return local.directionalWarriorStrike(id,
+      { x: monster.x, y: monster.y, direction: 'down' },
+      { aim: 0, range: 1, arc: 1, damage: 30, riposte: false, finisher: false },
+      () => true, () => undefined,
+    );
+  };
+
+  expect(await Promise.all([attack(members[0]!, first), attack(members[1]!, second)])).toEqual([true, true]);
+  for (let kill = 0; kill < 3; kill++) {
+    local.monstersManager.tick(0, new Map(), first.respawnTime);
+    expect(await attack(members[0]!, first)).toBe(true);
+  }
+
+  const rewards = await Promise.all(members.map((id) => local.sync(id)));
+  const baseXp = first.xp * 4 + second.xp;
+  expect(rewards.reduce((total, reward) => total + reward.gold - 50, 0)).toBe(33);
+  expect(rewards.reduce((total, reward) => total + (reward.skills.find(({ profession }) => profession === 'warrior')?.xp ?? 0), 0))
+    .toBe(Math.floor(baseXp * 1.1));
+  expect(rewards.every((reward) => reward.gold >= 55)).toBe(true);
+  expect(rewards.slice(2).every(({ inventory }) => !inventory.some(({ itemId }) => itemId === 'slime_goo'))).toBe(true);
+});
 it('preserva a aprendiz feminina e confirma a Barreira Arcana uma vez', async () => {
   const session = await identities.session();
   accounts.push((await identities.authenticate(session.token)).id);

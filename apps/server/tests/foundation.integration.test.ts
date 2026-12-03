@@ -128,15 +128,16 @@ describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
       } finally {
         clearInterval(attacks);
       }
-      const progress = await db.query<{ id: string; xp: number; kills: string | null }>(
-        'SELECT c.id, s.xp, q.progress->>\'defeat_slimes\' AS kills FROM "Character" c JOIN "CharacterSkill" s ON s."characterId"=c.id AND s.profession=\'warrior\' JOIN "CharacterQuest" q ON q."characterId"=c.id AND q."questId"=$2 WHERE c.id = ANY($1::uuid[])',
+      const progress = await db.query<{ id: string; gold: number; xp: number; kills: string | null }>(
+        'SELECT c.id, c.gold, s.xp, q.progress->>\'defeat_slimes\' AS kills FROM "Character" c JOIN "CharacterSkill" s ON s."characterId"=c.id AND s.profession=\'warrior\' JOIN "CharacterQuest" q ON q."characterId"=c.id AND q."questId"=$2 WHERE c.id = ANY($1::uuid[])',
         [[leader, ally, outsider, distant].map(hero => hero.character.id), TUTORIAL_QUEST_ID],
       );
       const rewards = new Map(progress.rows.map(({ id, ...row }) => [id, row]));
-      expect(rewards.get(leader.character.id)).toEqual({ xp: Math.ceil(slime.xp / 2), kills: '1' });
-      expect(rewards.get(ally.character.id)).toEqual({ xp: Math.floor(slime.xp / 2), kills: '1' });
-      expect(rewards.get(outsider.character.id)).toEqual({ xp: 0, kills: null });
-      expect(rewards.get(distant.character.id)).toEqual({ xp: 0, kills: null });
+      expect(rewards.get(leader.character.id)).toEqual({ gold: 53, xp: Math.ceil(slime.xp / 2), kills: '1' });
+      expect(rewards.get(ally.character.id)).toEqual({ gold: 53, xp: Math.floor(slime.xp / 2), kills: '1' });
+      expect(rewards.get(outsider.character.id)).toEqual({ gold: 50, xp: 0, kills: null });
+      expect(rewards.get(distant.character.id)).toEqual({ gold: 50, xp: 0, kills: null });
+      expect(b.state.reward?.gold).toBe(53);
       expect(b.state.reward?.inventory.some(slot => slot.itemId === 'slime_goo')).toBe(false);
       a.room.send('party', { kind: 'promote', targetId: b.room.sessionId });
       await expect.poll(() => d.state.party?.party?.leaderId).toBe(b.room.sessionId);

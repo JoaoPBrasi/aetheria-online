@@ -7,6 +7,7 @@ import type {
   WorldWarriorMotion,
 } from '@aetheria/shared';
 import { interaction, nearbyFarmTarget } from '@aetheria/shared';
+import { gameplayGains } from './gameplay-gains';
 
 export interface ActiveCast {
   id: string;
@@ -53,6 +54,7 @@ export class GameBridge {
     maxHealth: 100,
     monsters: [],
     chatMessages: [],
+    activityLog: [],
     currentTargetId: null,
   };
   private listeners = new Set<() => void>();
@@ -101,6 +103,20 @@ export class GameBridge {
   update(patch: Partial<GameSnapshot>) {
     const keys = Object.keys(patch) as (keyof GameSnapshot)[];
     if (keys.every((key) => Object.is(patch[key], this.snapshot[key]))) return;
+    const previous = this.snapshot.gameplay;
+    const next = patch.gameplay;
+    if (previous && next && previous.characterId === next.characterId && next.revision > previous.revision) {
+      const text = gameplayGains(previous, next);
+      if (text) {
+        patch = {
+          ...patch,
+          activityLog: [
+            ...(this.snapshot.activityLog ?? []).slice(-99),
+            { revision: next.revision, createdAt: Date.now(), text },
+          ],
+        };
+      }
+    }
     this.snapshot = { ...this.snapshot, ...patch };
     this.listeners.forEach((fn) => fn());
   }

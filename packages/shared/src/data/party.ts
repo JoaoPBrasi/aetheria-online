@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
-export const PARTY_MAX_MEMBERS = 5;
+export const PARTY_MAX_MEMBERS = 6;
 export const PARTY_INVITE_TTL_MS = 30_000;
+
+export function partyHuntBonusPercent(participants: number) {
+  return Math.max(0, Math.min(participants, PARTY_MAX_MEMBERS) - 1) * 2;
+}
 
 const targetId = z.string().min(1).max(96);
 const inviteId = z.uuid();

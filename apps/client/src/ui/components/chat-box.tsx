@@ -27,9 +27,14 @@ export const ChatBox = memo(function ChatBox({
       gameBridge.subscribe,
       () => gameBridge.getSnapshot().chatMessages,
     ) ?? [];
+  const records = useSyncExternalStore(
+    gameBridge.subscribe,
+    () => gameBridge.getSnapshot().activityLog,
+  ) ?? [];
 
   const [channel, setChannel] = useState<ChatSendInput['channel']>('local');
   const [filter, setFilter] = useState<'all' | ChatSendInput['channel']>('all');
+  const [showRecords, setShowRecords] = useState(false);
   const [inputText, setInputText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [minimized, setMinimized] = useState(() => {
@@ -41,12 +46,12 @@ export const ChatBox = memo(function ChatBox({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
-  const latestMessageId = messages.at(-1)?.id;
+  const latestEntryId = showRecords ? records.at(-1)?.revision : messages.at(-1)?.id;
 
   useEffect(() => {
     const history = messagesRef.current;
     if (history) history.scrollTop = history.scrollHeight;
-  }, [latestMessageId, minimized, filter, inParty]);
+  }, [latestEntryId, minimized, showRecords, filter, inParty]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -143,6 +148,7 @@ export const ChatBox = memo(function ChatBox({
     event: MouseEvent<HTMLButtonElement>,
     tab: typeof filter,
   ) => {
+    setShowRecords(false);
     setFilter(tab);
     if (tab !== 'all') setChannel(tab);
     if (event.detail > 0) event.currentTarget.blur();
@@ -159,7 +165,7 @@ export const ChatBox = memo(function ChatBox({
         <div className="chat-tabs">
           <button
             type="button"
-            className={activeFilter === 'all' ? 'active' : ''}
+            className={!showRecords && activeFilter === 'all' ? 'active' : ''}
             onClick={(event) => chooseTab(event, 'all')}
             title="Exibir todas as mensagens"
           >
@@ -168,7 +174,7 @@ export const ChatBox = memo(function ChatBox({
           {inParty && (
             <button
               type="button"
-              className={activeFilter === 'party' ? 'active' : ''}
+              className={!showRecords && activeFilter === 'party' ? 'active' : ''}
               onClick={(event) => chooseTab(event, 'party')}
               title="Chat privado do grupo"
             >
@@ -177,7 +183,7 @@ export const ChatBox = memo(function ChatBox({
           )}
           <button
             type="button"
-            className={filter === 'local' ? 'active' : ''}
+            className={!showRecords && filter === 'local' ? 'active' : ''}
             onClick={(event) => chooseTab(event, 'local')}
             title="Exibir e falar no canal local (mapa atual)"
           >
@@ -185,11 +191,24 @@ export const ChatBox = memo(function ChatBox({
           </button>
           <button
             type="button"
-            className={filter === 'global' ? 'active' : ''}
+            className={!showRecords && filter === 'global' ? 'active' : ''}
             onClick={(event) => chooseTab(event, 'global')}
             title="Exibir e falar no canal geral (todo o servidor)"
           >
             Geral
+          </button>
+          <button
+            type="button"
+            className={showRecords ? 'active' : ''}
+            aria-pressed={showRecords}
+            onClick={(event) => {
+              setShowRecords(true);
+              setMinimized(false);
+              if (event.detail > 0) event.currentTarget.blur();
+            }}
+            title="Seus ganhos de XP, ouro e itens"
+          >
+            Registros
           </button>
         </div>
         <button
@@ -214,8 +233,16 @@ export const ChatBox = memo(function ChatBox({
           className="chat-body"
           role="log"
           aria-live="polite"
+          aria-label={showRecords ? 'Registros de ganhos' : 'Mensagens do chat'}
         >
-          {filteredMessages.length === 0 ? (
+          {showRecords ? (
+            records.length ? records.map(({ revision, createdAt, text }) => (
+              <div key={revision} className="chat-line channel-records">
+                <span className="chat-time">[{formatChatTimestamp(createdAt)}]</span>
+                <span className="chat-text">{text}</span>
+              </div>
+            )) : <div className="chat-empty">Nenhum ganho registrado nesta sessão.</div>
+          ) : filteredMessages.length === 0 ? (
             <div className="chat-empty">Nenhuma mensagem recente.</div>
           ) : (
             filteredMessages.map((m) => (
@@ -273,6 +300,7 @@ export const ChatBox = memo(function ChatBox({
           }
           onChange={(e) => setInputText(e.target.value)}
           onFocus={() => {
+            setShowRecords(false);
             setIsFocused(true);
             setMinimized(false);
           }}

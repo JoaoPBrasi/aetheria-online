@@ -1,5 +1,28 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { GameBridge } from './game-bridge';
+import { ITEMS, type GameplaySnapshot } from '@aetheria/shared';
+
+it('registra ganhos confirmados uma vez e ignora itens que só foram equipados', () => {
+  const bridge = new GameBridge();
+  const initial: GameplaySnapshot = {
+    characterId: 'heroi', revision: 1, gold: 50,
+    skills: [{ profession: 'warrior', xp: 10 }],
+    inventory: [{ index: 0, itemId: 'sword', quantity: 1 }], equipment: [],
+  };
+  bridge.update({ gameplay: initial });
+  expect(bridge.getSnapshot().activityLog).toEqual([]);
+
+  const reward: GameplaySnapshot = {
+    ...initial, revision: 2, gold: 53, skills: [{ profession: 'warrior', xp: 25 }],
+    inventory: [{ index: 1, itemId: 'slime_goo', quantity: 2 }],
+    equipment: [{ slot: 'tool', itemId: 'sword' }],
+  };
+  bridge.update({ gameplay: reward });
+  bridge.update({ gameplay: { ...reward } });
+  expect(bridge.getSnapshot().activityLog).toEqual([
+    { revision: 2, createdAt: expect.any(Number), text: `+15 XP de Combate · +3 ouro · +2 ${ITEMS.slime_goo.name}` },
+  ]);
+});
 
 describe('GameBridge - Sistema de Cast e Canalização', () => {
   let bridge: GameBridge;

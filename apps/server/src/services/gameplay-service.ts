@@ -19,6 +19,8 @@ import {
   MAGE_CONFIG,
   type CombatFeedback,
   type GameplaySnapshot,
+  type MonsterKind,
+  partyHuntBonusPercent,
   type FoodId,
   type ItemId,
   type ResourceStates,
@@ -50,19 +52,28 @@ import { MonsterManager } from './monster-manager.js';
 import { ARENA, ARENA_WARRIOR_SKILLS, WORLD_WARRIOR_REFERENCE_ATTACK, worldCombatArc, moveInWorld } from '@aetheria/shared';
 import type { WarriorStrike } from './world-warrior-combat.js';
 import { ForageManager } from './forage-manager.js';
+
+const MONSTER_HUNT_GOLD: Record<MonsterKind, number> = {
+  slime: 6,
+  skeleton: 9,
+  orc: 12,
+};
+
 export class GameplayService {
   readonly rogue = new RogueCombatSystem();
   private rogueAbilities = new RogueAbilitySystem();
   private rogueEvents = new Map<string, RogueAbilityEvent>();
   private tickingPoison = false;
   rogueFeedback?: (event: RogueAbilityEvent) => void;
-  private queues = new Map<string, Promise<unknown>>();
+  private queues = new Map<string | object, Promise<unknown>>();
+  private huntRemainders = new WeakMap<object, { xp: number; gold: number }>();
   private cooldowns = new Map<string, number>();
   private attackReadyAt = new Map<string, number>();
   private skillCooldowns = new Map<string, Map<SkillId, number>>();
   readonly forage = new ForageManager();
   readonly monstersManager = new MonsterManager();
-  partyAllies?: (characterId: string, at: { x: number; y: number }) => string[];
+  partyHunt?: (characterId: string, at: { x: number; y: number }) =>
+    { key: object; allies: string[] } | undefined;
   partyRewards?: (allies: string[]) => void;
   constructor(private repository: GameplayRepository) {}
   private async commitCombat(
@@ -70,11 +81,35 @@ export class GameplayService {
     ...args: Parameters<GameplayRepository['execute']>
   ) {
     const reward = args[2];
-    const allies = at && reward ? this.partyAllies?.(args[0], at) ?? [] : [];
-    if (reward && allies.length) args[2] = { ...reward, allies };
-    const snapshot = await this.repository.execute(...args);
-    if (allies.length) this.partyRewards?.(allies);
-    return snapshot;
+    if (!at || !reward) return this.repository.execute(...args);
+
+    const baseGold = MONSTER_HUNT_GOLD[reward.monster ?? 'slime'];
+    const group = this.partyHunt?.(args[0], at);
+    if (!group?.allies.length) {
+      args[2] = { ...reward, gold: baseGold };
+      return this.repository.execute(...args);
+    }
+
+    return this.serial(group.key, async () => {
+      const baseXp = reward.xp ?? 30;
+      const bonus = partyHuntBonusPercent(group.allies.length + 1);
+      const remainder = this.huntRemainders.get(group.key);
+      const xpHundredths = baseXp * bonus + (remainder?.xp ?? 0);
+      const goldHundredths = baseGold * bonus + (remainder?.gold ?? 0);
+      args[2] = {
+        ...reward,
+        allies: group.allies,
+        xp: baseXp + Math.floor(xpHundredths / 100),
+        gold: baseGold + Math.floor(goldHundredths / 100),
+      };
+      const snapshot = await this.repository.execute(...args);
+      this.huntRemainders.set(group.key, {
+        xp: xpHundredths % 100,
+        gold: goldHundredths % 100,
+      });
+      this.partyRewards?.(group.allies);
+      return snapshot;
+    });
   }
   async resources(): Promise<ResourceStates> {
     const trees = await this.repository.growingTrees();
@@ -94,7 +129,7 @@ export class GameplayService {
   monsters() {
     return this.monstersManager.snapshots();
   }
-  private serial<T>(key: string, task: () => Promise<T>): Promise<T> {
+  private serial<T>(key: string | object, task: () => Promise<T>): Promise<T> {
     const work = (this.queues.get(key) ?? Promise.resolve())
       .catch(() => undefined)
       .then(task);
@@ -155,7 +190,7 @@ export class GameplayService {
       const snapshot = lethal ? await this.commitCombat(target, id,
         { id: crypto.randomUUID(), revision: equipment.revision, kind: 'attack', targetId: target.id },
         { item: target.drop.itemId, quantity: target.drop.quantity, profession: 'warrior',
-          xp: target.xp, monster: target.kind, weapon }, origin,
+          xp: target.xp, monster: target.kind, weapon, authoritativeStrike: true }, origin,
       ) : undefined;
       this.monstersManager.takeDamage(target.id, amount, id);
       const { x, y } = target;
@@ -784,7 +819,7 @@ export class GameplayService {
             }
             const snapshot = await this.repository.execute(poison.ownerId);
             const lethal = poison.damage >= monster.health;
-            const reward = lethal
+            const reward: Parameters<GameplayRepository['execute']>[2] = lethal
               ? {
                   item: monster.drop.itemId,
                   quantity: monster.drop.quantity,
@@ -792,6 +827,7 @@ export class GameplayService {
                   xp: monster.xp,
                   monster: monster.kind,
                   weapon: poison.weapon,
+                  authoritativeStrike: true,
                 }
               : undefined;
             const result = await this.commitCombat(

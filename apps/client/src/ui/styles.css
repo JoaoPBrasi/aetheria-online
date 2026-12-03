@@ -3391,6 +3391,10 @@ footer {
   color: #f8f6f0;
 }
 
+.channel-records .chat-text {
+  color: #f5d475;
+}
+
 .chat-form {
   display: flex;
   gap: 4px;

@@ -39,6 +39,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.party-hunt-bonus {
+  margin: 0;
+  color: var(--party-muted);
+  font-size: 12px;
+}
+
+.party-hunt-bonus strong {
+  color: var(--party-gold);
+}
+
 .party-member-list,
 .party-recruit-list,
 .party-frames {
