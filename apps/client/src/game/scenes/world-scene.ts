@@ -28,6 +28,7 @@ import { paintFarmPlot } from '../farm-plot-art';
 import { WorldAmbience } from '../world-ambience';
 import { gameBridge } from '../managers/game-bridge';
 import { movement } from '../networking/movement';
+import { MOVEMENT_STEP_MS, presentLocalMovement } from '../networking/local-movement-view';
 import { PlayerAvatar } from '../characters/player-avatar';
 import { MAGE_ATLAS_PATH, mageSheetPath } from '../characters/MageAnimations';
 import { WARRIOR_ATLAS_PATH, warriorSheetPath } from '../characters/WarriorAnimations';
@@ -80,6 +81,8 @@ export class WorldScene extends Phaser.Scene {
     }
   >();
   private accumulator = 0;
+  private hadMovementInput = false;
+  private renderedPosition?: { x: number; y: number };
   private lastToolAction?: Record<string, unknown>;
   private lastToolAnimTime = 0;
   private pendingMeleeImpacts: { at: number; play: (time: number) => void }[] =
@@ -919,6 +922,8 @@ export class WorldScene extends Phaser.Scene {
         this.pendingMeleeImpacts.length = 0;
         this.worldGuard = false;
         this.warriorMotions.clear();
+        this.renderedPosition = undefined;
+        this.hadMovementInput = false;
       }
       if (next && !this.active) {
         this.avatar.setPosition(movement.position.x, movement.position.y);
@@ -1454,14 +1459,22 @@ export class WorldScene extends Phaser.Scene {
       this.lastToolAction = undefined;
     }
 
+    const walk = this.pressed.has('shift');
     if (this.active) {
-      this.accumulator += Math.min(delta, 100);
-      while (this.accumulator >= 50) {
-        movement.input(dx, dy, this.pressed.has('shift'));
-        this.accumulator -= 50;
+      this.accumulator += Math.min(delta, 2 * MOVEMENT_STEP_MS);
+      if (isMoving && !this.hadMovementInput && movement.pending.length === 0)
+        this.accumulator = Math.max(this.accumulator, MOVEMENT_STEP_MS);
+      while (this.accumulator >= MOVEMENT_STEP_MS) {
+        movement.input(dx, dy, walk);
+        this.accumulator -= MOVEMENT_STEP_MS;
       }
     } else this.accumulator = 0;
-    const next = movement.position;
+    this.hadMovementInput = isMoving;
+    const localSpeed = movement.speed * (walk ? 0.6 : 1);
+    this.renderedPosition = this.active
+      ? presentLocalMovement(this.renderedPosition, movement.position, delta, localSpeed)
+      : undefined;
+    const next = this.renderedPosition ?? movement.position;
     this.warriorEffects.clear();
     const combatNow = Date.now();
     this.avatar.setRoguePresence(
@@ -1469,17 +1482,17 @@ export class WorldScene extends Phaser.Scene {
       farmState.stealthUntil,
       farmState.poisonUntil,
       farmState.health,
-      movement.speed * (this.pressed.has('shift') ? 0.6 : 1),
+      localSpeed,
     );
     this.avatar.setMagePresence(
       farmState.gameplay?.class === 'mage',
       farmState.health,
-      movement.speed * (this.pressed.has('shift') ? 0.6 : 1),
+      localSpeed,
     );
     this.avatar.setWarriorPresence(
       farmState.gameplay?.class === 'warrior',
       farmState.health,
-      movement.speed * (this.pressed.has('shift') ? 0.6 : 1),
+      localSpeed,
     );
     if (this.avatar.warrior) {
       this.avatar.warrior.guardUntil = movement.bulwarkUntil;

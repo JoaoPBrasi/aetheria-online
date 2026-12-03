@@ -19,6 +19,7 @@ export function createHttpApp(
   db: Database,
   identities: IdentityRepository,
   devIdentity: boolean,
+  worldReady: () => boolean,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -32,6 +33,10 @@ export function createHttpApp(
     res.json({ status: 'alive' });
   });
   app.get('/health/ready', async (_req, res, next) => {
+    if (!worldReady()) {
+      next(new AppError(503, 'WORLD_UNAVAILABLE', 'A vila está inicializando.'));
+      return;
+    }
     try {
       await db.$queryRaw`SELECT 1`;
       res.json({ status: 'ready', database: 'connected' });

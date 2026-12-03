@@ -67,16 +67,26 @@ export function App() {
     [connection, setConnection] = useState<WorldConnection | null>(null);
 
   useEffect(() => {
-    let active = true;
-    void fetch('/health/ready')
-      .then((r) => {
-        if (active) setReady(r.ok);
-      })
-      .catch(() => {
-        if (active) setReady(false);
-      });
+    const controller = new AbortController();
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const checkReadiness = async () => {
+      let ready = false;
+      try {
+        const response = await fetch('/health/ready', {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]),
+        });
+        ready = response.ok && (await response.json())?.status === 'ready';
+      } catch {
+        // A próxima consulta acompanha a recuperação do servidor.
+      }
+      if (controller.signal.aborted) return;
+      setReady(ready);
+      retry = setTimeout(checkReadiness, ready ? 15000 : 2000);
+    };
+    void checkReadiness();
     return () => {
-      active = false;
+      controller.abort();
+      clearTimeout(retry);
     };
   }, []);
 

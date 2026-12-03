@@ -25,7 +25,7 @@ e cabelo, confira a prévia animada, crie o personagem e clique em **Entrar na v
 A interface mostra a conexão real à sala, o número de presenças e o diagnóstico
 do PostgreSQL. A aparência é persistida e renderizada com sprites em pixel art 16-bit.
 
-`pnpm dev` compila e observa o pacote shared, inicia o servidor com reinício automático e inicia o Vite. Alterações de código no servidor encerram conexões existentes; entre novamente após o reinício.
+`pnpm dev` compila o pacote shared, inicia o PostgreSQL local, aplica as migrações pendentes e inicia o servidor e o Vite. Alterações de código no servidor encerram conexões existentes, e o lobby atualiza o indicador de disponibilidade quando o servidor volta.
 
 Para verificar duas presenças, use dois perfis/contextos independentes do navegador (por exemplo, janela normal e anônima). Duas abas com a mesma identidade são recusadas. Cada contexto precisa criar seu próprio personagem. Recarregue a página e clique em Começar jornada para recuperar o personagem salvo.
 

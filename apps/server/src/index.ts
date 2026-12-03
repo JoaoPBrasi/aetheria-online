@@ -15,6 +15,7 @@ const env = readEnvironment();
 const db = createDatabase(env.DATABASE_URL);
 const identities = new IdentityRepository(db);
 const presence = new PresenceRegistry();
+let worldReady = false;
 class ConfiguredWorldRoom extends WorldRoom {
   constructor() {
     super(
@@ -28,7 +29,7 @@ class ConfiguredWorldRoom extends WorldRoom {
   }
 }
 const httpServer = createServer(
-  createHttpApp(db, identities, env.DEV_IDENTITY_ENABLED),
+  createHttpApp(db, identities, env.DEV_IDENTITY_ENABLED, () => worldReady),
 );
 const server = new Server({
   transport: new WebSocketTransport({ server: httpServer }),
@@ -51,6 +52,7 @@ try {
   );
   await server.listen(env.PORT, env.HOST);
   await matchMaker.createRoom(WORLD_ROOM, {});
+  worldReady = true;
   console.info(`Aetheria server ready on ${env.HOST}:${env.PORT}`);
 } catch {
   console.error(
@@ -64,6 +66,7 @@ let stopping = false;
 async function shutdown() {
   if (stopping) return;
   stopping = true;
+  worldReady = false;
   await server.gracefullyShutdown(false);
   await db.$disconnect();
 }
