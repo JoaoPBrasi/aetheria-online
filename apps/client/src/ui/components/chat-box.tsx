@@ -1,4 +1,11 @@
-import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+} from 'react';
 import {
   type ChatMessage,
   type ChatSendInput,
@@ -33,50 +40,62 @@ export const ChatBox = memo(function ChatBox({
   });
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const latestMessageId = messages.at(-1)?.id;
 
-  // Auto-scroll para a última mensagem
   useEffect(() => {
-    if (!minimized) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages.length, minimized, filter]);
+    const history = messagesRef.current;
+    if (history) history.scrollTop = history.scrollHeight;
+  }, [latestMessageId, minimized, filter, inParty]);
 
-  // Captura global de tecla Enter e Escape
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        const active = document.activeElement;
-        const isEditingOther =
-          active instanceof HTMLElement &&
-          active !== inputRef.current &&
-          active.closest('input, textarea, select, [contenteditable=true]');
-        if (e.defaultPrevented || isEditingOther || (active instanceof HTMLElement && active.closest('button'))) return;
-
-        if (document.activeElement === inputRef.current) {
-          e.preventDefault();
-          // Envia se já estiver focado
-          handleSend();
-        } else {
-          // Foca o campo de chat se não estiver focado
-          e.preventDefault();
-          setMinimized(false);
-          setTimeout(() => inputRef.current?.focus(), 10);
-        }
-      } else if (e.key === 'Escape') {
-        if (document.activeElement === inputRef.current) {
-          inputRef.current?.blur();
-        }
+    const onKeyDown = (event: KeyboardEvent) => {
+      const input = inputRef.current;
+      const active = document.activeElement;
+      if (event.key === 'Escape' && input && active === input) {
+        input.blur();
+        return;
       }
+      if (
+        !input ||
+        active === input ||
+        event.key !== 'Enter' ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        gameBridge.getSnapshot().inputBlocked
+      )
+        return;
+      if (
+        active instanceof HTMLElement &&
+        (active.closest(
+          'input, textarea, select, [contenteditable=true], [role="dialog"]',
+        ) ||
+          (active.closest('button, a[href]') &&
+            active.matches(':focus-visible')))
+      )
+        return;
+      event.preventDefault();
+      input.focus({ preventScroll: true });
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [inputText, channel, connection, filter, inParty]);
+  }, []);
 
   const activeFilter = filter === 'party' && !inParty ? 'all' : filter;
   const selectedChannel = activeFilter === 'all' ? channel : activeFilter;
-  const effectiveChannel = selectedChannel === 'party' && !inParty ? 'local' : selectedChannel;
+  const effectiveChannel =
+    selectedChannel === 'party' && !inParty ? 'local' : selectedChannel;
+  const channelLabel =
+    effectiveChannel === 'party'
+      ? 'Grupo'
+      : effectiveChannel === 'global'
+        ? 'Geral'
+        : 'Local';
 
   const handleSend = () => {
     let text = inputText.trim();
@@ -114,12 +133,24 @@ export const ChatBox = memo(function ChatBox({
   };
 
   const filteredMessages = messages.filter((msg) => {
-    return activeFilter === 'all' || msg.channel === activeFilter || msg.channel === 'system';
+    return (
+      activeFilter === 'all' ||
+      msg.channel === activeFilter ||
+      msg.channel === 'system'
+    );
   });
+  const chooseTab = (
+    event: MouseEvent<HTMLButtonElement>,
+    tab: typeof filter,
+  ) => {
+    setFilter(tab);
+    if (tab !== 'all') setChannel(tab);
+    if (event.detail > 0) event.currentTarget.blur();
+  };
 
   return (
     <div
-      className={`hud-chat-box ${minimized ? 'minimized' : ''} ${isFocused ? 'focused' : ''}`}
+      className={`hud-chat-box${isFocused ? ' focused' : ''}`}
       data-testid="hud-chat-box"
       aria-label="Caixa de Chat"
     >
@@ -129,25 +160,25 @@ export const ChatBox = memo(function ChatBox({
           <button
             type="button"
             className={activeFilter === 'all' ? 'active' : ''}
-            onClick={() => setFilter('all')}
+            onClick={(event) => chooseTab(event, 'all')}
             title="Exibir todas as mensagens"
           >
             Todos
           </button>
           {inParty && (
-            <button type="button" className={activeFilter === 'party' ? 'active' : ''}
-              onClick={() => { setFilter('party'); setChannel('party'); }}
-              title="Chat privado do grupo">
+            <button
+              type="button"
+              className={activeFilter === 'party' ? 'active' : ''}
+              onClick={(event) => chooseTab(event, 'party')}
+              title="Chat privado do grupo"
+            >
               Grupo
             </button>
           )}
           <button
             type="button"
             className={filter === 'local' ? 'active' : ''}
-            onClick={() => {
-              setFilter('local');
-              setChannel('local');
-            }}
+            onClick={(event) => chooseTab(event, 'local')}
             title="Exibir e falar no canal local (mapa atual)"
           >
             Local
@@ -155,10 +186,7 @@ export const ChatBox = memo(function ChatBox({
           <button
             type="button"
             className={filter === 'global' ? 'active' : ''}
-            onClick={() => {
-              setFilter('global');
-              setChannel('global');
-            }}
+            onClick={(event) => chooseTab(event, 'global')}
             title="Exibir e falar no canal geral (todo o servidor)"
           >
             Geral
@@ -167,8 +195,12 @@ export const ChatBox = memo(function ChatBox({
         <button
           type="button"
           className="chat-toggle-btn"
-          onClick={() => setMinimized(!minimized)}
+          onClick={(event) => {
+            setMinimized(!minimized);
+            if (event.detail > 0) event.currentTarget.blur();
+          }}
           aria-label={minimized ? 'Expandir chat' : 'Minimizar chat'}
+          aria-expanded={!minimized}
           title={minimized ? 'Expandir chat' : 'Minimizar chat'}
         >
           {minimized ? '▲' : '▼'}
@@ -177,7 +209,12 @@ export const ChatBox = memo(function ChatBox({
 
       {/* Lista de Mensagens */}
       {!minimized && (
-        <div className="chat-body" role="log" aria-live="polite">
+        <div
+          ref={messagesRef}
+          className="chat-body"
+          role="log"
+          aria-live="polite"
+        >
           {filteredMessages.length === 0 ? (
             <div className="chat-empty">Nenhuma mensagem recente.</div>
           ) : (
@@ -191,14 +228,15 @@ export const ChatBox = memo(function ChatBox({
                     ? '[Local]'
                     : m.channel === 'global'
                       ? '[Geral]'
-                      : m.channel === 'party' ? '[Grupo]' : '[Sistema]'}
+                      : m.channel === 'party'
+                        ? '[Grupo]'
+                        : '[Sistema]'}
                 </span>
                 <span className="chat-author">{m.author}:</span>
                 <span className="chat-text">{m.text}</span>
               </div>
             ))
           )}
-          <div ref={messagesEndRef} />
         </div>
       )}
 
@@ -213,28 +251,25 @@ export const ChatBox = memo(function ChatBox({
         <button
           type="button"
           className={`chat-channel-selector ${effectiveChannel}`}
-          onClick={() => {
-            const next = effectiveChannel === 'local' ? 'global'
-              : effectiveChannel === 'global' && inParty ? 'party' : 'local';
-            setChannel(next);
-            if (filter !== 'all') {
-              setFilter(next);
-            }
-          }}
-          title="Alternar canal de envio"
+          onClick={() => inputRef.current?.focus({ preventScroll: true })}
+          aria-label={`Escrever no chat ${channelLabel}`}
+          title={`Escrever no chat ${channelLabel}`}
         >
-          {effectiveChannel === 'local' ? 'Local' : effectiveChannel === 'party' ? 'Grupo' : 'Geral'}
+          {channelLabel}
         </button>
         <input
           ref={inputRef}
           type="text"
           className="chat-input"
+          aria-label="Mensagem do chat"
           value={inputText}
           maxLength={CHAT_MAX_LENGTH}
           placeholder={
-            effectiveChannel === 'party' ? 'Falar com o grupo…' : effectiveChannel === 'global'
-              ? 'Falar no chat Geral... (ou /l para local)'
-              : 'Falar no chat Local... (ou /g para geral)'
+            effectiveChannel === 'party'
+              ? 'Falar com o grupo…'
+              : effectiveChannel === 'global'
+                ? 'Falar no chat Geral... (ou /l para local)'
+                : 'Falar no chat Local... (ou /g para geral)'
           }
           onChange={(e) => setInputText(e.target.value)}
           onFocus={() => {
@@ -247,6 +282,7 @@ export const ChatBox = memo(function ChatBox({
           type="submit"
           className="chat-send-btn"
           disabled={!inputText.trim() || !connection}
+          aria-label="Enviar mensagem"
           title="Enviar mensagem"
         >
           ➤

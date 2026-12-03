@@ -3261,7 +3261,8 @@ footer {
   display: flex;
   flex-direction: column;
   z-index: 45;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: auto;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   overflow: hidden;
 }
 
@@ -3271,14 +3272,11 @@ footer {
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
 }
 
-.hud-chat-box.minimized {
-  width: 220px;
-}
-
 .chat-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 4px;
   padding: 4px 8px;
   background: rgba(8, 16, 13, 0.6);
   border-bottom: 1px solid rgba(84, 115, 77, 0.3);
@@ -3286,6 +3284,7 @@ footer {
 
 .chat-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -3328,6 +3327,7 @@ footer {
 .chat-body {
   height: 130px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
@@ -3424,6 +3424,7 @@ footer {
 
 .chat-input {
   flex: 1;
+  min-width: 0;
   background: rgba(14, 25, 21, 0.9);
   border: 1px solid rgba(84, 115, 77, 0.4);
   border-radius: 4px;

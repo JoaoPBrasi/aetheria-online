@@ -3205,6 +3205,23 @@
 }
 .medieval-hud[data-combat-style='warrior'] .combat-warning { top: 269px; }
 .medieval-hud[data-combat-style='warrior'] .combat-feedback { top: 306px; }
+@media (max-width: 1020px) {
+  .medieval-hud .hud-context:not(:has(.seed-picker)) {
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    width: min(260px, 36vw);
+    min-width: 0;
+    transform: none;
+    overflow-wrap: anywhere;
+  }
+  .medieval-hud .hud-context:not(:has(.seed-picker)) > button {
+    width: 100%;
+    min-width: 0;
+    gap: 5px;
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+}
 @media (max-width: 760px) {
   .medieval-hud[data-combat-style='warrior'] .hud-context { bottom: 76px; }
   .medieval-hud[data-combat-style='warrior'] .combat-warning { top: calc(50% - 185px); }
@@ -3792,7 +3809,7 @@
   .hud-chat-box {
     bottom: max(65px, calc(env(safe-area-inset-bottom) + 55px)) !important;
     left: max(8px, env(safe-area-inset-left)) !important;
-    max-width: min(250px, calc(100vw - 30px)) !important;
+    max-width: min(250px, 57vw) !important;
     z-index: 75 !important;
   }
 
@@ -3841,7 +3858,7 @@
   /* Chat Box em modo vertical: recolhido e discreto */
   .hud-chat-box {
     bottom: max(155px, calc(env(safe-area-inset-bottom) + 145px)) !important;
-    max-width: min(230px, calc(100vw - 20px)) !important;
+    max-width: min(230px, 57vw) !important;
   }
 
   /* Diálogos e modais não extrapolam a viewport vertical */
