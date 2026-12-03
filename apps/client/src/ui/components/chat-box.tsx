@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   type ChatMessage,
+  type ChatSendInput,
   formatChatTimestamp,
   CHAT_MAX_LENGTH,
 } from '@aetheria/shared';
@@ -9,8 +10,10 @@ import type { WorldConnection } from '../../game/networking/world-connection';
 
 export const ChatBox = memo(function ChatBox({
   connection,
+  inParty,
 }: {
   connection: WorldConnection | null;
+  inParty: boolean;
 }) {
   const messages: ChatMessage[] =
     useSyncExternalStore(
@@ -18,8 +21,8 @@ export const ChatBox = memo(function ChatBox({
       () => gameBridge.getSnapshot().chatMessages,
     ) ?? [];
 
-  const [channel, setChannel] = useState<'local' | 'global'>('local');
-  const [filter, setFilter] = useState<'all' | 'local' | 'global'>('all');
+  const [channel, setChannel] = useState<ChatSendInput['channel']>('local');
+  const [filter, setFilter] = useState<'all' | ChatSendInput['channel']>('all');
   const [inputText, setInputText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [minimized, setMinimized] = useState(() => {
@@ -48,9 +51,10 @@ export const ChatBox = memo(function ChatBox({
           active instanceof HTMLElement &&
           active !== inputRef.current &&
           active.closest('input, textarea, select, [contenteditable=true]');
-        if (isEditingOther) return;
+        if (e.defaultPrevented || isEditingOther || (active instanceof HTMLElement && active.closest('button'))) return;
 
         if (document.activeElement === inputRef.current) {
+          e.preventDefault();
           // Envia se já estiver focado
           handleSend();
         } else {
@@ -68,10 +72,11 @@ export const ChatBox = memo(function ChatBox({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [inputText, channel, connection]);
+  }, [inputText, channel, connection, filter, inParty]);
 
-  const effectiveChannel =
-    filter === 'global' ? 'global' : filter === 'local' ? 'local' : channel;
+  const activeFilter = filter === 'party' && !inParty ? 'all' : filter;
+  const selectedChannel = activeFilter === 'all' ? channel : activeFilter;
+  const effectiveChannel = selectedChannel === 'party' && !inParty ? 'local' : selectedChannel;
 
   const handleSend = () => {
     let text = inputText.trim();
@@ -87,6 +92,9 @@ export const ChatBox = memo(function ChatBox({
     } else if (text.startsWith('/l ') || text.startsWith('/local ')) {
       targetChannel = 'local';
       text = text.replace(/^\/(l|local)\s+/, '').trim();
+    } else if (text.startsWith('/p ') || text.startsWith('/grupo ')) {
+      targetChannel = 'party';
+      text = text.replace(/^\/(p|grupo)\s+/, '').trim();
     }
 
     if (!text) {
@@ -106,12 +114,7 @@ export const ChatBox = memo(function ChatBox({
   };
 
   const filteredMessages = messages.filter((msg) => {
-    if (filter === 'all') return true;
-    if (filter === 'local')
-      return msg.channel === 'local' || msg.channel === 'system';
-    if (filter === 'global')
-      return msg.channel === 'global' || msg.channel === 'system';
-    return true;
+    return activeFilter === 'all' || msg.channel === activeFilter || msg.channel === 'system';
   });
 
   return (
@@ -125,12 +128,19 @@ export const ChatBox = memo(function ChatBox({
         <div className="chat-tabs">
           <button
             type="button"
-            className={filter === 'all' ? 'active' : ''}
+            className={activeFilter === 'all' ? 'active' : ''}
             onClick={() => setFilter('all')}
             title="Exibir todas as mensagens"
           >
             Todos
           </button>
+          {inParty && (
+            <button type="button" className={activeFilter === 'party' ? 'active' : ''}
+              onClick={() => { setFilter('party'); setChannel('party'); }}
+              title="Chat privado do grupo">
+              Grupo
+            </button>
+          )}
           <button
             type="button"
             className={filter === 'local' ? 'active' : ''}
@@ -181,7 +191,7 @@ export const ChatBox = memo(function ChatBox({
                     ? '[Local]'
                     : m.channel === 'global'
                       ? '[Geral]'
-                      : '[Sistema]'}
+                      : m.channel === 'party' ? '[Grupo]' : '[Sistema]'}
                 </span>
                 <span className="chat-author">{m.author}:</span>
                 <span className="chat-text">{m.text}</span>
@@ -204,15 +214,16 @@ export const ChatBox = memo(function ChatBox({
           type="button"
           className={`chat-channel-selector ${effectiveChannel}`}
           onClick={() => {
-            const next = effectiveChannel === 'local' ? 'global' : 'local';
+            const next = effectiveChannel === 'local' ? 'global'
+              : effectiveChannel === 'global' && inParty ? 'party' : 'local';
             setChannel(next);
             if (filter !== 'all') {
               setFilter(next);
             }
           }}
-          title="Clique para alternar o canal de envio (Local / Geral)"
+          title="Alternar canal de envio"
         >
-          {effectiveChannel === 'local' ? 'Local' : 'Geral'}
+          {effectiveChannel === 'local' ? 'Local' : effectiveChannel === 'party' ? 'Grupo' : 'Geral'}
         </button>
         <input
           ref={inputRef}
@@ -221,7 +232,7 @@ export const ChatBox = memo(function ChatBox({
           value={inputText}
           maxLength={CHAT_MAX_LENGTH}
           placeholder={
-            effectiveChannel === 'global'
+            effectiveChannel === 'party' ? 'Falar com o grupo…' : effectiveChannel === 'global'
               ? 'Falar no chat Geral... (ou /l para local)'
               : 'Falar no chat Local... (ou /g para geral)'
           }

@@ -29,6 +29,7 @@ import {
   skillsForClass, isRogueSkill,
   type SkillId,
   type FoodId,
+  type PartyCommand,
 } from '@aetheria/shared';
 import { gameBridge } from '../../game/managers/game-bridge';
 import type { WorldConnection } from '../../game/networking/world-connection';
@@ -55,6 +56,7 @@ import { SeedPicker } from './seed-picker';
 import { CharacterSheet } from './character-sheet';
 import { usePanelLayout } from './panel-layout';
 import { TalentPanel } from './talent-panel';
+import { PartyFrames, PartyInviteNotice, PartyPanel } from './party-panel';
 import { CharacterIdentityPanel } from './character-identity-panel';
 import { CharacterStatusPanel } from './character-status-panel';
 import { MobileControls } from './mobile-controls';
@@ -102,6 +104,7 @@ export function GameHud({
     | 'crafting'
     | 'dialogue'
     | 'quests'
+    | 'party'
     | 'audio'
     | 'shop'
     | null
@@ -130,6 +133,7 @@ export function GameHud({
   const [seedPlotId, setSeedPlotId] = useState<string>();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const sendParty = (command: PartyCommand) => connection?.sendParty(command);
   const [skillCooldowns, setSkillCooldowns] = useState<
     Partial<Record<SkillId, number>>
   >({});
@@ -625,7 +629,7 @@ export function GameHud({
         return;
       if (e.repeat) return;
       const k = e.key.toLowerCase();
-      if (panel === 'talents' && k === ' ' &&
+      if ((panel === 'talents' || panel === 'party') && k === ' ' &&
           e.target instanceof HTMLElement && e.target.closest('button')) return;
       const warriorState = gameBridge.getSnapshot();
       if (!panel && !e.ctrlKey && !e.altKey && !e.metaKey && warriorState.gameplay?.class === 'warrior') {
@@ -698,6 +702,7 @@ export function GameHud({
         k === 'h' ||
         k === 'n' ||
         k === 'j' ||
+        (k === 'p' && !e.ctrlKey && !e.altKey && !e.metaKey) ||
         k === 'o'
       ) {
         e.preventDefault();
@@ -716,7 +721,7 @@ export function GameHud({
                     ? 'talents'
                     : k === 'j'
                       ? 'quests'
-                      : 'audio';
+                      : k === 'p' ? 'party' : 'audio';
         setPanel((p) => {
           const res = p === next ? null : next;
           audioManager.playSfx(res ? 'ui_open' : 'ui_close');
@@ -799,6 +804,7 @@ export function GameHud({
           foodBuff={s.foodBuff}
           foodBuffUntil={s.foodBuffUntil}
         />
+        {s.partyState?.party && <PartyFrames party={s.partyState.party} selfId={s.selfSessionId} />}
       </div>
       <Minimap
         objective={guide?.mapMarker}
@@ -976,6 +982,12 @@ export function GameHud({
             <span>PAINÉIS & ATALHOS</span>
           </div>
           <div className="hud-menu-popover-list">
+            <button type="button" aria-label="Abrir grupo" aria-expanded={panel === 'party'}
+              onClick={() => { setMenuOpen(false); setPanel((p) => p === 'party' ? null : 'party'); }}>
+              <span className="item-icon" aria-hidden="true">♟</span>
+              <span className="item-text">Grupo</span>
+              <kbd>P</kbd>
+            </button>
             <button type="button" onClick={() => {
               setPanel(characterPanel ? panel : 'bag');
               layout.setEditing(true);
@@ -1114,24 +1126,21 @@ export function GameHud({
           {s.motion === 'walking' ? 'Andando' : 'Parado'}
         </span>
       </div>
-      <div className="hud-party" data-testid="nearby-players">
-        {s.nearby?.map((p) => (
-          <span key={p.name} data-x={Math.round(p.x)} data-y={Math.round(p.y)}>
-            {p.name}
-          </span>
-        ))}
-      </div>
-      <ChatBox connection={connection} />
+      {s.partyState?.invite && <PartyInviteNotice invite={s.partyState.invite}
+        now={s.worldTime ?? Date.now()} onCommand={sendParty} />}
+      {s.partyError && panel !== 'party' && <div className="hud-toast" role="alert">{s.partyError}</div>}
+      <ChatBox connection={connection} inParty={!!s.partyState?.party} />
       {panel === 'audio' && <AudioModal onClose={() => setPanel(null)} />}
       {panel && showModal && (
         <div
-          className={`hud-modal ${characterPanel ? 'character-window ' + panel + '-window' : panel === 'quests' ? 'quest-journal-window' : ''}`}
+          className={`hud-modal ${characterPanel ? 'character-window ' + panel + '-window' : panel === 'quests' ? 'quest-journal-window' : panel === 'party' ? 'party-window' : ''}`}
           style={layout.style}
           role="dialog"
           aria-modal="true"
           aria-label={
             panel === 'talents'
               ? 'Talentos'
+              : panel === 'party' ? 'Grupo'
               : panel === 'bag'
                 ? 'Mochila'
                 : panel === 'equipment'
@@ -1172,6 +1181,7 @@ export function GameHud({
                 EXPLORADOR /{' '}
                 {panel === 'talents'
                   ? 'TALENTOS'
+                  : panel === 'party' ? 'GRUPO'
                   : panel === 'skills'
                     ? 'OFÍCIOS'
                     : panel === 'farm'
@@ -1231,6 +1241,12 @@ export function GameHud({
                 error={s.gameplayError ?? undefined}
               />
             )
+          ) : panel === 'party' ? (
+            <>
+              {s.partyError && <p className="party-panel-error" role="alert">{s.partyError}</p>}
+              <PartyPanel party={s.partyState?.party} players={s.partyPlayers ?? []}
+                selfId={s.selfSessionId} onCommand={sendParty} />
+            </>
           ) : panel === 'quests' ? (
             <QuestJournal
               quests={s.quests ?? []}

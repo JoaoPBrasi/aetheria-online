@@ -62,7 +62,20 @@ export class GameplayService {
   private skillCooldowns = new Map<string, Map<SkillId, number>>();
   readonly forage = new ForageManager();
   readonly monstersManager = new MonsterManager();
+  partyAllies?: (characterId: string, at: { x: number; y: number }) => string[];
+  partyRewards?: (allies: string[]) => void;
   constructor(private repository: GameplayRepository) {}
+  private async commitCombat(
+    at: { x: number; y: number } | undefined,
+    ...args: Parameters<GameplayRepository['execute']>
+  ) {
+    const reward = args[2];
+    const allies = at && reward ? this.partyAllies?.(args[0], at) ?? [] : [];
+    if (reward && allies.length) args[2] = { ...reward, allies };
+    const snapshot = await this.repository.execute(...args);
+    if (allies.length) this.partyRewards?.(allies);
+    return snapshot;
+  }
   async resources(): Promise<ResourceStates> {
     const trees = await this.repository.growingTrees();
     const now = Date.now();
@@ -139,7 +152,7 @@ export class GameplayService {
       const amount = Math.min(damage, target.health);
       const lethal = amount >= target.health;
       // A mesma transação dos golpes antigos concede saque, XP e progresso de missão.
-      const snapshot = lethal ? await this.repository.execute(id,
+      const snapshot = lethal ? await this.commitCombat(target, id,
         { id: crypto.randomUUID(), revision: equipment.revision, kind: 'attack', targetId: target.id },
         { item: target.drop.itemId, quantity: target.drop.quantity, profession: 'warrior',
           xp: target.xp, monster: target.kind, weapon }, origin,
@@ -258,7 +271,8 @@ export class GameplayService {
               }
             : undefined;
           const amount = Math.min(damage, monster.health);
-          const snapshot = await this.repository.execute(
+          const snapshot = await this.commitCombat(
+            monster,
             id,
             action,
             reward,
@@ -460,7 +474,8 @@ export class GameplayService {
               }
             : undefined;
           const amount = Math.min(damage, monster.health);
-          const snapshot = await this.repository.execute(
+          const snapshot = await this.commitCombat(
+            monster,
             id,
             action,
             reward,
@@ -701,7 +716,8 @@ export class GameplayService {
         next.stealthUntil = now + ROGUE_CONFIG.stealthDurationMs;
       }
       // A confirmação no banco precede qualquer efeito sobre o mundo.
-      const result = await this.repository.execute(
+      const result = await this.commitCombat(
+        strike?.kind === 'strike' ? strike : undefined,
         id,
         action,
         reward,
@@ -778,7 +794,8 @@ export class GameplayService {
                   weapon: poison.weapon,
                 }
               : undefined;
-            const result = await this.repository.execute(
+            const result = await this.commitCombat(
+              monster,
               poison.ownerId,
               {
                 kind: 'attack',

@@ -20,6 +20,7 @@ import {
   activeFoodBuff,
   isFoodBuff,
   ChatSendSchema,
+  PartyCommandSchema,
   CHAT_COOLDOWN_MS,
   type ChatMessage,
   type CombatFeedback,
@@ -37,6 +38,9 @@ import type { PresenceRegistry } from '../services/presence-registry.js';
 import { AppError } from '../services/errors.js';
 import type { GameplayService } from '../services/gameplay-service.js';
 import { WorldWarriorCombat } from '../services/world-warrior-combat.js';
+import { PartyError, PartyManager } from '../services/party-manager.js';
+const PARTY_REWARD_RANGE = 320;
+
 export class WorldRoom extends Room<{
   state: WorldState;
   client: Client<{ auth: CharacterSummary }>;
@@ -51,6 +55,13 @@ export class WorldRoom extends Room<{
   private eating = new Set<string>();
   private mageBarriers = new Map<string, { remaining: number; until: number }>();
   private lastChat = new Map<string, number>();
+  private lastPartyCommand = new Map<string, number>();
+  private partyStates = new Map<string, string>();
+  private parties = new PartyManager((sessionId) => {
+    const player = this.state?.players.get(sessionId);
+    return player && { sessionId, name: player.name, connected: player.connected,
+      health: player.health, maxHealth: player.maxHealth };
+  });
   private pendingSaves = new Map<
     string,
     { x: number; y: number; direction: string }
@@ -70,6 +81,25 @@ export class WorldRoom extends Room<{
     super();
   }
   onCreate() {
+    this.gameplay.partyAllies = (characterId, at) => {
+      const actor = [...this.state.players].find(([, player]) => player.characterId === characterId && player.connected);
+      if (!actor) return [];
+      return this.parties.memberIds(actor[0]).flatMap((sessionId) => {
+        const ally = this.state.players.get(sessionId);
+        return ally && ally.characterId !== characterId && ally.connected && ally.health > 0 &&
+          Math.hypot(ally.x - at.x, ally.y - at.y) <= PARTY_REWARD_RANGE ? [ally.characterId] : [];
+      });
+    };
+    this.gameplay.partyRewards = (allies) => {
+      for (const [sessionId, player] of this.state.players)
+        if (player.connected && allies.includes(player.characterId)) {
+          void Promise.all([this.gameplay.sync(player.characterId), this.gameplay.quests(player.characterId)])
+            .then(([gameplay, quests]) => {
+              this.clients.find(client => client.sessionId === sessionId)?.send('partyReward', { gameplay, quests });
+            })
+            .catch(() => undefined);
+        }
+    };
     this.gameplay.rogueFeedback = (event) => {
       if (event.phase === 'start') {
         for (const [sessionId, player] of this.state.players) if (player.characterId === event.actorId) {
@@ -90,6 +120,7 @@ export class WorldRoom extends Room<{
       this.lastSync.set(client.sessionId, Date.now());
       const p = this.state.players.get(client.sessionId);
       if (!p?.connected) return;
+      client.send('partyState', this.parties.stateFor(client.sessionId));
       try {
         client.send('gameplay', await this.gameplay.sync(p.characterId));
         client.send('resources', await this.gameplay.resources());
@@ -100,6 +131,26 @@ export class WorldRoom extends Room<{
       } catch {
         client.send('gameplayError', 'Banco indisponível. Tente novamente.');
       }
+    });
+    this.onMessage('party', (client, raw: unknown) => {
+      const id = client.sessionId;
+      if (!this.state.players.get(id)?.connected) return;
+      const now = Date.now();
+      if (now - (this.lastPartyCommand.get(id) ?? 0) < 200) return;
+      this.lastPartyCommand.set(id, now);
+      const parsed = PartyCommandSchema.safeParse(raw);
+      if (!parsed.success) {
+        client.send('partyError', 'Comando de grupo inválido.');
+        return;
+      }
+      try {
+        this.parties.command(id, parsed.data, now);
+        if (parsed.data.kind === 'invite')
+          client.send('partyFeedback', 'Convite enviado.');
+      } catch (error) {
+        client.send('partyError', error instanceof PartyError ? error.message : 'Não foi possível atualizar o grupo.');
+      }
+      this.publishParties(now);
     });
     this.onMessage('chat', (client, raw: unknown) => {
       const p = this.state.players.get(client.sessionId);
@@ -124,6 +175,11 @@ export class WorldRoom extends Room<{
         return;
       }
 
+      const group = parsed.data.channel === 'party' ? this.parties.memberIds(client.sessionId) : [];
+      if (parsed.data.channel === 'party' && !group.length) {
+        client.send('partyError', 'Entre em um grupo para usar esse canal.');
+        return;
+      }
       this.lastChat.set(client.sessionId, now);
 
       const message: ChatMessage = {
@@ -145,7 +201,7 @@ export class WorldRoom extends Room<{
       } else {
         for (const clientItem of this.clients) {
           const clientPlayer = this.state.players.get(clientItem.sessionId);
-          if (clientPlayer?.connected) {
+          if (clientPlayer?.connected && (message.channel !== 'party' || group.includes(clientItem.sessionId))) {
             clientItem.send('chat', message);
           }
         }
@@ -572,8 +628,21 @@ export class WorldRoom extends Room<{
       if (monsterBroadcastCounter % 20 === 0) this.restoreAtCamp();
       if (monsterBroadcastCounter % 2 === 0) {
         this.publishMonsters();
+        this.parties.expire(now);
+        this.publishParties(now);
       }
     }, 50);
+  }
+  private publishParties(now = Date.now()) {
+    for (const client of this.clients) {
+      const id = client.sessionId;
+      if (!this.state.players.get(id)?.connected) continue;
+      const state = this.parties.stateFor(id, now);
+      const key = JSON.stringify(state);
+      if (this.partyStates.get(id) === key) continue;
+      this.partyStates.set(id, key);
+      client.send('partyState', state);
+    }
   }
   private publishMonsters() {
     const snapshot = this.gameplay.monsters();
@@ -718,6 +787,9 @@ export class WorldRoom extends Room<{
     }
   }
   async onLeave(client: Client) {
+    this.parties.remove(client.sessionId);
+    this.lastPartyCommand.delete(client.sessionId);
+    this.partyStates.delete(client.sessionId);
     this.warriorCombat.delete(client.sessionId);
     this.warriorStatus.delete(client.sessionId);
     this.warriorLimits.delete(client.sessionId);
@@ -731,6 +803,7 @@ export class WorldRoom extends Room<{
     if (player) {
       this.gameplay.cancelRogue(player.characterId, 'Saiu da vila.');
       player.connected = false;
+      this.publishParties();
       this.characterStats.delete(player.characterId);
       this.pendingSaves.set(player.characterId, {
         x: player.x,
@@ -751,6 +824,7 @@ export class WorldRoom extends Room<{
     )
       return;
     player.connected = false;
+    this.publishParties();
     player.warriorGuarding = false;
     this.warriorCombat.get(client.sessionId)?.cancel();
     this.inputs.get(client.sessionId)?.clear();
@@ -764,6 +838,8 @@ export class WorldRoom extends Room<{
   onReconnect(client: Client) {
     const player = this.state.players.get(client.sessionId);
     if (player) player.connected = true;
+    this.partyStates.delete(client.sessionId);
+    this.publishParties();
     this.warriorStatus.delete(client.sessionId);
     this.inputs.get(client.sessionId)?.clear();
   }

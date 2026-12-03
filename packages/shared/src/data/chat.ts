@@ -7,7 +7,7 @@ export const CHAT_MAX_LENGTH = 120;
 export const CHAT_COOLDOWN_MS = 600;
 export const CHAT_BUBBLE_DURATION_MS = 5000;
 
-export const CHAT_CHANNELS = ['local', 'global', 'system'] as const;
+export const CHAT_CHANNELS = ['local', 'global', 'party', 'system'] as const;
 export type ChatChannel = (typeof CHAT_CHANNELS)[number];
 
 export interface ChatMessage {
@@ -24,7 +24,7 @@ export interface ChatMessage {
 }
 
 export const ChatSendSchema = z.object({
-  channel: z.enum(['local', 'global']),
+  channel: z.enum(['local', 'global', 'party']),
   text: z
     .string()
     .trim()

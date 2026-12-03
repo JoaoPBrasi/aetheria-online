@@ -82,6 +82,7 @@ export class GameplayRepository {
       xp?: number;
       monster?: MonsterKind;
       weapon?: ItemId;
+      allies?: readonly string[];
     },
     position?: Position,
     gatherNode?: ResourceDefinition,
@@ -90,7 +91,10 @@ export class GameplayRepository {
   ): Promise<GameplaySnapshot> {
     let commitConsumption: (() => void) | undefined;
     const result = await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Character" WHERE "id"=${characterId}::uuid FOR UPDATE`;
+      const allies = [...new Set(reward?.allies)].filter(id => id !== characterId);
+      // Dois abates simultâneos do mesmo grupo adquirem os bloqueios na mesma ordem.
+      for (const id of [characterId, ...allies].sort())
+        await tx.$queryRaw`SELECT "id" FROM "Character" WHERE "id"=${id}::uuid FOR UPDATE`;
       const c = await tx.character.findUniqueOrThrow({
         where: { id: characterId },
         include: {
@@ -511,6 +515,18 @@ export class GameplayRepository {
             1,
             { monsterId: action.targetId ?? '', weapon: reward.weapon },
           );
+          const totalXp = reward.xp ?? 30;
+          const xpPerAlly = Math.floor(totalXp / (allies.length + 1));
+          for (const ally of allies) {
+            await tx.characterSkill.upsert({
+              where: { characterId_profession: { characterId: ally, profession: 'warrior' } },
+              create: { characterId: ally, profession: 'warrior', xp: xpPerAlly },
+              update: { xp: { increment: xpPerAlly } },
+            });
+            await advanceQuests(tx, ally, 'defeat', reward.monster ?? 'slime', 1,
+              { monsterId: action.targetId ?? '' });
+            await tx.character.update({ where: { id: ally }, data: { revision: { increment: 1 } } });
+          }
           const trained = await tx.characterSkill.update({
             where: {
               characterId_profession: {
@@ -518,7 +534,7 @@ export class GameplayRepository {
                 profession: 'warrior',
               },
             },
-            data: { xp: { increment: reward.xp ?? 30 } },
+            data: { xp: { increment: totalXp - xpPerAlly * allies.length } },
           });
           skills.set(trained.profession, trained.xp);
           changed = true;

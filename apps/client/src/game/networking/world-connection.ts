@@ -8,6 +8,10 @@ import {
   type CombatFeedback,
   type WorldWarriorMotion,
   type WorldWarriorStatus,
+  type PartyCommand,
+  type PartyState,
+  type ChatSendInput,
+  type CharacterQuestState,
 } from '@aetheria/shared';
 import { gameBridge } from '../managers/game-bridge';
 import { request, RequestError } from './api';
@@ -33,7 +37,12 @@ export class WorldConnection {
     if (gameBridge.getSnapshot().status === 'connected')
       this.room?.send('sync');
   }
-  sendChat(text: string, channel: 'local' | 'global' = 'local') {
+  sendParty(command: PartyCommand) {
+    if (gameBridge.getSnapshot().status !== 'connected') return;
+    gameBridge.update({ partyError: null });
+    this.room?.send('party', command);
+  }
+  sendChat(text: string, channel: ChatSendInput['channel'] = 'local') {
     if (this.disposed || gameBridge.getSnapshot().status !== 'connected')
       return;
     this.room?.send('chat', { text, channel });
@@ -83,6 +92,10 @@ export class WorldConnection {
       combatText: undefined,
       combatAt: undefined,
       warriorCombat: undefined,
+      partyState: undefined,
+      partyError: null,
+      partyPlayers: undefined,
+      selfSessionId: undefined,
     });
     try {
       const reservation = (await request(
@@ -102,6 +115,23 @@ export class WorldConnection {
       room.reconnection.maxRetries = 12;
       room.reconnection.maxDelay = 2000;
       this.room = room;
+      room.onMessage('partyState', (partyState: PartyState) => {
+        if (!this.disposed) gameBridge.update({ partyState, selfSessionId: room.sessionId });
+      });
+      room.onMessage('partyError', (partyError: string) => {
+        if (!this.disposed) gameBridge.update({ partyError });
+      });
+      room.onMessage('partyFeedback', (feedback: string) => {
+        if (!this.disposed) gameBridge.update({ partyError: null, feedback, feedbackAt: Date.now() });
+      });
+      room.onMessage('partyReward', ({ gameplay, quests }: {
+        gameplay: GameplaySnapshot; quests: CharacterQuestState[];
+      }) => {
+        const current = gameBridge.getSnapshot().gameplay;
+        if (this.disposed || !current || current.characterId !== gameplay.characterId ||
+            current.revision >= gameplay.revision) return;
+        gameBridge.update({ gameplay, quests });
+      });
       room.onMessage('warriorMotion', (motion: WorldWarriorMotion) => {
         if (!this.disposed) gameBridge.warriorMotion?.(motion, motion.sessionId === room.sessionId);
       });
@@ -306,6 +336,9 @@ export class WorldConnection {
         if (!this.disposed)
           gameBridge.update({
             players: state.players.size,
+            selfSessionId: room.sessionId,
+            partyPlayers: [...state.players].flatMap(([sessionId, player]) =>
+              player.connected ? [{ sessionId, name: player.name }] : []),
             health: self?.health ?? 100,
             maxHealth: self?.maxHealth ?? 100,
             energy: self?.energy ?? 100,
@@ -331,6 +364,8 @@ export class WorldConnection {
           gameBridge.update({
             status: 'offline',
             warriorCombat: undefined,
+            partyState: undefined,
+            partyPlayers: undefined,
             players: 0,
             error: 'Conexão encerrada. Entre novamente na vila.',
           });

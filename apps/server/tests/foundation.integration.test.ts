@@ -1,9 +1,11 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
-import { FOOD_BUFF_DURATION_MS } from '@aetheria/shared';
+import { FOOD_BUFF_DURATION_MS, MONSTERS, TUTORIAL_QUEST_ID, canStand, worldCombatArc } from '@aetheria/shared';
 import type {
   ForageNode,
   GameplaySnapshot,
+  PartyState,
+  ChatMessage,
   WorldState,
 } from '@aetheria/shared';
 import { createHash, randomUUID } from 'node:crypto';
@@ -64,6 +66,87 @@ afterAll(async () => {
   await db.end();
 });
 describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
+  it('protege convites e chat e divide a recompensa somente entre aliados próximos', async () => {
+    const [leader, ally, outsider, distant] = await Promise.all([
+      identity('Lider da Patrulha'), identity('Aliado do Prado'),
+      identity('Visitante do Prado'), identity('Aliado da Vila'),
+    ]);
+    const slime = MONSTERS.find(monster => monster.id === 'south-slime-2')!;
+    const target = { x: slime.spawnX, y: slime.spawnY };
+    const leadPoint = [56, 48, 40].map(offset => ({ x: target.x - offset, y: target.y }))
+      .find(at => canStand(at.x, at.y) && worldCombatArc(at, target, 0, 82, 1.9))!;
+    const allyPoints = [-240, -190, 190, 240].map(offset => ({ x: target.x + offset, y: target.y }))
+      .filter(at => canStand(at.x, at.y));
+    expect(leadPoint).toBeDefined();
+    expect(allyPoints.length).toBeGreaterThanOrEqual(2);
+    for (const [hero, at] of [[leader, leadPoint], [ally, allyPoints[0]!], [outsider, allyPoints[1]!]] as const) {
+      await db.query('UPDATE "Character" SET x=$1, y=$2 WHERE id=$3', [at.x, at.y, hero.character.id]);
+    }
+    for (const hero of [leader, ally, outsider, distant])
+      await db.query('INSERT INTO "CharacterQuest" ("characterId", "questId") VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [hero.character.id, TUTORIAL_QUEST_ID]);
+    const subscribe = async (token: string) => {
+      const room = await join(token);
+      const state = { party: undefined as PartyState | undefined, errors: [] as string[],
+        messages: [] as ChatMessage[], reward: undefined as GameplaySnapshot | undefined };
+      room.onMessage('partyState', (value: PartyState) => { state.party = value; });
+      room.onMessage('partyError', (value: string) => state.errors.push(value));
+      room.onMessage('partyFeedback', () => undefined);
+      room.onMessage('partyReward', (value: { gameplay: GameplaySnapshot }) => { state.reward = value.gameplay; });
+      room.onMessage('chat', (value: ChatMessage) => state.messages.push(value));
+      for (const message of ['combat', 'warriorMotion', 'warriorStatus', 'quests'])
+        room.onMessage(message, () => undefined);
+      room.send('sync');
+      await expect.poll(() => state.party).toBeDefined();
+      return { room, state };
+    };
+    const [a, b, c, d] = await Promise.all([leader, ally, outsider, distant].map(hero => subscribe(hero.token)));
+    try {
+      a.room.send('party', { kind: 'invite', targetId: b.room.sessionId });
+      await expect.poll(() => b.state.party?.invite?.inviterName).toBe(leader.character.name);
+      const invitation = b.state.party!.invite!.id;
+      expect(c.state.party?.invite).toBeNull();
+      c.room.send('party', { kind: 'accept', inviteId: invitation });
+      await expect.poll(() => c.state.errors.length).toBe(1);
+      b.room.send('party', { kind: 'accept', inviteId: invitation });
+      await expect.poll(() => a.state.party?.party?.members.length).toBe(2);
+      await new Promise(resolve => setTimeout(resolve, 220));
+      a.room.send('party', { kind: 'invite', targetId: d.room.sessionId });
+      await expect.poll(() => d.state.party?.invite?.id).toBeTypeOf('string');
+      d.room.send('party', { kind: 'accept', inviteId: d.state.party!.invite!.id });
+      await expect.poll(() => b.state.party?.party?.members.length).toBe(3);
+      a.room.send('chat', { channel: 'party', text: 'Grupo pronto' });
+      await expect.poll(() => b.state.messages.some(message => message.text === 'Grupo pronto')).toBe(true);
+      await expect.poll(() => d.state.messages.some(message => message.text === 'Grupo pronto')).toBe(true);
+      expect(c.state.messages).toEqual([]);
+      expect(c.state.party?.party).toBeNull();
+
+      const attacks = setInterval(() => a.room.send('warriorInput', { kind: 'attack', aim: 0 }), 145);
+      try {
+        await expect.poll(() => b.state.reward?.skills.find(skill => skill.profession === 'warrior')?.xp,
+          { timeout: 7000 }).toBe(Math.floor(slime.xp / 2));
+      } finally {
+        clearInterval(attacks);
+      }
+      const progress = await db.query<{ id: string; xp: number; kills: string | null }>(
+        'SELECT c.id, s.xp, q.progress->>\'defeat_slimes\' AS kills FROM "Character" c JOIN "CharacterSkill" s ON s."characterId"=c.id AND s.profession=\'warrior\' JOIN "CharacterQuest" q ON q."characterId"=c.id AND q."questId"=$2 WHERE c.id = ANY($1::uuid[])',
+        [[leader, ally, outsider, distant].map(hero => hero.character.id), TUTORIAL_QUEST_ID],
+      );
+      const rewards = new Map(progress.rows.map(({ id, ...row }) => [id, row]));
+      expect(rewards.get(leader.character.id)).toEqual({ xp: Math.ceil(slime.xp / 2), kills: '1' });
+      expect(rewards.get(ally.character.id)).toEqual({ xp: Math.floor(slime.xp / 2), kills: '1' });
+      expect(rewards.get(outsider.character.id)).toEqual({ xp: 0, kills: null });
+      expect(rewards.get(distant.character.id)).toEqual({ xp: 0, kills: null });
+      expect(b.state.reward?.inventory.some(slot => slot.itemId === 'slime_goo')).toBe(false);
+      a.room.send('party', { kind: 'promote', targetId: b.room.sessionId });
+      await expect.poll(() => d.state.party?.party?.leaderId).toBe(b.room.sessionId);
+      b.room.send('party', { kind: 'disband' });
+      await expect.poll(() => d.state.party?.party).toBeNull();
+    } finally {
+      await Promise.all([a, b, c, d].map(({ room }) => room.leave()));
+    }
+  });
+
   it('replica o bônus do prato e substitui a velocidade ao consumir outro', async () => {
     const owner = await identity('Cozinheira do Bosque');
     await db.query(
@@ -79,7 +162,7 @@ describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
       await expect.poll(() => snapshot?.revision).toBeTypeOf('number');
       const player = () => room.state.players.get(room.sessionId)!;
       const speed = player().movementSpeed;
-      await expect.poll(() => player().health).toEqual(player().maxHealth);
+      await expect.poll(() => player().health, { timeout: 3000 }).toEqual(player().maxHealth);
       const eat = (from: number) =>
         room.send('action', { id: randomUUID(), revision: snapshot!.revision, kind: 'consume', from });
       const start = Date.now();

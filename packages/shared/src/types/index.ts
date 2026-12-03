@@ -35,6 +35,10 @@ export interface GameSnapshot {
   farmTarget?: string;
   quests?: import('../data/quests.js').CharacterQuestState[];
   chatMessages?: import('../data/chat.js').ChatMessage[];
+  partyState?: import('../data/party.js').PartyState;
+  partyError?: string | null;
+  selfSessionId?: string;
+  partyPlayers?: { sessionId: string; name: string }[];
   currentTargetId?: string | null;
   status: ConnectionStatus;
   players: number;
