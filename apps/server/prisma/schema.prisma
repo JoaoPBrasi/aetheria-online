@@ -49,6 +49,7 @@ model Character {
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   inventory         InventorySlot[]
+  pendingLoot       PendingLoot[]
   skills            CharacterSkill[]
   equipment         CharacterEquipment[]
   plots             FarmPlot[]
@@ -82,8 +83,18 @@ model GameActionReceipt {
   actionId    String    @db.Uuid
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   createdAt   DateTime  @default(now())
+  partyLootRolls Json   @default("[]")
 
   @@id([characterId, actionId])
+}
+
+model PendingLoot {
+  characterId String    @db.Uuid
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  itemId      String
+  quantity    Int
+
+  @@id([characterId, itemId])
 }
 
 model CharacterSkill {

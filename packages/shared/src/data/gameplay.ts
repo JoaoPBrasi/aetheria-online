@@ -98,6 +98,7 @@ export interface GameplaySnapshot {
   revision: number;
   gold: number;
   inventory: Slot[];
+  pendingLoot?: { itemId: ItemId; quantity: number }[];
   equipment: { slot: string; itemId: ItemId }[];
   skills: { profession: string; xp: number }[];
   talents?: TalentRanks;

@@ -64,6 +64,7 @@ O orquestrador acionará automaticamente:
 
 #### ⚔️ Épico B: Perigos, Áreas Hostis e Combate
 - [x] **Grupos em Brumavale:** convite, liderança, chat privado, barras de vida e XP e crédito de abate compartilhados. Ver [Grupos em Brumavale](docs/party.md).
+  - Saque comum distribuído por unidade em rodízio, dados configuráveis para equipamentos e raros, e reserva pessoal para prêmios com mochila cheia.
 - [x] **Especializações do Guerreiro, etapa inicial:** ramo ativo, barra Q/E/F, habilidades dos níveis 1 e 4 e modificador Retardante no nível 2.
 - [ ] **Especializações do Guerreiro, níveis 6 a 20:** implementar e balancear as 24 habilidades restantes e os modificadores de quebra de guarda, atordoamento e derrubada. Ver [Especializações do Guerreiro](docs/warrior-specializations.md).
 - [ ] **B1 — Dano de Fogo na Fogueira Orc (*Bonfire*):**

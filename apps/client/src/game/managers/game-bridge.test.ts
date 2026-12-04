@@ -24,6 +24,23 @@ it('registra ganhos confirmados uma vez e ignora itens que só foram equipados',
   ]);
 });
 
+it('registra o saque reservado sem duplicar o ganho na entrega à mochila', () => {
+  const bridge = new GameBridge();
+  const initial: GameplaySnapshot = {
+    characterId: 'heroi', revision: 1, gold: 50, skills: [], inventory: [], equipment: [],
+  };
+  bridge.update({ gameplay: initial });
+  bridge.update({ gameplay: {
+    ...initial, revision: 2, pendingLoot: [{ itemId: 'forest_amulet', quantity: 1 }],
+  } });
+  bridge.update({ gameplay: {
+    ...initial, revision: 3, inventory: [{ index: 0, itemId: 'forest_amulet', quantity: 1 }],
+  } });
+  expect(bridge.getSnapshot().activityLog?.map(({ text }) => text)).toEqual([
+    `+1 ${ITEMS.forest_amulet.name} (1 em reserva)`,
+  ]);
+});
+
 describe('GameBridge - Sistema de Cast e Canalização', () => {
   let bridge: GameBridge;
 

@@ -2,6 +2,14 @@ import type { Database } from '../database/client.js';
 import { QuestRepository, advanceQuests } from './quest-repository.js';
 import { persistInventory } from './inventory-persistence.js';
 import {
+  awardCombatLoot,
+  deliverPendingLoot,
+  persistPendingLoot,
+  type LootRecipient,
+  type PartyLootOutcome,
+  type PartyLootPlan,
+} from './combat-loot.js';
+import {
   addItem,
   attributeBonuses,
   availableAttributePoints,
@@ -85,6 +93,7 @@ export class GameplayRepository {
       monster?: MonsterKind;
       weapon?: ItemId;
       allies?: readonly string[];
+      loot?: PartyLootPlan;
     },
     position?: Position,
     gatherNode?: ResourceDefinition,
@@ -92,6 +101,7 @@ export class GameplayRepository {
     rogueCommit?: RogueState,
   ): Promise<GameplaySnapshot> {
     let commitConsumption: (() => void) | undefined;
+    let committedLoot: PartyLootOutcome | undefined;
     const result = await this.db.$transaction(async (tx) => {
       const allies = [...new Set(reward?.allies)].filter(id => id !== characterId);
       // Dois abates simultâneos do mesmo grupo adquirem os bloqueios na mesma ordem.
@@ -101,6 +111,7 @@ export class GameplayRepository {
         where: { id: characterId },
         include: {
           inventory: { orderBy: { index: 'asc' } },
+          pendingLoot: { orderBy: { itemId: 'asc' } },
           equipment: true,
           skills: { orderBy: { profession: 'asc' } },
         },
@@ -125,6 +136,7 @@ export class GameplayRepository {
           itemId: s.itemId as ItemId,
           quantity: s.quantity,
         })),
+        pendingLoot: c.pendingLoot.map(({ itemId, quantity }) => ({ itemId: itemId as ItemId, quantity })),
         equipment: c.equipment.map((s) => ({
           slot: s.slot,
           itemId: s.itemId as ItemId,
@@ -143,6 +155,7 @@ export class GameplayRepository {
       if (action && action.revision !== c.revision && !serverAttack)
         throw new Error('Estado desatualizado. Tente novamente.');
       let slots = initial.inventory.map((slot) => ({ ...slot }));
+      let pendingLoot = initial.pendingLoot.map((item) => ({ ...item }));
       const { talents, attributes } = initial;
       const skills = new Map(
         initial.skills.map((skill) => [skill.profession, skill.xp]),
@@ -202,7 +215,7 @@ export class GameplayRepository {
           /* A full bag can claim its kit later; never block entry. */
         }
       }
-      if (!action && !position && !changed && !rogueCommit) return initial;
+      if (!action && !position && !changed && !rogueCommit && !pendingLoot.length) return initial;
       if (action?.kind === 'allocate_talent') {
         const xp =
           c.skills.find((skill) => skill.profession === 'warrior')?.xp ?? 0;
@@ -504,13 +517,43 @@ export class GameplayRepository {
       }
       if (action?.kind === 'attack' || action?.kind === 'skill') {
         if (reward) {
-          slots = addItem(slots, reward.item, reward.quantity ?? 1);
-          if (reward.monster)
-            slots = tryBonusItem(
-              slots,
-              RARE_MONSTER_LOOT[reward.monster],
-              attributeBonuses(attributes).rareDropChance,
-            );
+          const primary = { inventory: slots, equipment, pendingLoot };
+          const members = new Map<string, LootRecipient>([[characterId, primary]]);
+          const alliesBefore = allies.length ? await tx.character.findMany({
+            where: { id: { in: allies } },
+            select: { id: true, inventory: true, equipment: true, pendingLoot: { orderBy: { itemId: 'asc' } } },
+          }) : [];
+          if (alliesBefore.length !== allies.length)
+            throw new Error('Um integrante do grupo não está disponível para receber a recompensa.');
+          for (const ally of alliesBefore) {
+            members.set(ally.id, {
+              inventory: ally.inventory.map(({ index, itemId, quantity }) => ({ index, itemId: itemId as ItemId, quantity })),
+              equipment: ally.equipment.map(({ itemId }) => ({ itemId: itemId as ItemId })),
+              pendingLoot: ally.pendingLoot.map(({ itemId, quantity }) => ({ itemId: itemId as ItemId, quantity })),
+            });
+          }
+          for (const member of members.values()) deliverPendingLoot(member);
+          const chance = attributeBonuses(attributes).rareDropChance;
+          const rare = reward.monster && chance > 0 && Math.random() < chance
+            ? { itemId: RARE_MONSTER_LOOT[reward.monster], quantity: 1 }
+            : undefined;
+          committedLoot = awardCombatLoot(
+            members,
+            characterId,
+            { itemId: reward.item, quantity: reward.quantity ?? 1 },
+            rare,
+            reward.loot,
+          );
+          ({ inventory: slots, pendingLoot } = primary);
+          for (const before of alliesBefore) {
+            const next = members.get(before.id)!;
+            await persistInventory(tx, before.id, before.inventory.map(
+              ({ index, itemId, quantity }) => ({ index, itemId: itemId as ItemId, quantity }),
+            ), next.inventory);
+            await persistPendingLoot(tx, before.id, before.pendingLoot.map(
+              ({ itemId, quantity }) => ({ itemId: itemId as ItemId, quantity }),
+            ), next.pendingLoot);
+          }
           await advanceQuests(
             tx,
             characterId,
@@ -612,8 +655,15 @@ export class GameplayRepository {
         });
         changed = true;
       }
-      if (changed)
+      const claims = { inventory: slots, equipment, pendingLoot };
+      if (pendingLoot.length && deliverPendingLoot(claims)) {
+        ({ inventory: slots, pendingLoot } = claims);
+        changed = true;
+      }
+      if (changed) {
         await persistInventory(tx, characterId, initial.inventory, slots);
+        await persistPendingLoot(tx, characterId, initial.pendingLoot, pendingLoot);
+      }
       if (equipment !== initial.equipment) {
         for (const previous of initial.equipment) {
           if (!equipment.some((item) => item.slot === previous.slot))
@@ -672,7 +722,11 @@ export class GameplayRepository {
       }
       if (action)
         await tx.gameActionReceipt.create({
-          data: { characterId, actionId: action.id },
+          data: {
+            characterId,
+            actionId: action.id,
+            partyLootRolls: committedLoot?.rolls,
+          },
         });
       return {
         class: c.class as CharacterClass,
@@ -687,6 +741,7 @@ export class GameplayRepository {
         attributes,
         gold: currentGold,
         inventory: slots.sort((a, b) => a.index - b.index),
+        pendingLoot,
         equipment,
         skills: Array.from(skills, ([profession, xp]) => ({
           profession,
@@ -695,6 +750,7 @@ export class GameplayRepository {
       };
     });
     commitConsumption?.();
+    if (committedLoot) reward?.loot?.onCommitted(committedLoot);
     return result;
   }
   async receipt(characterId: string, actionId: string) {

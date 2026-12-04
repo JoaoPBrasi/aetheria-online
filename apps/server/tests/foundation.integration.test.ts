@@ -121,6 +121,13 @@ describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
       expect(c.state.messages).toEqual([]);
       expect(c.state.party?.party).toBeNull();
 
+      await new Promise(resolve => setTimeout(resolve, 220));
+      d.room.send('party', { kind: 'loot-rule', mode: 'unowned_first' });
+      await expect.poll(() => d.state.errors.at(-1)).toContain('Apenas o líder');
+      expect(b.state.party?.party?.lootMode).toBe('dice');
+      a.room.send('party', { kind: 'loot-rule', mode: 'unowned_first' });
+      await expect.poll(() => b.state.party?.party?.lootMode).toBe('unowned_first');
+
       const attacks = setInterval(() => a.room.send('warriorInput', { kind: 'attack', aim: 0 }), 145);
       try {
         await expect.poll(() => b.state.reward?.skills.find(skill => skill.profession === 'warrior')?.xp,
@@ -138,7 +145,14 @@ describe.sequential('foundation against real PostgreSQL and WebSockets', () => {
       expect(rewards.get(outsider.character.id)).toEqual({ gold: 50, xp: 0, kills: null });
       expect(rewards.get(distant.character.id)).toEqual({ gold: 50, xp: 0, kills: null });
       expect(b.state.reward?.gold).toBe(53);
-      expect(b.state.reward?.inventory.some(slot => slot.itemId === 'slime_goo')).toBe(false);
+      expect(b.state.reward?.inventory.find(slot => slot.itemId === 'slime_goo')?.quantity).toBe(1);
+      const loot = await db.query<{ characterId: string; quantity: number }>(
+        'SELECT "characterId", quantity FROM "InventorySlot" WHERE "characterId" = ANY($1::uuid[]) AND "itemId" = \'slime_goo\'',
+        [[leader, ally, outsider, distant].map(hero => hero.character.id)],
+      );
+      expect(new Map(loot.rows.map(({ characterId, quantity }) => [characterId, quantity]))).toEqual(
+        new Map([[leader.character.id, 1], [ally.character.id, 1]]),
+      );
       a.room.send('party', { kind: 'promote', targetId: b.room.sessionId });
       await expect.poll(() => d.state.party?.party?.leaderId).toBe(b.room.sessionId);
       b.room.send('party', { kind: 'disband' });

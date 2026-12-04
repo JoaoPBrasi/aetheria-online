@@ -1245,7 +1245,7 @@ export function GameHud({
             <>
               {s.partyError && <p className="party-panel-error" role="alert">{s.partyError}</p>}
               <PartyPanel party={s.partyState?.party} players={s.partyPlayers ?? []}
-                selfId={s.selfSessionId} onCommand={sendParty} />
+                selfId={s.selfSessionId} pendingLoot={s.gameplay?.pendingLoot} onCommand={sendParty} />
             </>
           ) : panel === 'quests' ? (
             <QuestJournal

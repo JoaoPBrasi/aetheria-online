@@ -20,6 +20,7 @@ import {
   activeFoodBuff,
   isFoodBuff,
   ChatSendSchema,
+  ITEMS,
   PartyCommandSchema,
   CHAT_COOLDOWN_MS,
   type ChatMessage,
@@ -85,12 +86,39 @@ export class WorldRoom extends Room<{
       const actor = [...this.state.players].find(([, player]) => player.characterId === characterId && player.connected);
       const group = actor && this.parties.rewardGroup(actor[0]);
       if (!group) return;
-      const allies = group.members.flatMap((sessionId) => {
-        const ally = this.state.players.get(sessionId);
-        return ally && ally.characterId !== characterId && ally.connected && ally.health > 0 &&
-          Math.hypot(ally.x - at.x, ally.y - at.y) <= PARTY_REWARD_RANGE ? [ally.characterId] : [];
+      const members = group.members.flatMap((id) => {
+        const player = this.state.players.get(id);
+        return player ? [player] : [];
       });
-      return { key: group.key, allies };
+      const allies = members.filter((player) =>
+        player.characterId !== characterId && player.connected && player.health > 0 &&
+        Math.hypot(player.x - at.x, player.y - at.y) <= PARTY_REWARD_RANGE,
+      );
+      return {
+        key: group.key,
+        allies: allies.map((player) => player.characterId),
+        order: members.map((player) => player.characterId),
+        lootMode: group.lootMode,
+      };
+    };
+    this.gameplay.partyLootResult = (result, participants) => {
+      const names = new Map([...this.state.players.values()].map((player) => [player.characterId, player.name]));
+      const winner = names.get(result.winnerId) ?? 'Aventureiro';
+      const dice = result.rolls.map(({ characterId, value }) => `${names.get(characterId) ?? 'Aventureiro'} ${value}`);
+      const rule = result.mode === 'dice' ? 'Dados livres' : 'Prioridade para quem não possui';
+      const message: ChatMessage = {
+        id: crypto.randomUUID(),
+        sessionId: '',
+        characterId: '',
+        author: 'Saque do grupo',
+        channel: 'system',
+        text: `${winner} ganhou ${result.quantity} × ${ITEMS[result.itemId].name}. ${rule} · ${dice.join(' · ')}.`,
+        createdAt: Date.now(),
+      };
+      for (const client of this.clients) {
+        const player = this.state.players.get(client.sessionId);
+        if (player?.connected && participants.includes(player.characterId)) client.send('chat', message);
+      }
     };
     this.gameplay.partyRewards = (allies) => {
       for (const [sessionId, player] of this.state.players)

@@ -82,6 +82,7 @@ export class WorldConnection {
     gameBridge.update({
       gameplay: undefined,
       activityLog: [],
+      chatMessages: [],
       gameplayError: null,
       actionPending: false,
       questPending: false,

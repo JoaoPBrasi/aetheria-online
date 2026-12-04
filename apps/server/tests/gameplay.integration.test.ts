@@ -9,6 +9,10 @@ import {
   WARRIOR_EQUIPPED_SKILLS_ONLY,
   type FoodId,
   type CombatFeedback,
+  type ItemId,
+  type PartyLootMode,
+  type PartyLootRollResult,
+  INVENTORY_SIZE,
   cosmeticsOf,
   treeStage,
 } from '@aetheria/shared';
@@ -48,22 +52,29 @@ async function fixture(characterClass: 'warrior' | 'mage' = 'warrior') {
   return c.id;
 }
 
+function finishSlime(
+  gameplay: GameplayService,
+  playerId: string,
+  monster: NonNullable<ReturnType<GameplayService['monstersManager']['get']>>,
+) {
+  monster.health = 1;
+  return gameplay.directionalWarriorStrike(playerId,
+    { x: monster.x, y: monster.y, direction: 'down' },
+    { aim: 0, range: 1, arc: 1, damage: 30, riposte: false, finisher: false },
+    () => true,
+    () => undefined,
+  );
+}
+
 it('bonifica XP e ouro entre seis aliados mesmo com abates simultâneos', async () => {
   const members = await Promise.all(Array.from({ length: 6 }, () => fixture()));
   const local = new GameplayService(repo);
   const key = {};
-  local.partyHunt = (id) => ({ key, allies: members.filter((member) => member !== id) });
+  local.partyHunt = (id) => ({ key, order: members, allies: members.filter((member) => member !== id) });
 
   const first = local.monstersManager.get('slime-1')!;
   const second = local.monstersManager.get('south-slime-2')!;
-  const attack = (id: string, monster: typeof first) => {
-    monster.health = 1;
-    return local.directionalWarriorStrike(id,
-      { x: monster.x, y: monster.y, direction: 'down' },
-      { aim: 0, range: 1, arc: 1, damage: 30, riposte: false, finisher: false },
-      () => true, () => undefined,
-    );
-  };
+  const attack = (id: string, monster: typeof first) => finishSlime(local, id, monster);
 
   expect(await Promise.all([attack(members[0]!, first), attack(members[1]!, second)])).toEqual([true, true]);
   for (let kill = 0; kill < 3; kill++) {
@@ -77,8 +88,129 @@ it('bonifica XP e ouro entre seis aliados mesmo com abates simultâneos', async 
   expect(rewards.reduce((total, reward) => total + (reward.skills.find(({ profession }) => profession === 'warrior')?.xp ?? 0), 0))
     .toBe(Math.floor(baseXp * 1.1));
   expect(rewards.every((reward) => reward.gold >= 55)).toBe(true);
-  expect(rewards.slice(2).every(({ inventory }) => !inventory.some(({ itemId }) => itemId === 'slime_goo'))).toBe(true);
+  expect(rewards.map(({ inventory }) => inventory.find(({ itemId }) => itemId === 'slime_goo')?.quantity))
+    .toEqual([2, 2, 2, 2, 1, 1]);
 });
+
+it('mantém o próximo turno do saque comum após a saída do último premiado', async () => {
+  const [finisher, leaving, next, last] = await Promise.all(Array.from({ length: 4 }, () => fixture()));
+  const local = new GameplayService(repo);
+  const key = {};
+  let order = [finisher!, leaving!, next!, last!];
+  local.partyHunt = (id) => ({ key, order, allies: order.filter((member) => member !== id) });
+  const first = local.monstersManager.get('slime-1')!;
+  const second = local.monstersManager.get('south-slime-2')!;
+  expect(await finishSlime(local, finisher!, first)).toBe(true);
+  order = order.filter((id) => id !== leaving);
+  expect(await finishSlime(local, finisher!, second)).toBe(true);
+  const rewards = await Promise.all([finisher!, leaving!, next!, last!].map((id) => local.sync(id)));
+  expect(rewards.map(({ inventory }) => inventory.find(({ itemId }) => itemId === 'slime_goo')?.quantity))
+    .toEqual([1, 1, 1, 1]);
+});
+
+it('rola raros inteiros, prioriza quem ainda não possui e persiste os dados da rolagem no recibo', async () => {
+  const ids = await Promise.all(Array.from({ length: 4 }, () => fixture()));
+  const [finisher, equipped, reserved, newOwner] = ids as [string, string, string, string];
+  await Promise.all(ids.map((id) => repo.execute(id)));
+  await db.character.update({ where: { id: finisher }, data: { attributes: { luck: 1 } } });
+  await db.inventorySlot.create({ data: { characterId: finisher, index: 23, itemId: 'forest_amulet', quantity: 1 } });
+  await db.characterEquipment.create({ data: { characterId: equipped, slot: 'accessory', itemId: 'forest_amulet' } });
+  await db.inventorySlot.deleteMany({ where: { characterId: reserved } });
+  await db.inventorySlot.createMany({
+    data: Array.from({ length: INVENTORY_SIZE }, (_, index) => ({ characterId: reserved, index, itemId: 'wood', quantity: 99 })),
+  });
+  await db.pendingLoot.create({ data: { characterId: reserved, itemId: 'forest_amulet', quantity: 1 } });
+
+  const local = new GameplayService(repo);
+  const key = {};
+  let lootMode: PartyLootMode = 'unowned_first';
+  local.partyHunt = (id) => ({ key, order: ids, allies: ids.filter((member) => member !== id), lootMode });
+  const results: PartyLootRollResult[] = [];
+  local.partyLootResult = (result, participants) => {
+    expect(participants).toEqual(ids);
+    results.push(result);
+  };
+  const rare = vi.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    expect(await finishSlime(local, finisher, local.monstersManager.get('slime-1')!)).toBe(true);
+    expect(results[0]).toMatchObject({
+      itemId: 'forest_amulet', quantity: 1, mode: 'unowned_first', winnerId: newOwner,
+      rolls: [{ characterId: newOwner, value: expect.any(Number) }],
+    });
+    expect((await local.sync(newOwner)).inventory).toContainEqual(
+      expect.objectContaining({ itemId: 'forest_amulet', quantity: 1 }),
+    );
+
+    expect(await finishSlime(local, finisher, local.monstersManager.get('south-slime-2')!)).toBe(true);
+    expect(results[1]!.rolls.map(({ characterId }) => characterId).sort()).toEqual([...ids].sort());
+    await db.inventorySlot.deleteMany({ where: { characterId: newOwner, itemId: 'forest_amulet' } });
+    lootMode = 'dice';
+    expect(await finishSlime(local, finisher, local.monstersManager.get('south-slime-3')!)).toBe(true);
+    expect(results[2]).toMatchObject({ mode: 'dice', quantity: 1 });
+    expect(results[2]!.rolls.map(({ characterId }) => characterId).sort()).toEqual([...ids].sort());
+    for (const roll of results) {
+      expect(roll.rolls.every(({ value }) => value >= 1 && value <= 100)).toBe(true);
+      expect(roll.rolls.find(({ characterId }) => characterId === roll.winnerId)?.value)
+        .toBe(Math.max(...roll.rolls.map(({ value }) => value)));
+    }
+    const receipts = await db.gameActionReceipt.findMany({ where: { characterId: finisher } });
+    expect(receipts.map(({ partyLootRolls }) => partyLootRolls))
+      .toEqual(expect.arrayContaining(results.map((roll) => [roll])));
+  } finally {
+    rare.mockRestore();
+  }
+});
+
+it('reserva duravelmente o excedente e entrega ao abrir espaço sem reaplicar o abate', async () => {
+  const id = await fixture();
+  const initial = await repo.execute(id);
+  await db.inventorySlot.deleteMany({ where: { characterId: id } });
+  await db.inventorySlot.createMany({
+    data: Array.from({ length: INVENTORY_SIZE }, (_, index) => ({
+      characterId: id,
+      index,
+      itemId: (index === 0 ? 'slime_goo' : index === 1 ? 'roasted_turnip' : 'wood') satisfies ItemId,
+      quantity: index === 0 ? 98 : index === 1 ? 1 : 99,
+    })),
+  });
+  const action = { id: randomUUID(), revision: initial.revision, kind: 'attack', targetId: 'slime-1' } as const;
+  const reward = { item: 'slime_goo', quantity: 3, profession: 'warrior', xp: 30, gold: 6 } as const;
+  const result = await repo.execute(id, action, reward);
+  expect(result.pendingLoot).toEqual([{ itemId: 'slime_goo', quantity: 2 }]);
+  expect(result.inventory[0]).toMatchObject({ itemId: 'slime_goo', quantity: 99 });
+  const restored = await new GameplayRepository(db).execute(id);
+  expect(restored.pendingLoot).toEqual(result.pendingLoot);
+  const consumed = await repo.execute(id, {
+    kind: 'consume', id: randomUUID(), revision: restored.revision, from: 1,
+  }, undefined, undefined, undefined, () => () => undefined);
+  expect(consumed.pendingLoot).toEqual([]);
+  expect(consumed.inventory[1]).toMatchObject({ itemId: 'slime_goo', quantity: 2 });
+  const retried = await repo.execute(id, action, reward);
+  expect(retried).toEqual(consumed);
+});
+
+it('atribui uma pilha de equipamentos inteira ao vencedor da rolagem', async () => {
+  const [id, other] = (await Promise.all([fixture(), fixture()])) as [string, string];
+  const initial = await repo.execute(id);
+  await repo.execute(other);
+  const onCommitted = vi.fn();
+  const action = { id: randomUUID(), revision: initial.revision, kind: 'attack', targetId: 'slime-1' } as const;
+  const reward = {
+    item: 'iron_helmet', quantity: 2, profession: 'warrior', allies: [other],
+    loot: { mode: 'dice', order: [id, other], onCommitted },
+  } as const;
+  await repo.execute(id, action, reward);
+  const roll = onCommitted.mock.calls[0]![0].rolls[0] as PartyLootRollResult;
+  expect(roll).toMatchObject({ itemId: 'iron_helmet', quantity: 2, mode: 'dice' });
+  expect(roll.rolls).toHaveLength(2);
+  const amount = (snapshot: Awaited<ReturnType<GameplayRepository['execute']>>) =>
+    snapshot.inventory.filter(({ itemId }) => itemId === 'iron_helmet').reduce((total, item) => total + item.quantity, 0);
+  expect(amount(await repo.execute(roll.winnerId))).toBe(2);
+  expect(amount(await repo.execute(roll.winnerId === id ? other : id))).toBe(0);
+  await repo.execute(id, action, reward);
+  expect(onCommitted).toHaveBeenCalledTimes(1);
+});
+
 it('preserva a aprendiz feminina e confirma a Barreira Arcana uma vez', async () => {
   const session = await identities.session();
   accounts.push((await identities.authenticate(session.token)).id);

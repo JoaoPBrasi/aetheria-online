@@ -4,12 +4,13 @@ import {
   PARTY_MAX_MEMBERS,
   type PartyCommand,
   type PartyInvite,
+  type PartyLootMode,
   type PartyMember,
   type PartyState,
 } from '@aetheria/shared';
 
 type PartyPresence = Omit<PartyMember, 'role'>;
-type Party = { leaderId: string; members: string[] };
+type Party = { leaderId: string; members: string[]; lootMode: PartyLootMode };
 type PendingInvite = PartyInvite & { inviterId: string };
 
 export class PartyError extends Error {}
@@ -48,6 +49,9 @@ export class PartyManager {
         return;
       case 'disband':
         this.disband(this.requireLeader(sessionId));
+        return;
+      case 'loot-rule':
+        this.requireLeader(sessionId).lootMode = command.mode;
     }
   }
 
@@ -64,7 +68,7 @@ export class PartyManager {
     }
     const pending = this.activeInvite(sessionId, now);
     return {
-      party: group ? { leaderId: group.leaderId, members } : null,
+      party: group ? { leaderId: group.leaderId, members, lootMode: group.lootMode } : null,
       invite: pending
         ? {
             id: pending.id,
@@ -79,9 +83,9 @@ export class PartyManager {
     return [...(this.membership.get(sessionId)?.members ?? [])];
   }
 
-  rewardGroup(sessionId: string): { key: object; members: readonly string[] } | undefined {
+  rewardGroup(sessionId: string) {
     const party = this.membership.get(sessionId);
-    if (party) return { key: party, members: party.members };
+    if (party) return { key: party, members: party.members, lootMode: party.lootMode };
   }
 
   expire(now = Date.now()) {
@@ -151,9 +155,10 @@ export class PartyManager {
     if (this.membership.has(recipientId))
       throw new PartyError('Você já participa de um grupo.');
 
-    const party = this.partyToJoin(invite.inviterId) ?? {
+    const party: Party = this.partyToJoin(invite.inviterId) ?? {
       leaderId: invite.inviterId,
       members: [invite.inviterId],
+      lootMode: 'dice',
     };
     party.members.push(recipientId);
     this.membership.set(invite.inviterId, party);

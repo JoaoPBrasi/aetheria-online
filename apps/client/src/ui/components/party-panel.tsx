@@ -1,11 +1,14 @@
 import {
+  ITEMS,
   PARTY_MAX_MEMBERS,
   partyHuntBonusPercent,
+  type ItemId,
   type PartyCommand,
   type PartyInvite,
   type PartyMember,
   type PartySnapshot,
 } from '@aetheria/shared';
+import { ItemIcon } from './medieval-art';
 import '../party.css';
 
 function MemberStatus({ member }: { member: PartyMember }) {
@@ -38,15 +41,65 @@ function MemberStatus({ member }: { member: PartyMember }) {
   );
 }
 
+const lootLabels = {
+  dice: 'Dados livres',
+  unowned_first: 'Prioridade para quem não possui',
+} as const;
+
+function PartyLootRule({
+  mode,
+  leader,
+  onCommand,
+}: {
+  mode: keyof typeof lootLabels;
+  leader: boolean;
+  onCommand: (command: PartyCommand) => void;
+}) {
+  return (
+    <section className="party-loot-rule" aria-label="Distribuição de saque">
+      <h2 className="party-panel-heading">Distribuição de saque</h2>
+      {leader ? (
+        <label>
+          Equipamentos e raros
+          <select
+            value={mode}
+            onChange={({ currentTarget }) => {
+              const mode = currentTarget.value;
+              if (mode === 'dice' || mode === 'unowned_first')
+                onCommand({ kind: 'loot-rule', mode });
+            }}
+          >
+            <option value="dice">{lootLabels.dice}</option>
+            <option value="unowned_first">{lootLabels.unowned_first}</option>
+          </select>
+        </label>
+      ) : (
+        <p className="party-loot-current">
+          Equipamentos e raros <strong>{lootLabels[mode]}</strong>
+        </p>
+      )}
+      <p>
+        {mode === 'unowned_first'
+          ? 'Quem ainda não tem o item na mochila, equipado ou na reserva ganha prioridade nos dados.'
+          : 'Todos os integrantes elegíveis participam da rolagem.'}{' '}
+        O servidor rola de 1 a 100 e decide empates.
+      </p>
+      <p>Itens comuns são distribuídos por unidade, em rodízio.</p>
+    </section>
+  );
+}
+
 export function PartyPanel({
   party,
   players,
   selfId,
+  pendingLoot,
   onCommand,
 }: {
   party?: PartySnapshot | null;
   players: readonly { sessionId: string; name: string }[];
   selfId?: string;
+  pendingLoot?: readonly { itemId: ItemId; quantity: number }[];
   onCommand: (command: PartyCommand) => void;
 }) {
   const leader = !!selfId && party?.leaderId === selfId;
@@ -70,8 +123,14 @@ export function PartyPanel({
             </span>
           </h2>
           <p className="party-hunt-bonus">
-            Bônus de caça de até <strong>+{huntBonus}% de XP e ouro</strong> com o grupo reunido.
+            Bônus de caça de até <strong>+{huntBonus}% de XP e ouro</strong> com
+            o grupo reunido.
           </p>
+          <PartyLootRule
+            mode={party.lootMode ?? 'dice'}
+            leader={leader}
+            onCommand={onCommand}
+          />
           <ul className="party-member-list" aria-label="Membros do grupo">
             {members.map((member) => (
               <li className="party-panel-member" key={member.sessionId}>
@@ -120,6 +179,25 @@ export function PartyPanel({
             )}
           </div>
         </>
+      )}
+      {pendingLoot && pendingLoot.length > 0 && (
+        <section className="party-reserve" aria-label="Reserva de saque">
+          <h2 className="party-panel-heading">Reserva de saque</h2>
+          <p>
+            Os itens vão para a mochila automaticamente quando houver espaço.
+          </p>
+          <ul>
+            {pendingLoot.map(({ itemId, quantity }) => (
+              <li key={itemId}>
+                <span className="party-reserve-icon" aria-hidden="true">
+                  <ItemIcon item={itemId} />
+                </span>
+                <span>{ITEMS[itemId].name}</span>
+                <strong>×{quantity}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {(!party || leader) && (
         <section className="party-recruit" aria-label="Convidar para o grupo">

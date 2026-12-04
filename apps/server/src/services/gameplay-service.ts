@@ -21,6 +21,8 @@ import {
   type GameplaySnapshot,
   type MonsterKind,
   partyHuntBonusPercent,
+  type PartyLootMode,
+  type PartyLootRollResult,
   type FoodId,
   type ItemId,
   type ResourceStates,
@@ -48,6 +50,7 @@ import {
 } from './RogueAbilitySystem.js';
 import { RogueCombatSystem } from './RogueCombatSystem.js';
 import type { GameplayRepository } from '../repositories/gameplay-repository.js';
+import type { PartyLootOutcome } from '../repositories/combat-loot.js';
 import { MonsterManager } from './monster-manager.js';
 import { ARENA, ARENA_WARRIOR_SKILLS, WORLD_WARRIOR_REFERENCE_ATTACK, worldCombatArc, moveInWorld } from '@aetheria/shared';
 import type { WarriorStrike } from './world-warrior-combat.js';
@@ -66,15 +69,20 @@ export class GameplayService {
   private tickingPoison = false;
   rogueFeedback?: (event: RogueAbilityEvent) => void;
   private queues = new Map<string | object, Promise<unknown>>();
-  private huntRemainders = new WeakMap<object, { xp: number; gold: number }>();
+  private huntRemainders = new WeakMap<object, {
+    xp: number;
+    gold: number;
+    turnOrder?: readonly string[];
+  }>();
   private cooldowns = new Map<string, number>();
   private attackReadyAt = new Map<string, number>();
   private skillCooldowns = new Map<string, Map<SkillId, number>>();
   readonly forage = new ForageManager();
   readonly monstersManager = new MonsterManager();
   partyHunt?: (characterId: string, at: { x: number; y: number }) =>
-    { key: object; allies: string[] } | undefined;
+    { key: object; allies: string[]; order?: string[]; lootMode?: PartyLootMode } | undefined;
   partyRewards?: (allies: string[]) => void;
+  partyLootResult?: (result: PartyLootRollResult, participants: string[]) => void;
   constructor(private repository: GameplayRepository) {}
   private async commitCombat(
     at: { x: number; y: number } | undefined,
@@ -96,18 +104,36 @@ export class GameplayService {
       const remainder = this.huntRemainders.get(group.key);
       const xpHundredths = baseXp * bonus + (remainder?.xp ?? 0);
       const goldHundredths = baseGold * bonus + (remainder?.gold ?? 0);
+      const participants = [args[0], ...group.allies];
+      let committed: PartyLootOutcome | undefined;
       args[2] = {
         ...reward,
         allies: group.allies,
         xp: baseXp + Math.floor(xpHundredths / 100),
         gold: baseGold + Math.floor(goldHundredths / 100),
+        loot: {
+          mode: group.lootMode ?? 'dice',
+          order: group.order ?? [...participants].sort(),
+          turnOrder: remainder?.turnOrder,
+          onCommitted: (outcome) => {
+            committed = outcome;
+          },
+        },
       };
       const snapshot = await this.repository.execute(...args);
-      this.huntRemainders.set(group.key, {
-        xp: xpHundredths % 100,
-        gold: goldHundredths % 100,
-      });
-      this.partyRewards?.(group.allies);
+      if (committed) {
+        this.huntRemainders.set(group.key, {
+          xp: xpHundredths % 100,
+          gold: goldHundredths % 100,
+          turnOrder: committed.turnOrder,
+        });
+        try {
+          this.partyRewards?.(group.allies);
+          for (const result of committed.rolls) this.partyLootResult?.(result, participants);
+        } catch (error) {
+          console.error('Falha ao publicar uma recompensa de grupo.', error);
+        }
+      }
       return snapshot;
     });
   }

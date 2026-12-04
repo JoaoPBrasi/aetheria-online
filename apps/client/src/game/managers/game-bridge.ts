@@ -125,7 +125,8 @@ export class GameBridge {
     const list = this.snapshot.chatMessages ?? [];
     const next = [...list.slice(-49), message];
     this.update({ chatMessages: next });
-    if (message.channel !== 'party') this.speechBubble?.(message);
+    if (message.channel === 'local' || message.channel === 'global')
+      this.speechBubble?.(message);
   }
 
   selectTarget(targetId: string | null) {

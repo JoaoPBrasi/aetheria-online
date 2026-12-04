@@ -58,6 +58,7 @@ it('valida o comando e forma o grupo somente após consentimento do destinatári
   expect(manager.stateFor('b', now)).toEqual({
     party: {
       leaderId: 'a',
+      lootMode: 'dice',
       members: [
         {
           sessionId: 'a',
@@ -116,6 +117,21 @@ it('limita a composição a seis membros e cancela convites excedentes', () => {
 
 it('acrescenta dois pontos percentuais de bônus de caça por aliado até 10%', () => {
   expect([1, 2, 3, 4, 5, 6, 7].map(partyHuntBonusPercent)).toEqual([0, 2, 4, 6, 8, 10, 10]);
+});
+
+it('reserva a regra de saque ao líder e a preserva ao transferir liderança', () => {
+  const { manager, join } = fixture();
+  join('a', 'b');
+  const rule = { kind: 'loot-rule', mode: 'unowned_first' } as const;
+  expect(PartyCommandSchema.safeParse({ ...rule, mode: 'qualquer' }).success).toBe(false);
+  expect(PartyCommandSchema.safeParse({ ...rule, winnerId: 'b' }).success).toBe(false);
+  expect(() => manager.command('b', rule, now)).toThrow('Apenas o líder');
+  manager.command('a', rule, now);
+  expect(manager.stateFor('b', now).party?.lootMode).toBe('unowned_first');
+  manager.command('a', { kind: 'promote', targetId: 'b' }, now);
+  expect(manager.rewardGroup('b')?.lootMode).toBe('unowned_first');
+  manager.command('b', { kind: 'loot-rule', mode: 'dice' }, now);
+  expect(manager.stateFor('a', now).party?.lootMode).toBe('dice');
 });
 
 it('reserva operações ao líder e invalida seus convites após transferir o cargo', () => {

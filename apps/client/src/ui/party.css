@@ -49,6 +49,83 @@
   color: var(--party-gold);
 }
 
+.party-loot-rule,
+.party-reserve {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #684830;
+  border-radius: 5px;
+  background: #281b13;
+}
+
+.party-loot-rule p,
+.party-reserve p {
+  margin: 0;
+  color: var(--party-muted);
+  font-size: 12px;
+}
+
+.party-loot-rule label,
+.party-loot-current {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 10px;
+  min-width: 0;
+  color: var(--party-ink);
+  font-size: 12px;
+}
+
+.party-loot-current strong {
+  color: var(--party-ink);
+}
+
+.party-loot-rule select {
+  min-height: 32px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border: 1px solid var(--party-line);
+  border-radius: 4px;
+  background: #432d1e;
+  color: var(--party-ink);
+  font: inherit;
+}
+
+.party-reserve ul {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.party-reserve li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: #20160f;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.party-reserve-icon {
+  display: grid;
+  min-height: 32px;
+  place-items: center;
+}
+
+.party-reserve strong {
+  color: var(--party-gold);
+  font-variant-numeric: tabular-nums;
+}
+
 .party-member-list,
 .party-recruit-list,
 .party-frames {
@@ -164,6 +241,7 @@
 }
 
 .party-panel button:focus-visible,
+.party-loot-rule select:focus-visible,
 .party-invite button:focus-visible {
   outline: 2px solid #ffe5a8;
   outline-offset: 2px;
@@ -261,8 +339,14 @@
   }
 
   .party-panel button,
+  .party-loot-rule select,
   .party-invite button {
     min-height: 44px;
+  }
+
+  .party-loot-rule label,
+  .party-loot-current {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .party-frames {

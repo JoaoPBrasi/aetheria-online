@@ -20,11 +20,19 @@ export function gameplayGains(previous: GameplaySnapshot, next: GameplaySnapshot
     for (const { itemId } of snapshot.equipment) {
       quantityChanges.set(itemId, (quantityChanges.get(itemId) ?? 0) + sign);
     }
+    for (const { itemId, quantity } of snapshot.pendingLoot ?? []) {
+      quantityChanges.set(itemId, (quantityChanges.get(itemId) ?? 0) + quantity * sign);
+    }
   }
   countItems(previous, -1);
   countItems(next, 1);
   for (const [itemId, quantity] of quantityChanges) {
-    if (quantity > 0) gains.push(`+${quantity} ${ITEMS[itemId].name}`);
+    if (quantity <= 0) continue;
+    const before = previous.pendingLoot?.find((item) => item.itemId === itemId)?.quantity ?? 0;
+    const after = next.pendingLoot?.find((item) => item.itemId === itemId)?.quantity ?? 0;
+    const reserved = Math.min(quantity, after - before);
+    const destination = reserved > 0 ? ` (${reserved} em reserva)` : '';
+    gains.push(`+${quantity} ${ITEMS[itemId].name}${destination}`);
   }
   return gains.join(' · ');
 }
