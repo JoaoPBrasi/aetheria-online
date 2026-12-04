@@ -5,6 +5,7 @@ import {
   vitalityTalentBonus,
   type TalentRanks,
 } from './talents.js';
+import { warriorBuildBonuses, type WarriorBuild } from './warrior-build.js';
 
 export const EQUIPMENT_SLOTS = [
   'head',
@@ -184,6 +185,7 @@ export function calculateCharacterStats(
   baseWeaponDamage = 20,
   attributes?: AttributeRanks,
   talents?: TalentRanks,
+  warriorBuild?: WarriorBuild,
 ): CharacterAttributes {
   let defense = 0;
   let bonusHp = 0;
@@ -198,9 +200,14 @@ export function calculateCharacterStats(
     }
   }
 
+  const warrior = warriorBuildBonuses(warriorBuild);
   const progress = attributeBonuses(attributes);
   const maxHealth =
-    100 + bonusHp + progress.maxHealth + vitalityTalentBonus(talents);
+    100 +
+    bonusHp +
+    progress.maxHealth +
+    vitalityTalentBonus(talents) +
+    warrior.bonusMaxHealth;
   const attack =
     baseWeaponDamage +
     bonusAttack +
@@ -209,9 +216,9 @@ export function calculateCharacterStats(
 
   return {
     maxHealth,
-    defense: defense + progress.defense,
+    defense: defense + progress.defense + warrior.bonusDefense,
     attack,
-    bonusHp,
+    bonusHp: bonusHp + warrior.bonusMaxHealth,
     bonusAttack,
     critChance: Math.round(progress.skillCritChance * 100),
     dodgeChance: progress.dodgeChance,

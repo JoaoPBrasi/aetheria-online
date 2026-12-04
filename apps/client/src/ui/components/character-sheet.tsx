@@ -74,6 +74,7 @@ export function CharacterSheet({
     baseDamage,
     gameplay?.attributes,
     gameplay?.talents,
+    gameplay?.warriorBuild,
   );
   const bonuses = attributeBonuses(gameplay?.attributes);
 

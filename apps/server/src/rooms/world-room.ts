@@ -319,6 +319,7 @@ export class WorldRoom extends Room<{
           undefined,
           snapshot.attributes,
           snapshot.talents,
+          snapshot.warriorBuild,
         );
         this.characterStats.set(p.characterId, stats);
         p.maxHealth = stats.maxHealth;
@@ -528,6 +529,33 @@ export class WorldRoom extends Room<{
                   void this.gameplay.quests(player.characterId).then(quests => peer.send('quests', quests)).catch(() => undefined);
                 }
               });
+          }, (effect) => {
+            if (effect.tauntRadius) {
+              this.gameplay.monstersManager.taunt(
+                player.characterId,
+                { x: player.x, y: player.y },
+                effect.tauntRadius,
+                effect.tauntDurationMs ?? 4000,
+              );
+              this.publishMonsters();
+            }
+            if (effect.shieldHealthRatio) {
+              const amount = warrior.activateShield(
+                Math.max(10, Math.round(player.maxHealth * effect.shieldHealthRatio)),
+                effect.shieldDurationMs ?? 4000,
+                now,
+              );
+              if (amount > 0) {
+                this.sendCombat({
+                  kind: 'barrier',
+                  playerId: player.characterId,
+                  x: player.x,
+                  y: player.y,
+                  amount,
+                  skillId: 'iron_bastion',
+                });
+              }
+            }
           });
           const motion = warrior.movement(now);
           player.warriorGuarding = warrior.guarding(now);
@@ -614,8 +642,37 @@ export class WorldRoom extends Room<{
           const meal = activeFoodBuff(player.foodBuff, player.foodBuffUntil, now);
           const defense = (stats?.defense ?? 0) + (meal?.defense ?? 0);
           const barrier = this.mageBarriers.get(hit.sessionId);
-          const guardedDamage = Math.max(1, Math.round(hit.damage - defense));
-          const impact = absorbMageDamage(defenseResult === 'block' ? Math.max(1, Math.round(guardedDamage * (warrior?.blockDamageMultiplier(now) ?? 0.2))) : guardedDamage, barrier, now);
+          let guardianAura = 0;
+          for (const allyId of this.parties.memberIds(hit.sessionId)) {
+            if (allyId === hit.sessionId) continue;
+            const ally = this.state.players.get(allyId);
+            if (!ally?.connected || ally.health <= 0 || ally.class !== 'warrior') continue;
+            if (Math.hypot(ally.x - player.x, ally.y - player.y) > 180) continue;
+            const allyReduction = this.warriorCombat.get(allyId)?.guardianAuraReduction(now) ?? 0;
+            if (allyReduction > guardianAura) guardianAura = allyReduction;
+          }
+          const rawGuardedDamage = Math.max(1, Math.round(hit.damage - defense));
+          const auraReducedDamage = guardianAura > 0
+            ? Math.max(1, Math.round(rawGuardedDamage * (1 - guardianAura)))
+            : rawGuardedDamage;
+          const afterBlockDamage = defenseResult === 'block'
+            ? Math.max(1, Math.round(auraReducedDamage * (warrior?.blockDamageMultiplier(now) ?? 0.2)))
+            : auraReducedDamage;
+          const afterLastStandDamage = warrior
+            ? Math.max(1, Math.round(afterBlockDamage * warrior.lastStandReduction(player.health, player.maxHealth)))
+            : afterBlockDamage;
+          const warriorShield = warrior?.absorbShield(afterLastStandDamage, now) ?? { damage: afterLastStandDamage, absorbed: 0 };
+          if (warriorShield.absorbed > 0) {
+            this.sendCombat({
+              kind: 'absorb',
+              playerId: player.characterId,
+              x: player.x,
+              y: player.y,
+              amount: warriorShield.absorbed,
+              skillId: 'iron_bastion',
+            });
+          }
+          const impact = absorbMageDamage(warriorShield.damage, barrier, now);
           if (barrier && impact.remaining > 0) barrier.remaining = impact.remaining;
           else if (barrier) this.mageBarriers.delete(hit.sessionId);
           if (impact.absorbed > 0) this.sendCombat({
@@ -623,7 +680,25 @@ export class WorldRoom extends Room<{
             amount: impact.absorbed, skillId: 'arcane_barrier',
           });
           const finalDamage = impact.damage;
-          if (finalDamage === 0) continue;
+          if (defenseResult === 'block' && warrior) {
+            const healAmount = warrior.consumeLastStandBlockHeal(player.health, player.maxHealth, now);
+            if (healAmount > 0) {
+              player.health += healAmount;
+              this.sendCombat({
+                kind: 'heal',
+                source: 'skill',
+                playerId: player.characterId,
+                x: player.x,
+                y: player.y,
+                amount: healAmount,
+                skillId: 'last_stand',
+              });
+            }
+          }
+          if (finalDamage === 0) {
+            if (warrior) this.publishWarrior(hit.sessionId, warrior);
+            continue;
+          }
           this.gameplay.rogue.breakStealth(player.characterId);
           if (defenseResult !== 'block') warrior?.hurt();
           this.sendCombat({
@@ -790,6 +865,7 @@ export class WorldRoom extends Room<{
       undefined,
       snapshot?.attributes,
       snapshot?.talents,
+      snapshot?.warriorBuild,
     );
     this.characterStats.set(character.id, stats);
     player.maxHealth = stats.maxHealth;

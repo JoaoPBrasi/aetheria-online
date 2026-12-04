@@ -39,6 +39,12 @@ export interface RuntimeMonster {
   slowMultiplier?: number;
   rootUntil?: number;
   stunnedUntil?: number;
+  ccImmuneUntil?: number;
+  vulnerableUntil?: number;
+  vulnerableMultiplier?: number;
+  markedBy?: string;
+  markedUntil?: number;
+  markedBonus?: number;
   tauntedBy?: string;
   tauntUntil?: number;
   telegraph?: MonsterSnapshot['telegraph'];
@@ -133,17 +139,27 @@ export class MonsterManager {
     return this.monsters.get(id);
   }
 
-  directionalTarget(origin: { x: number; y: number }, strike: { aim: number; range: number; arc: number }) {
-    let selected: RuntimeMonster | undefined;
-    let nearest = Infinity;
+  directionalTargets(
+    origin: { x: number; y: number },
+    strike: { aim: number; range: number; arc: number },
+    maxTargets = 1,
+  ): RuntimeMonster[] {
+    const candidates: { monster: RuntimeMonster; distance: number }[] = [];
     for (const monster of this.monsters.values()) {
       if (monster.health <= 0 || monster.state === 'return') continue;
-      const distance = Math.hypot(monster.x - origin.x, monster.y - origin.y);
-      if (distance >= nearest || !worldCombatArc(origin, monster, strike.aim, strike.range, strike.arc)) continue;
-      selected = monster;
-      nearest = distance;
+      if (!worldCombatArc(origin, monster, strike.aim, strike.range, strike.arc))
+        continue;
+      candidates.push({
+        monster,
+        distance: Math.hypot(monster.x - origin.x, monster.y - origin.y),
+      });
     }
-    return selected;
+    candidates.sort((a, b) => a.distance - b.distance);
+    return candidates.slice(0, Math.max(1, maxTargets)).map((c) => c.monster);
+  }
+
+  directionalTarget(origin: { x: number; y: number }, strike: { aim: number; range: number; arc: number }) {
+    return this.directionalTargets(origin, strike, 1)[0];
   }
   threatens(characterId: string) {
     return [...this.monsters.values()].some(
@@ -173,6 +189,12 @@ export class MonsterManager {
       monster.tauntedBy = undefined;
       monster.tauntUntil = undefined;
       monster.stunnedUntil = undefined;
+      monster.ccImmuneUntil = undefined;
+      monster.vulnerableUntil = undefined;
+      monster.vulnerableMultiplier = undefined;
+      monster.markedBy = undefined;
+      monster.markedUntil = undefined;
+      monster.markedBonus = undefined;
       return { monster, killed: true };
     }
 
@@ -200,6 +222,8 @@ export class MonsterManager {
           m.x = m.spawnX;
           m.y = m.spawnY;
           m.recoveryUntil = m.lastPattern = m.patternRepeats = undefined;
+          m.ccImmuneUntil = m.vulnerableUntil = m.vulnerableMultiplier = undefined;
+          m.markedBy = m.markedUntil = m.markedBonus = undefined;
         }
         continue;
       }
@@ -346,10 +370,37 @@ export class MonsterManager {
   stun(id: string, durationMs: number) {
     const monster = this.monsters.get(id);
     if (!monster || monster.health <= 0) return;
-    monster.stunnedUntil = Date.now() + durationMs;
+    const now = Date.now();
+    if ((monster.ccImmuneUntil ?? 0) > now) return;
+    monster.stunnedUntil = now + durationMs;
+    monster.ccImmuneUntil = now + durationMs + 2500;
     monster.strikeAt = undefined;
     monster.telegraph = undefined;
     monster.state = 'chase';
+  }
+
+  applyVulnerable(id: string, multiplier: number, durationMs: number): void {
+    const monster = this.monsters.get(id);
+    if (!monster || monster.health <= 0) return;
+    const now = Date.now();
+    if ((monster.vulnerableUntil ?? 0) > now && (monster.vulnerableMultiplier ?? 1) > multiplier) {
+      return;
+    }
+    monster.vulnerableMultiplier = multiplier;
+    monster.vulnerableUntil = now + durationMs;
+  }
+
+  applyMark(
+    id: string,
+    characterId: string,
+    bonus: number,
+    durationMs: number,
+  ): void {
+    const monster = this.monsters.get(id);
+    if (!monster || monster.health <= 0) return;
+    monster.markedBy = characterId;
+    monster.markedBonus = bonus;
+    monster.markedUntil = Date.now() + durationMs;
   }
 
   taunt(characterId: string, position: { x: number; y: number }, range: number, durationMs: number) {

@@ -1,19 +1,24 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   WARRIOR_BRANCHES,
-  DEFAULT_WARRIOR_BUILD,
+  WARRIOR_BRANCH_META,
   WARRIOR_BRANCH_IDS,
+  WARRIOR_BRANCH_NODES,
+  WARRIOR_TALENT_NODES,
   WORLD_WARRIOR_SKILLS,
-  WORLD_WARRIOR_SKILL_IDS,
+  STARTER_WARRIOR_SKILLS,
   WARRIOR_BUILD_ERROR,
   WARRIOR_BUILD_IN_COMBAT,
-  WARRIOR_MODIFIER_LEVEL,
-  WARRIOR_SIGNATURES,
   TALENT_XP,
-  canAttachWarriorSlow,
+  warriorAvailableSkills,
+  warriorNodeRank,
+  warriorNodeUnlocked,
   warriorSkillAvailable,
-  warriorSpecializationAvailable,
+  warriorSpentTalentPoints,
+  warriorTotalTalentPoints,
   type WarriorBuild,
+  type WarriorTalentNodeId,
+  type WarriorTalentRanks,
   type WorldWarriorSkillId,
 } from '@aetheria/shared';
 import {
@@ -24,11 +29,48 @@ import {
 
 const keys = ['Q', 'E', 'F'] as const;
 
-function nodeUse(node: WarriorTreeNode, branch: Branch, build: WarriorBuild) {
-  if (node.kind === 'skill') return keys[build.skills.indexOf(node.id)];
-  if (node.kind === 'slow') return build.slowingSkill ?? undefined;
-  if (node.kind === 'signature' && build.branch === branch && build.specialized)
-    return 'especialização';
+function sanitizeSkillsForNodes(
+  branch: Branch,
+  skills: WarriorBuild['skills'],
+  nodes: WarriorTalentRanks,
+  level: number,
+): WarriorBuild['skills'] {
+  const next = [...skills] as WarriorBuild['skills'];
+  const draftLike = { branch, nodes };
+  for (const [slot, id] of next.entries()) {
+    if (!warriorSkillAvailable(id, draftLike, level)) {
+      const replacement = STARTER_WARRIOR_SKILLS.find(
+        (basic) => !next.includes(basic),
+      );
+      if (replacement) next[slot] = replacement;
+    }
+  }
+  return next;
+}
+
+function pruneOrphanNodes(
+  branch: Branch,
+  nodes: WarriorTalentRanks,
+  level: number,
+): WarriorTalentRanks {
+  const next: WarriorTalentRanks = { ...nodes };
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const def of WARRIOR_BRANCH_NODES[branch]) {
+      const rank = next[def.id] ?? 0;
+      if (rank <= 0) continue;
+      const parentOk =
+        !def.parentId ||
+        WARRIOR_TALENT_NODES[def.parentId].maxRank === 0 ||
+        (next[def.parentId] ?? 0) >= 1;
+      if (!parentOk || level < def.minLevel) {
+        delete next[def.id];
+        changed = true;
+      }
+    }
+  }
+  return next;
 }
 
 export function WarriorBuildPanel({
@@ -56,99 +98,188 @@ export function WarriorBuildPanel({
   const graph = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLElement>(null);
   const tree = WARRIOR_TREES[viewed];
-  const node = tree.nodes[selection.index]!;
+  const node = tree.nodes[selection.index] ?? tree.nodes[0]!;
   const changed = saved !== JSON.stringify(draft);
-  const totalPoints = level >= WARRIOR_MODIFIER_LEVEL ? 1 : 0;
-  const availablePoints =
-    build.specialized || build.slowingSkill ? 0 : totalPoints;
-  const previewPoints =
-    draft.specialized || draft.slowingSkill ? 0 : totalPoints;
+
+  const totalPoints = warriorTotalTalentPoints(level);
+  const availablePoints = Math.max(
+    0,
+    totalPoints - warriorSpentTalentPoints(build.nodes),
+  );
+  const previewPoints = Math.max(
+    0,
+    totalPoints - warriorSpentTalentPoints(draft.nodes),
+  );
+
   useLayoutEffect(() => {
     if (selection.reveal && window.matchMedia('(max-width: 650px)').matches)
       detail.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [selection]);
-  const modifier = draft.specialized
-    ? WARRIOR_SIGNATURES[draft.branch].name
-    : draft.slowingSkill
-      ? `Retardante em ${WORLD_WARRIOR_SKILLS[draft.slowingSkill].name}`
-      : null;
-  const choices = WORLD_WARRIOR_SKILL_IDS.filter((id) =>
-    warriorSkillAvailable(id, draft.branch, level),
-  );
-  const setSkills = (skills: WarriorBuild['skills'], branch = draft.branch) => {
-    const next: WarriorBuild = {
-      branch,
+
+  const choices = warriorAvailableSkills(draft, level);
+
+  const activateBranch = (targetBranch: Branch) => {
+    const nodes: WarriorTalentRanks =
+      targetBranch === build.branch ? { ...build.nodes } : {};
+    const skills = sanitizeSkillsForNodes(
+      targetBranch,
+      draft.skills,
+      nodes,
+      level,
+    );
+    setDraft({
+      branch: targetBranch,
       skills,
-      slowingSkill:
-        draft.slowingSkill && skills.includes(draft.slowingSkill)
-          ? draft.slowingSkill
-          : null,
-    };
-    if (
-      draft.specialized &&
-      branch === draft.branch &&
-      warriorSpecializationAvailable(next, level)
-    )
-      next.specialized = true;
-    setDraft(next);
+      nodes,
+    });
   };
-  const prepareBranch = () => {
-    const skills = [...draft.skills] as WarriorBuild['skills'];
-    for (const [slot, id] of skills.entries()) {
-      if (!warriorSkillAvailable(id, viewed, level))
-        skills[slot] = DEFAULT_WARRIOR_BUILD.skills.find(
-          (basic) => !skills.includes(basic),
-        )!;
-    }
-    setSkills(skills, viewed);
+
+  const resetNodes = () => {
+    const nodes: WarriorTalentRanks = {};
+    const skills = sanitizeSkillsForNodes(draft.branch, draft.skills, nodes, level);
+    setDraft({
+      branch: draft.branch,
+      skills,
+      nodes,
+    });
   };
+
+  const changeNodeRank = (nodeId: WarriorTalentNodeId, delta: 1 | -1) => {
+    if (draft.branch !== viewed) return;
+    const def = WARRIOR_TALENT_NODES[nodeId];
+    const current = draft.nodes[nodeId] ?? 0;
+    const nextRank = current + delta;
+    if (nextRank < 0 || nextRank > def.maxRank) return;
+    if (delta > 0 && (previewPoints <= 0 || !warriorNodeUnlocked(nodeId, draft, level)))
+      return;
+
+    const rawNodes: WarriorTalentRanks = { ...draft.nodes };
+    if (nextRank === 0) delete rawNodes[nodeId];
+    else rawNodes[nodeId] = nextRank;
+
+    const nodes = pruneOrphanNodes(draft.branch, rawNodes, level);
+    const skills = sanitizeSkillsForNodes(draft.branch, draft.skills, nodes, level);
+    setDraft({
+      branch: draft.branch,
+      skills,
+      nodes,
+    });
+  };
+
   const selectSlot = (slot: number, id: WorldWarriorSkillId) => {
     const skills = [...draft.skills] as WarriorBuild['skills'];
     const other = skills.indexOf(id);
     if (other >= 0) skills[other] = skills[slot]!;
     skills[slot] = id;
-    setSkills(skills);
+    setDraft({ ...draft, skills });
   };
-  const setModifier = (skill: WorldWarriorSkillId | null, specialized?: true) =>
-    setDraft({
-      branch: draft.branch,
-      skills: draft.skills,
-      slowingSkill: skill,
-      specialized,
-    });
+
   const feedback =
     error === WARRIOR_BUILD_ERROR || error === WARRIOR_BUILD_IN_COMBAT
       ? error
       : undefined;
+
   const nodeState = (item: WarriorTreeNode) => {
-    const ability = item.kind === 'skill' || item.kind === 'planned';
-    const locked = level < item.level || item.kind === 'planned';
-    const current = nodeUse(item, viewed, draft);
-    const previous = nodeUse(item, viewed, build);
-    const usage = current
-      ? current === previous
+    const isAbility = item.kind === 'starter' || item.kind === 'skill';
+    const isActiveBranch = viewed === draft.branch;
+    const isSavedBranch = viewed === build.branch;
+    const rank = isActiveBranch ? warriorNodeRank(draft, item.id) : 0;
+    const savedRank = isSavedBranch ? warriorNodeRank(build, item.id) : 0;
+    const unlocked = isActiveBranch
+      ? warriorNodeUnlocked(item.id, draft, level)
+      : level >= item.minLevel && !item.parentId;
+    const locked = level < item.minLevel || (isActiveBranch ? !unlocked : true);
+    const maxed = item.maxRank > 0 && rank >= item.maxRank;
+
+    const equippedSlot =
+      item.skillId !== undefined ? keys[draft.skills.indexOf(item.skillId)] : undefined;
+    const savedEquippedSlot =
+      item.skillId !== undefined ? keys[build.skills.indexOf(item.skillId)] : undefined;
+
+    const skillUsable =
+      item.skillId !== undefined &&
+      (item.kind === 'starter' || (isActiveBranch && rank >= 1));
+
+    const currentKey =
+      equippedSlot && skillUsable
+        ? equippedSlot
+        : rank > 0
+          ? `${rank}/${item.maxRank}`
+          : undefined;
+    const previousKey =
+      savedEquippedSlot &&
+      (item.skillId !== undefined &&
+        (item.kind === 'starter' || (isSavedBranch && savedRank >= 1)))
+        ? savedEquippedSlot
+        : savedRank > 0
+          ? `${savedRank}/${item.maxRank}`
+          : undefined;
+
+    const usage = currentKey
+      ? currentKey === previousKey
         ? 'saved'
         : 'pending'
       : undefined;
+
     const label =
-      item.kind === 'planned'
-        ? 'Em planejamento'
-        : locked
-          ? 'Bloqueado'
-          : usage === 'pending'
-            ? 'A salvar'
-            : usage === 'saved'
-              ? ability
-                ? 'Na barra'
-                : 'Aplicado'
-              : previous
-                ? 'Remoção a salvar'
-                : 'Disponível';
+      level < item.minLevel
+        ? `Nível ${item.minLevel} necessário`
+        : !isActiveBranch
+          ? item.kind === 'starter' && equippedSlot
+            ? `Na barra (${equippedSlot})`
+            : 'Outra árvore'
+          : !unlocked
+            ? `Requer ${WARRIOR_TALENT_NODES[item.parentId!]!.name}`
+            : item.kind === 'starter'
+              ? equippedSlot
+                ? `Inicial · ${equippedSlot}`
+                : 'Inicial'
+              : rank > 0
+                ? usage === 'pending'
+                  ? 'A salvar'
+                  : equippedSlot
+                    ? `Na barra (${equippedSlot})`
+                    : maxed
+                      ? 'Máximo'
+                      : 'Investido'
+                : previousKey
+                  ? 'Remoção a salvar'
+                  : 'Disponível';
+
     const mark =
-      item.kind === 'skill' ? current : usage === 'pending' ? '•' : '✓';
-    return { ability, locked, label, usage, mark };
+      equippedSlot && skillUsable
+        ? equippedSlot
+        : rank > 0
+          ? usage === 'pending'
+            ? '•'
+            : '✓'
+          : undefined;
+
+    const badge =
+      item.maxRank > 0 ? `${rank}/${item.maxRank}` : `${item.minLevel}`;
+
+    return {
+      isAbility,
+      isActiveBranch,
+      rank,
+      unlocked,
+      locked: item.kind === 'starter' ? false : locked,
+      maxed,
+      skillUsable,
+      equippedSlot,
+      usage,
+      label,
+      mark,
+      badge,
+    };
   };
+
   const selected = nodeState(node);
+  const parentName = node.parentId
+    ? WARRIOR_TALENT_NODES[node.parentId].name
+    : undefined;
+  const allocatedCount = warriorSpentTalentPoints(draft.nodes);
+
   return (
     <fieldset
       className="warrior-build-panel"
@@ -156,22 +287,28 @@ export function WarriorBuildPanel({
       aria-label="Especializações do Guerreiro"
     >
       <nav className="warrior-branch-tabs" aria-label="Árvores do Guerreiro">
-        {WARRIOR_BRANCH_IDS.map((branch) => (
-          <button
-            type="button"
-            key={branch}
-            aria-pressed={viewed === branch}
-            onClick={() => {
-              if (viewed === branch) return;
-              setViewed(branch);
-              setSelection({ index: 0, reveal: false });
-            }}
-          >
-            <span aria-hidden="true">{WARRIOR_TREES[branch].icon}</span>
-            <strong>{WARRIOR_BRANCHES[branch]}</strong>
-            {build.branch === branch && <small>Ativo</small>}
-          </button>
-        ))}
+        {WARRIOR_BRANCH_IDS.map((branch) => {
+          const meta = WARRIOR_BRANCH_META[branch];
+          return (
+            <button
+              type="button"
+              key={branch}
+              aria-pressed={viewed === branch}
+              onClick={() => {
+                if (viewed === branch) return;
+                setViewed(branch);
+                setSelection({ index: 0, reveal: false });
+              }}
+            >
+              <span aria-hidden="true">{meta.icon}</span>
+              <span className="warrior-branch-label">
+                <strong>{meta.name}</strong>
+                <small className="warrior-branch-sub">{meta.subtitle}</small>
+              </span>
+              {build.branch === branch && <small>Ativo</small>}
+            </button>
+          );
+        })}
       </nav>
       <div className="warrior-tree-progress">
         <span>Nível de combate {level}</span>
@@ -185,16 +322,14 @@ export function WarriorBuildPanel({
         </span>
       </div>
       <div className="warrior-points-summary" role="status" aria-atomic="true">
-        <span>Pontos de modificação disponíveis</span>
+        <span>Pontos de talento disponíveis</span>
         <strong>
           {availablePoints} / {totalPoints}
         </strong>
         <small data-pending={previewPoints !== availablePoints}>
-          {totalPoints === 0
-            ? `1 ponto no nível ${WARRIOR_MODIFIER_LEVEL}`
-            : previewPoints !== availablePoints
-              ? `Após salvar: ${previewPoints} / ${totalPoints} disponíveis`
-              : 'Compartilhados entre os três ramos'}
+          {previewPoints !== availablePoints
+            ? `Após salvar: ${previewPoints} / ${totalPoints} disponíveis · 1 ponto por nível`
+            : '1 ponto por nível de combate · Redistribuição gratuita fora de combate'}
         </small>
       </div>
       <div className="warrior-tree-layout">
@@ -203,11 +338,13 @@ export function WarriorBuildPanel({
           aria-label={`Árvore ${WARRIOR_BRANCHES[viewed]}`}
         >
           <header>
-            <h2>{WARRIOR_BRANCHES[viewed]}</h2>
+            <h2>
+              {WARRIOR_BRANCHES[viewed]} · {tree.subtitle}
+            </h2>
             <p>{tree.description}</p>
             <div className="warrior-tree-legend" aria-label="Legenda">
               <span data-type="ability">Habilidade</span>
-              <span data-type="modifier">Modificação</span>
+              <span data-type="modifier">Talento / Mod.</span>
               <span data-type="locked">Bloqueado</span>
             </div>
           </header>
@@ -215,6 +352,7 @@ export function WarriorBuildPanel({
             {tree.nodes.map((item) => {
               if (item.parent < 0) return null;
               const parent = tree.nodes[item.parent]!;
+              const itemState = nodeState(item);
               const style = {
                 '--column': parent.column,
                 '--row': parent.row,
@@ -223,25 +361,26 @@ export function WarriorBuildPanel({
               } as CSSProperties;
               return (
                 <span
-                  key={item.name}
+                  key={item.id}
                   className="warrior-tree-link"
                   style={style}
-                  data-planned={item.kind === 'planned'}
+                  data-planned={itemState.locked}
                   aria-hidden="true"
                 />
               );
             })}
             {tree.nodes.map((item, index) => {
               const presentation = nodeState(item);
-              const type = presentation.ability ? 'Habilidade' : 'Modificação';
+              const type = presentation.isAbility ? 'Habilidade' : 'Talento';
               return (
                 <button
                   type="button"
-                  key={item.name}
+                  key={item.id}
                   className="warrior-tree-node"
                   data-kind={item.kind}
-                  data-type={presentation.ability ? 'ability' : 'modifier'}
+                  data-type={presentation.isAbility ? 'ability' : 'modifier'}
                   data-locked={presentation.locked}
+                  data-maxed={presentation.maxed}
                   data-usage={presentation.usage}
                   style={
                     {
@@ -249,7 +388,7 @@ export function WarriorBuildPanel({
                       '--row': item.row,
                     } as CSSProperties
                   }
-                  aria-label={`${item.name}, nível ${item.level}, ${presentation.label}, ${type}`}
+                  aria-label={`${item.name}, nível ${item.minLevel}, ${presentation.label}, ${type}`}
                   title={`${item.name} · ${type} · ${presentation.label}`}
                   aria-pressed={selection.index === index}
                   onClick={() => setSelection({ index, reveal: true })}
@@ -258,9 +397,9 @@ export function WarriorBuildPanel({
                     {item.icon}
                   </span>
                   <span className="warrior-tree-level" aria-hidden="true">
-                    {item.level}
+                    {presentation.badge}
                   </span>
-                  {presentation.usage && (
+                  {presentation.mark && (
                     <span className="warrior-tree-mark" aria-hidden="true">
                       {presentation.mark}
                     </span>
@@ -299,17 +438,61 @@ export function WarriorBuildPanel({
             >
               <span
                 className="warrior-tree-kind"
-                data-type={selected.ability ? 'ability' : 'modifier'}
+                data-type={selected.isAbility ? 'ability' : 'modifier'}
               >
-                {selected.ability ? 'Habilidade' : 'Modificação · 1 ponto'}
+                {node.kind === 'starter'
+                  ? 'Habilidade inicial'
+                  : node.kind === 'skill'
+                    ? `Habilidade · ${selected.rank}/${node.maxRank}`
+                    : node.kind === 'modifier'
+                      ? `Modificador · ${selected.rank}/${node.maxRank}`
+                      : `Talento passivo · ${selected.rank}/${node.maxRank}`}
               </span>
               <h3>{node.name}</h3>
               <p className="warrior-node-status" data-usage={selected.usage}>
-                Nível {node.level} · {selected.label}
+                Nível {node.minLevel} · {selected.label}
               </p>
             </div>
-            {node.kind !== 'planned' && <p>{node.description}</p>}
-            {node.kind === 'skill' && level >= node.level && (
+            <p>{node.description}</p>
+            {parentName && !selected.unlocked && selected.isActiveBranch && (
+              <p className="warrior-node-req">
+                Pré-requisito: 1 ponto em <strong>{parentName}</strong>.
+              </p>
+            )}
+            {draft.branch !== viewed ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => activateBranch(viewed)}
+              >
+                Ativar árvore {WARRIOR_BRANCHES[viewed]}
+              </button>
+            ) : (
+              node.maxRank > 0 && (
+                <div className="warrior-node-actions">
+                  <button
+                    type="button"
+                    disabled={
+                      busy ||
+                      !selected.unlocked ||
+                      selected.rank >= node.maxRank ||
+                      previewPoints <= 0
+                    }
+                    onClick={() => changeNodeRank(node.id, 1)}
+                  >
+                    + Investir ponto
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || selected.rank <= 0}
+                    onClick={() => changeNodeRank(node.id, -1)}
+                  >
+                    − Remover ponto
+                  </button>
+                </div>
+              )
+            )}
+            {node.skillId && selected.skillUsable && (
               <div
                 className="warrior-equip-node"
                 aria-label="Equipar esta habilidade"
@@ -320,76 +503,19 @@ export function WarriorBuildPanel({
                     key={key}
                     disabled={
                       busy ||
-                      !warriorSkillAvailable(node.id, draft.branch, level) ||
-                      draft.skills[index] === node.id
+                      draft.skills[index] === node.skillId
                     }
-                    onClick={() => selectSlot(index, node.id)}
+                    onClick={() => selectSlot(index, node.skillId!)}
                   >
                     Equipar <kbd>{key}</kbd>
                   </button>
                 ))}
               </div>
             )}
-            {node.kind === 'slow' && level >= node.level && (
-              <label>
-                Aplicar Retardante
-                <select
-                  disabled={busy}
-                  value={draft.slowingSkill ?? ''}
-                  onChange={(event) =>
-                    setModifier(
-                      (event.target.value ||
-                        null) as WarriorBuild['slowingSkill'],
-                    )
-                  }
-                >
-                  <option value="">Sem efeito</option>
-                  {draft.skills.filter(canAttachWarriorSlow).map((id) => (
-                    <option key={id} value={id}>
-                      {WORLD_WARRIOR_SKILLS[id].name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {node.kind === 'signature' && level >= node.level && (
-              <button
-                type="button"
-                disabled={
-                  busy ||
-                  draft.branch !== viewed ||
-                  !warriorSpecializationAvailable(draft, level)
-                }
-                onClick={() =>
-                  setModifier(null, draft.specialized ? undefined : true)
-                }
-              >
-                {draft.branch === viewed && draft.specialized
-                  ? 'Remover talento'
-                  : draft.slowingSkill
-                    ? 'Substituir Retardante'
-                    : 'Aplicar talento'}
-              </button>
-            )}
-            {(node.kind === 'skill' || node.kind === 'signature') &&
-              draft.branch !== viewed && (
-                <button type="button" disabled={busy} onClick={prepareBranch}>
-                  Preparar ramo {WARRIOR_BRANCHES[viewed]}
-                </button>
-              )}
-            {node.kind === 'signature' &&
-              level >= node.level &&
-              draft.branch === viewed &&
-              !warriorSpecializationAvailable(draft, level) && (
-                <p>
-                  Equipe a habilidade do nível 4 deste ramo para aplicar o
-                  talento.
-                </p>
-              )}
           </section>
           <section
             className="warrior-tree-loadout"
-            aria-label="Barra e modificador"
+            aria-label="Barra e talentos"
           >
             <h3>Barra Q/E/F</h3>
             <p>
@@ -416,17 +542,27 @@ export function WarriorBuildPanel({
                 </select>
               </label>
             ))}
-            {totalPoints > 0 && (
-              <p>Modificação na build · {modifier ?? 'Nenhuma'}</p>
-            )}
-            <button
-              type="button"
-              className="warrior-tree-save"
-              disabled={busy || !changed}
-              onClick={() => onSave(draft)}
-            >
-              {busy && changed ? 'Aguardando confirmação…' : 'Salvar build'}
-            </button>
+            <p>
+              Pontos investidos · {allocatedCount} / {totalPoints}
+            </p>
+            <div className="warrior-loadout-actions">
+              <button
+                type="button"
+                className="warrior-tree-reset"
+                disabled={busy || allocatedCount === 0}
+                onClick={resetNodes}
+              >
+                Limpar pontos
+              </button>
+              <button
+                type="button"
+                className="warrior-tree-save"
+                disabled={busy || !changed}
+                onClick={() => onSave(draft)}
+              >
+                {busy && changed ? 'Aguardando confirmação…' : 'Salvar build'}
+              </button>
+            </div>
             {feedback && <p role="alert">{feedback}</p>}
           </section>
         </aside>

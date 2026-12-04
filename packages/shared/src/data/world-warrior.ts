@@ -35,7 +35,8 @@ export interface WorldWarriorStatus {
   tendonUntil: number;
   riposteUntil: number;
   dodgeReadyAt: number;
-  cooldowns: Record<ArenaSkillId, number>;
+  shieldAbsorb?: number;
+  cooldowns: Partial<Record<WorldWarriorSkillId, number>>;
 }
 export function warriorSkillHint(
   id: WorldWarriorSkillId,
@@ -44,7 +45,7 @@ export function warriorSkillHint(
 ) {
   if (!status) return 'Aguarde a conexão';
   const family = WORLD_WARRIOR_SKILLS[id].family;
-  const cooldown = status.cooldowns[family] - now;
+  const cooldown = (status.cooldowns[id] ?? 0) - now;
   if (cooldown > 0)
     return `${(cooldown / 1000).toFixed(1).replace('.', ',')} s`;
   if (family === 'shield_rebuff' && status.shieldUntil <= now)

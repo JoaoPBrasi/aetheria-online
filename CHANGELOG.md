@@ -7,6 +7,19 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ## [Unreleased]
 
+### Especializações do Guerreiro — 3 Árvores de Talentos (1 ponto por nível)
+
+- Três árvores jogáveis no painel **N**: **Ofensivo** (DPS & Pressão), **Equilibrado** (DPS & Defesa) e **Defensivo** (Tank & Controle), somando 33 nós reais e 15 habilidades ativas para equipar em **Q/E/F**.
+- Orçamento de **1 ponto de talento por nível de combate** (`combatLevel`), com investimento e remoção (`+` / `−`), limpeza rápida e troca de árvore gratuita fora de combate.
+- Novas mecânicas autoritativas no servidor: golpes em múltiplos alvos (*Talho Largo*, *Contra-ataque em Arco*), vulnerabilidade e atordoamento com proteção anti-stunlock (*Ruptura*, *Investida Decisiva*, *Batida de Escudo*), abertura de finalização (*Cadência de Aço*), provocar em área (*Desafio*), barreira de absorção (*Bastião de Ferro*), aura protetora em grupo (*Cobertura do Guardião*) e redução/cura em baixa vida (*Última Linha*).
+- Recargas individuais por habilidade e migração automática de builds legadas em `readWarriorBuild`.
+
+### Grupos, Saque em Grupo e Combate Direcional em Brumavale
+
+- Sistema completo de grupos (até 6 membros) com chat `/p`, bônus de caça (+2% XP/ouro por aliado elegível), saque comum em rodízio, dados de 1 a 100 para equipamentos/raros (com modo *Prioridade para quem não possui*), reserva pessoal persistida (`PendingLoot`) e aba privada **Registros**.
+- Integração do combate direcional com mira livre, guarda frontal, aparo, esquiva e consumíveis rápidos (`1`/`2`) para o Guerreiro em Brumavale.
+- Sistema de sprites modulares (64×64 px) com customização expandida e atualização das sprites de canalização do Mago.
+
 ### Personagem com sprites e criação animada
 
 - Corpo em pixel art 16-bit animado substitui os retângulos do jogador local e remoto.

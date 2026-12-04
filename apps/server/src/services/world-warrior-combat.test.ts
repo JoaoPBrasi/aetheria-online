@@ -4,11 +4,14 @@ import {
   DEFAULT_WARRIOR_BUILD,
   WorldWarriorInputSchema,
   WarriorBuildSchema,
+  calculateCharacterStats,
   readWarriorBuild,
   warriorBuildAllowed,
   warriorSkillProfile,
+  warriorTotalTalentPoints,
   type WarriorBuild,
 } from '@aetheria/shared';
+import { MonsterManager } from './monster-manager.js';
 import { WorldWarriorCombat } from './world-warrior-combat.js';
 
 it('valida intenção sem aceitar alvos, dano ou uma direção infinita', () => {
@@ -108,19 +111,36 @@ it('só libera F após confirmação do segundo acerto e o executa no lugar do t
   expect(start).toHaveBeenCalledTimes(3);
 });
 
-it('valida níveis, ramo ativo, espaços únicos e o ponto de modificação', () => {
+it('concede 1 ponto por nível e valida pré-requisitos, ramo e migração legada', () => {
+  expect(warriorTotalTalentPoints(1)).toBe(1);
+  expect(warriorTotalTalentPoints(10)).toBe(10);
+
+  const lvl1Build: WarriorBuild = {
+    branch: 'offensive',
+    skills: ['step_cut', 'shield_rebuff', 'tendon_cut'],
+    nodes: { off_ferocity: 1 },
+  };
+  expect(warriorBuildAllowed(lvl1Build, 0)).toBe(true);
+  expect(
+    warriorBuildAllowed({ ...lvl1Build, nodes: { off_ferocity: 2 } }, 0),
+  ).toBe(false);
+  expect(
+    warriorBuildAllowed({ ...lvl1Build, nodes: { off_ferocity: 2 } }, 100),
+  ).toBe(true);
+
   const build: WarriorBuild = {
     branch: 'offensive',
     skills: ['step_cut', 'shield_rebuff', 'crushing_blow'],
-    slowingSkill: 'crushing_blow',
+    nodes: { off_crushing_blow: 1, off_precise_edge: 1, off_slow: 1 },
   };
   expect(warriorBuildAllowed(build, 299)).toBe(false);
   expect(warriorBuildAllowed(build, 300)).toBe(true);
-  expect(warriorBuildAllowed({ ...build, branch: 'defensive' }, 300)).toBe(
-    false,
-  );
+  expect(warriorBuildAllowed({ ...build, branch: 'defensive' }, 300)).toBe(false);
   expect(
-    warriorBuildAllowed({ ...build, slowingSkill: 'retreating_step' }, 300),
+    warriorBuildAllowed(
+      { ...build, nodes: { off_precise_edge: 1 } },
+      300,
+    ),
   ).toBe(false);
   expect(
     WarriorBuildSchema.safeParse({
@@ -128,16 +148,25 @@ it('valida níveis, ramo ativo, espaços únicos e o ponto de modificação', ()
       skills: ['step_cut', 'step_cut', 'tendon_cut'],
     }).success,
   ).toBe(false);
+
   expect(readWarriorBuild({}, 0)).toEqual(DEFAULT_WARRIOR_BUILD);
-  const starterSlow = {
-    ...DEFAULT_WARRIOR_BUILD,
-    slowingSkill: 'step_cut',
-  } as const;
-  expect(warriorBuildAllowed(starterSlow, 99)).toBe(false);
-  expect(warriorBuildAllowed(starterSlow, 100)).toBe(true);
+  const migrated = readWarriorBuild(
+    {
+      branch: 'offensive',
+      skills: ['step_cut', 'shield_rebuff', 'crushing_blow'],
+      slowingSkill: null,
+      specialized: true,
+    },
+    300,
+  );
+  expect(migrated).toEqual({
+    branch: 'offensive',
+    skills: ['step_cut', 'shield_rebuff', 'crushing_blow'],
+    nodes: { off_crushing_blow: 1, off_precise_edge: 1 },
+  });
 });
 
-it('Muralha exige bloco, protege num arco maior e mantém a recarga ao trocar a build', () => {
+it('Muralha exige bloco, protege num arco maior e preserva recarga por habilidade ao trocar build', () => {
   const combat = new WorldWarriorCombat();
   const start = vi.fn();
   const hit = vi.fn();
@@ -150,7 +179,7 @@ it('Muralha exige bloco, protege num arco maior e mantém a recarga ao trocar a 
   combat.setBuild({
     branch: 'defensive',
     skills: ['step_cut', 'shield_wall', 'tendon_cut'],
-    slowingSkill: null,
+    nodes: { def_shield_wall: 1 },
   });
   combat.receive({ kind: 'guard', aim: 0, held: true }, 1000);
   expect(combat.defend(0, false, 1200)).toBe('block');
@@ -163,17 +192,18 @@ it('Muralha exige bloco, protege num arco maior e mantém a recarga ao trocar a 
   expect(hit).not.toHaveBeenCalled();
   combat.tick(2700, start, hit);
   combat.setBuild(DEFAULT_WARRIOR_BUILD);
-  expect(combat.status.cooldowns.shield_rebuff).toBe(10730);
+  expect(combat.status.cooldowns.shield_wall).toBe(10730);
+  expect(combat.status.cooldowns.shield_rebuff).toBeUndefined();
 });
 
-it('Passo de Retorno golpeia antes de recuar e aplica o modificador equipado', () => {
+it('Passo de Retorno golpeia antes de recuar e aplica Retardante e Recuo Ágil', () => {
   const combat = new WorldWarriorCombat();
   const start = vi.fn();
   const hit = vi.fn().mockResolvedValue(true);
   combat.setBuild({
     branch: 'balanced',
     skills: ['step_cut', 'retreating_step', 'tendon_cut'],
-    slowingSkill: 'retreating_step',
+    nodes: { bal_retreating_step: 1, bal_slow: 1, bal_agile_retreat: 2 },
   });
   combat.status.shieldUntil = 1400;
   combat.receive({ kind: 'skill', skill: 'retreating_step', aim: 0 }, 1000);
@@ -185,49 +215,159 @@ it('Passo de Retorno golpeia antes de recuar e aplica o modificador equipado', (
       buildSkill: 'retreating_step',
       slowing: true,
       damage: 10,
+      push: 12,
     }),
   );
   const move = combat.movement(1280).advance!;
   expect(move.aim).toBe(Math.PI);
-  expect(move.seconds * move.speed).toBeCloseTo(28);
+  expect(move.seconds * move.speed).toBeCloseTo(38);
+  expect(warriorSkillProfile('retreating_step', combat.build).cooldownMs).toBe(
+    4700,
+  );
 });
 
-it('ativa apenas um modificador e exige a habilidade do ramo equipada', () => {
+it('aplica nós ofensivos de DPS, multi-alvo, vulnerável e redução de recarga', async () => {
+  const combat = new WorldWarriorCombat();
   const build: WarriorBuild = {
     branch: 'offensive',
-    skills: ['step_cut', 'shield_rebuff', 'crushing_blow'],
-    slowingSkill: null,
-    specialized: true,
+    skills: ['wide_slash', 'rupture_strike', 'crushing_blow'],
+    nodes: {
+      off_ferocity: 2,
+      off_crushing_blow: 1,
+      off_precise_edge: 2,
+      off_wide_slash: 1,
+      off_momentum: 2,
+      off_rupture_strike: 1,
+      off_decisive_charge: 1,
+      off_relentless: 2,
+    },
   };
-  expect(warriorBuildAllowed(build, 299)).toBe(false);
-  expect(warriorBuildAllowed(build, 300)).toBe(true);
-  expect(warriorBuildAllowed({ ...build, slowingSkill: 'step_cut' }, 300)).toBe(
-    false,
-  );
-  expect(
-    warriorBuildAllowed({ ...DEFAULT_WARRIOR_BUILD, specialized: true }, 300),
-  ).toBe(false);
+  expect(warriorBuildAllowed(build, 1200)).toBe(true);
   expect(warriorSkillProfile('crushing_blow', build)).toMatchObject({
     damage: 42,
-    arc: 1.2,
+    arc: 1.21,
   });
-  expect(warriorSkillProfile('step_cut', build).damage).toBe(16);
+
+  combat.setBuild(build);
+  combat.status.cooldowns.rupture_strike = 10_000;
+  const start = vi.fn();
+  const hit = vi.fn().mockResolvedValue(true);
+  combat.receive({ kind: 'skill', skill: 'wide_slash', aim: 0 }, 1000);
+  combat.tick(1000, start, hit);
+  combat.tick(1170, start, hit);
+  expect(hit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      buildSkill: 'wide_slash',
+      maxTargets: 3,
+      damage: 26,
+    }),
+  );
+  await Promise.resolve();
+  expect(combat.status.cooldowns.rupture_strike).toBe(9000);
 });
 
-it('Guarda Firme reduz o dano recebido somente durante a Muralha', () => {
+it('árvore Equilibrada abre finalizador com Cadência, reduz recarga no bloqueio e guarda no Duelo', async () => {
   const combat = new WorldWarriorCombat();
-  combat.setBuild({
+  const build: WarriorBuild = {
+    branch: 'balanced',
+    skills: ['steel_cadence', 'arc_counter', 'duelist_flurry'],
+    nodes: {
+      bal_footwork: 2,
+      bal_retreating_step: 1,
+      bal_steel_cadence: 1,
+      bal_riposte_mastery: 2,
+      bal_arc_counter: 1,
+      bal_battle_rhythm: 2,
+      bal_duelist_flurry: 1,
+      bal_duelist_mark: 1,
+    },
+  };
+  expect(warriorBuildAllowed(build, 1200)).toBe(true);
+  combat.setBuild(build);
+  combat.status.cooldowns.duelist_flurry = 8000;
+
+  combat.receive({ kind: 'guard', aim: 0, held: true }, 1000);
+  expect(combat.defend(0, false, 1150)).toBe('parry');
+  expect(combat.status.cooldowns.duelist_flurry).toBe(7300);
+
+  const start = vi.fn();
+  const hit = vi.fn().mockResolvedValue(true);
+  combat.receive({ kind: 'skill', skill: 'steel_cadence', aim: 0 }, 1200);
+  combat.tick(1200, start, hit);
+  combat.tick(1300, start, hit);
+  await Promise.resolve();
+  expect(combat.status.tendonUntil).toBeGreaterThan(1575);
+
+  combat.tick(1600, start, hit);
+  combat.status.cooldowns.duelist_flurry = 0;
+  combat.receive({ kind: 'skill', skill: 'duelist_flurry', aim: 0 }, 1650);
+  combat.tick(1650, start, hit);
+  // 1650 + windup(110) + active(120) = 1880 -> entra na janela de guarda pós-ataque (400 ms)
+  expect(combat.guarding(1950)).toBe(true);
+  expect(combat.defend(0, false, 1950)).toBe('block');
+});
+
+it('árvore Defensiva aplica Pele de Ferro, Desafio, Bastião com absorção, Última Linha e imunidade de stun', () => {
+  const combat = new WorldWarriorCombat();
+  const build: WarriorBuild = {
     branch: 'defensive',
-    skills: ['step_cut', 'shield_wall', 'tendon_cut'],
-    slowingSkill: null,
-    specialized: true,
-  });
-  combat.status.shieldUntil = 1500;
-  combat.receive({ kind: 'skill', skill: 'shield_wall', aim: 0 }, 1000);
-  combat.tick(1000, vi.fn(), vi.fn());
-  expect(combat.blockDamageMultiplier(1000)).toBe(0.2);
-  expect(combat.defend(0, false, 1170)).toBe('block');
-  expect(combat.blockDamageMultiplier(1170)).toBe(0.12);
-  expect(combat.defend(0, true, 1170)).toBeUndefined();
-  expect(combat.blockDamageMultiplier(2500)).toBe(0.2);
+    skills: ['taunt_challenge', 'shield_wall', 'iron_bastion'],
+    nodes: {
+      def_iron_skin: 3,
+      def_shield_wall: 1,
+      def_firm_guard: 2,
+      def_taunt_challenge: 1,
+      def_stalwart: 3,
+      def_shield_bash: 1,
+      def_guardian_aura: 2,
+      def_iron_bastion: 1,
+      def_last_stand: 2,
+    },
+  };
+  expect(warriorBuildAllowed(build, 1800)).toBe(true);
+
+  const stats = calculateCharacterStats([], 20, undefined, undefined, build);
+  expect(stats.maxHealth).toBe(136);
+  expect(stats.defense).toBe(6);
+
+  combat.setBuild(build);
+  const start = vi.fn();
+  const hit = vi.fn();
+  const onUtility = vi.fn();
+  combat.receive({ kind: 'skill', skill: 'iron_bastion', aim: 0 }, 1000);
+  combat.tick(1000, start, hit, onUtility);
+  combat.tick(1070, start, hit, onUtility);
+  expect(onUtility).toHaveBeenCalledWith(
+    expect.objectContaining({
+      skill: 'iron_bastion',
+      shieldHealthRatio: 0.35,
+      tauntRadius: 156,
+    }),
+  );
+  expect(combat.guarding(1200)).toBe(true);
+  expect(combat.guardianAuraReduction(1200)).toBeCloseTo(0.1);
+  expect(combat.blockDamageMultiplier(1200)).toBe(0.12);
+
+  combat.activateShield(40, 4000, 1200);
+  expect(combat.absorbShield(25, 1300)).toEqual({ damage: 0, absorbed: 25 });
+  expect(combat.absorbShield(25, 1400)).toEqual({ damage: 10, absorbed: 15 });
+
+  expect(combat.lastStandReduction(35, 100)).toBeCloseTo(0.8);
+  expect(combat.consumeLastStandBlockHeal(35, 100, 1500)).toBe(6);
+  expect(combat.consumeLastStandBlockHeal(35, 100, 2000)).toBe(0);
+  expect(combat.consumeLastStandBlockHeal(35, 100, 3600)).toBe(6);
+
+  const monsters = new MonsterManager();
+  const multi = monsters.directionalTargets(
+    { x: 1540, y: 1700 },
+    { aim: 0, range: 400, arc: Math.PI * 2 },
+    3,
+  );
+  expect(multi.length).toBeGreaterThanOrEqual(1);
+  const target = multi[0]!;
+  monsters.stun(target.id, 1100);
+  expect((target.stunnedUntil ?? 0)).toBeGreaterThan(Date.now());
+  const firstImmune = target.ccImmuneUntil!;
+  monsters.stun(target.id, 1100);
+  expect(target.ccImmuneUntil).toBe(firstImmune);
 });

@@ -15,7 +15,23 @@ import type {
 import { ItemIcon } from './medieval-art';
 
 const keys = ['Q', 'E', 'F'] as const;
-const icons = { step_cut: '✦', shield_rebuff: '◈', tendon_cut: '✧' };
+const icons: Record<WorldWarriorSkillId, string> = {
+  step_cut: '➶',
+  tendon_cut: '✧',
+  shield_rebuff: '⛨',
+  crushing_blow: '⚔',
+  wide_slash: '☽',
+  rupture_strike: '✸',
+  decisive_charge: '➤',
+  retreating_step: '↶',
+  steel_cadence: '✦',
+  arc_counter: '◠',
+  duelist_flurry: '⚔',
+  shield_wall: '▣',
+  taunt_challenge: '⚑',
+  shield_bash: '❖',
+  iron_bastion: '♜',
+};
 
 export function WarriorCombatBar({
   status,
@@ -35,7 +51,7 @@ export function WarriorCombatBar({
       aria-label="Habilidades do Guerreiro"
     >
       {build.skills.map((id, index) => {
-        const { name, family } = WORLD_WARRIOR_SKILLS[id];
+        const { name } = WORLD_WARRIOR_SKILLS[id];
         const key = keys[index];
         const blocked = warriorSkillHint(id, status, now);
         const hint = blocked ?? 'Pronto';
@@ -49,7 +65,7 @@ export function WarriorCombatBar({
             onClick={() => onSkill(id)}
           >
             <kbd>{key}</kbd>
-            <span aria-hidden="true">{icons[family]}</span>
+            <span aria-hidden="true">{icons[id]}</span>
             <span className="warrior-skill-readout">
               <span className="warrior-skill-name">{name}</span>
               <small>{hint}</small>

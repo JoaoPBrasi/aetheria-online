@@ -672,7 +672,7 @@ export type CombatFeedback =
       x: number;
       y: number;
       amount: number;
-      skillId: 'arcane_barrier';
+      skillId: 'arcane_barrier' | 'iron_bastion';
     }
   | {
       kind: 'strike';

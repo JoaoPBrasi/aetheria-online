@@ -193,52 +193,173 @@ export class GameplayService {
     onHit: (event: CombatFeedback, snapshot?: GameplaySnapshot) => void,
   ): Promise<boolean> | undefined {
     if (this.queues.has(id)) return undefined;
-    const target = this.monstersManager.directionalTarget(origin, strike);
-    if (!target) return undefined;
-    return this.serial(id, () => this.serial(`monster:${target.id}`, async () => {
-      if (!stillPresent() || target.health <= 0 ||
-          !worldCombatArc(origin, target, strike.aim, strike.range, strike.arc)) return false;
-      const equipment = await this.repository.execute(id);
-      if (equipment.class !== 'warrior' || !stillPresent()) return false;
-      const weapon = combatWeapon(equipment);
-      const { attack } = calculateCharacterStats(
-        equipment.equipment, weapon ? WEAPON_DAMAGE[weapon] : UNARMED_DAMAGE,
-        equipment.attributes, equipment.talents,
-      );
-      const attributes = attributeBonuses(equipment.attributes);
-      const criticalChance = strike.skill ? attributes.skillCritChance : attributes.basicCritChance;
-      const isCrit = criticalChance > 0 && Math.random() < criticalChance;
-      const damage = Math.max(1, Math.round(attack * strike.damage / WORLD_WARRIOR_REFERENCE_ATTACK *
-        (strike.riposte ? ARENA.riposteMultiplier : 1) * (isCrit ? CRIT_MULTIPLIER : 1)));
-      const amount = Math.min(damage, target.health);
-      const lethal = amount >= target.health;
-      // A mesma transação dos golpes antigos concede saque, XP e progresso de missão.
-      const snapshot = lethal ? await this.commitCombat(target, id,
-        { id: crypto.randomUUID(), revision: equipment.revision, kind: 'attack', targetId: target.id },
-        { item: target.drop.itemId, quantity: target.drop.quantity, profession: 'warrior',
-          xp: target.xp, monster: target.kind, weapon, authoritativeStrike: true }, origin,
-      ) : undefined;
-      this.monstersManager.takeDamage(target.id, amount, id);
-      const { x, y } = target;
-      if (!lethal) {
-        if (strike.finisher) this.monstersManager.stun(target.id, 350);
-        if (strike.buildSkill === 'tendon_cut') {
-          const { slowMultiplier, slowDuration } = ARENA_WARRIOR_SKILLS.tendon_cut;
-          this.monstersManager.applySlow(target.id, slowMultiplier, slowDuration);
-        }
-        if (strike.slowing)
-          this.monstersManager.applySlow(target.id, 0.8, 1000);
-        if (strike.skill === 'shield_rebuff') {
-          const { push } = ARENA_WARRIOR_SKILLS.shield_rebuff;
-          const distance = strike.buildSkill === 'retreating_step' ? 12 : push;
-          Object.assign(target, moveInWorld(x, y, Math.cos(strike.aim), Math.sin(strike.aim), 0.05, distance / 0.05));
-        }
+    const targets = this.monstersManager.directionalTargets(
+      origin,
+      strike,
+      strike.maxTargets ?? 1,
+    );
+    if (!targets.length) return undefined;
+    const orderedTargets = [...targets].sort((a, b) => a.id.localeCompare(b.id));
+    return this.serial(id, async () => {
+      let anyHit = false;
+      for (const target of orderedTargets) {
+        const hitTarget = await this.serial(`monster:${target.id}`, async () => {
+          if (
+            !stillPresent() ||
+            target.health <= 0 ||
+            !worldCombatArc(origin, target, strike.aim, strike.range, strike.arc)
+          ) {
+            return false;
+          }
+          const equipment = await this.repository.execute(id);
+          if (equipment.class !== 'warrior' || !stillPresent()) return false;
+          const now = Date.now();
+          const weapon = combatWeapon(equipment);
+          const { attack } = calculateCharacterStats(
+            equipment.equipment,
+            weapon ? WEAPON_DAMAGE[weapon] : UNARMED_DAMAGE,
+            equipment.attributes,
+            equipment.talents,
+            equipment.warriorBuild,
+          );
+          const attributes = attributeBonuses(equipment.attributes);
+          const criticalChance = strike.skill
+            ? attributes.skillCritChance
+            : attributes.basicCritChance;
+          const isCrit = criticalChance > 0 && Math.random() < criticalChance;
+          const chainMultiplier =
+            strike.chain >= 3 ? 1 + strike.bonuses.chainDamageBonus : 1;
+          const executeMultiplier =
+            target.health < target.maxHealth / 2
+              ? 1 + strike.bonuses.executeBonusPerHalfHp
+              : 1;
+          const riposteMultiplier = strike.riposte
+            ? ARENA.riposteMultiplier + strike.bonuses.riposteDamageBonus
+            : 1;
+          const vulnerableMultiplier =
+            (target.vulnerableUntil ?? 0) > now
+              ? (target.vulnerableMultiplier ?? 1)
+              : 1;
+          const consumeMark =
+            (!strike.skill || strike.riposte) &&
+            target.markedBy === id &&
+            (target.markedUntil ?? 0) > now;
+          const markMultiplier = consumeMark ? 1 + (target.markedBonus ?? 0) : 1;
+          if (consumeMark) target.markedUntil = 0;
+
+          const damage = Math.max(
+            1,
+            Math.round(
+              ((attack * strike.damage) / WORLD_WARRIOR_REFERENCE_ATTACK) *
+                strike.bonuses.damageMultiplier *
+                chainMultiplier *
+                executeMultiplier *
+                riposteMultiplier *
+                vulnerableMultiplier *
+                markMultiplier *
+                (isCrit ? CRIT_MULTIPLIER : 1),
+            ),
+          );
+          const amount = Math.min(damage, target.health);
+          const lethal = amount >= target.health;
+          // A mesma transação dos golpes antigos concede saque, XP e progresso de missão.
+          const snapshot = lethal
+            ? await this.commitCombat(
+                target,
+                id,
+                {
+                  id: crypto.randomUUID(),
+                  revision: equipment.revision,
+                  kind: 'attack',
+                  targetId: target.id,
+                },
+                {
+                  item: target.drop.itemId,
+                  quantity: target.drop.quantity,
+                  profession: 'warrior',
+                  xp: target.xp,
+                  monster: target.kind,
+                  weapon,
+                  authoritativeStrike: true,
+                },
+                origin,
+              )
+            : undefined;
+          this.monstersManager.takeDamage(target.id, amount, id);
+          const { x, y } = target;
+          if (!lethal) {
+            if (strike.finisher) this.monstersManager.stun(target.id, 350);
+            if (strike.stunMs) this.monstersManager.stun(target.id, strike.stunMs);
+            if (strike.vulnerableMs) {
+              this.monstersManager.applyVulnerable(
+                target.id,
+                strike.vulnerableMultiplier ?? 1.2,
+                strike.vulnerableMs,
+              );
+            }
+            if (strike.buildSkill === 'tendon_cut') {
+              const { slowMultiplier, slowDuration } =
+                ARENA_WARRIOR_SKILLS.tendon_cut;
+              this.monstersManager.applySlow(
+                target.id,
+                slowMultiplier,
+                slowDuration,
+              );
+            }
+            if (strike.slowing) {
+              this.monstersManager.applySlow(
+                target.id,
+                strike.slowMultiplier ?? 0.8,
+                strike.slowDurationMs ?? 1200,
+              );
+            }
+            if (strike.push && strike.push > 0) {
+              Object.assign(
+                target,
+                moveInWorld(
+                  x,
+                  y,
+                  Math.cos(strike.aim),
+                  Math.sin(strike.aim),
+                  0.05,
+                  strike.push / 0.05,
+                ),
+              );
+            }
+            if (strike.buildSkill && strike.bonuses.duelistMarkBonus > 0) {
+              this.monstersManager.applyMark(
+                target.id,
+                id,
+                strike.bonuses.duelistMarkBonus,
+                4000,
+              );
+            }
+          }
+          onHit(
+            {
+              kind: 'strike',
+              attackerId: id,
+              monsterId: target.id,
+              weapon: weapon ?? null,
+              origin,
+              x,
+              y,
+              amount,
+              lethal,
+              isCrit,
+              directional: true,
+              skillId: strike.skill,
+              finisher: strike.finisher,
+              riposte: strike.riposte,
+            },
+            snapshot,
+          );
+          return true;
+        });
+        if (hitTarget) anyHit = true;
       }
-      onHit({ kind: 'strike', attackerId: id, monsterId: target.id, weapon: weapon ?? null,
-        origin, x, y, amount, lethal, isCrit, directional: true, skillId: strike.skill,
-        finisher: strike.finisher, riposte: strike.riposte }, snapshot);
-      return true;
-    }));
+      return anyHit;
+    });
   }
   act(
     id: string,
