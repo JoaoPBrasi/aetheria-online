@@ -14,4 +14,6 @@ No Phaser, carregue cada camada com `this.load.spritesheet(chave, caminho, { fra
 
 As duas bases compartilham proporções e pontos de encaixe. A variante feminina tem diferenças discretas nos tons do rosto e da cintura. Espada, machado e cajado compartilham o ciclo de golpe de uma mão.
 
+`adaga-madeira-recorte.png` contém o recorte original de 16 × 32 px. O Phaser carrega esse recorte como textura da adaga equipada, na mesma escala do corpo. A posição e a rotação da textura acompanham os encaixes em `grips`. O campo `equipment` registra o retângulo e o pivô do recorte.
+
 `previa-combinacoes.png` mostra, da esquerda para a direita, viajante com espada, armadura de couro com machado e viajante com cajado. As três primeiras colunas mostram a pose de frente, e as últimas mostram o golpe de perfil. A primeira linha usa a base masculina e a segunda usa a feminina.

@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Laboratório do Guerreiro | Aetheria Online</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      color: #f3e5cb;
+      background: #191b18;
+      font:
+        16px system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font:
+        bold 30px Georgia,
+        serif;
+    }
+    p {
+      margin: 0 0 15px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      box-sizing: border-box;
+      border: 2px solid #807052;
+      image-rendering: pixelated;
+      background: #2a3829;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      margin: 14px 0;
+    }
+    button,
+    select {
+      font: inherit;
+      padding: 6px 11px;
+      border: 1px solid #92774c;
+      border-radius: 4px;
+      background: #353025;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #f0cd86;
+    }
+    output {
+      color: #e3c58d;
+    }
+  </style>
+  <main>
+    <h1>Laboratório do Guerreiro</h1>
+    <p>
+      WASD ou setas para andar. Shift para correr. Espaço ou clique para atacar.
+      P ou botão direito para aparar.
+    </p>
+    <canvas
+      width="480"
+      height="240"
+      aria-label="Arena de teste do Guerreiro"
+    ></canvas>
+    <div class="controls">
+      <label
+        >Direção
+        <select id="direction">
+          <option value="east">Leste</option>
+          <option value="south">Sul</option>
+          <option value="west">Oeste</option>
+          <option value="north">Norte</option>
+        </select>
+      </label>
+      <label
+        >Arma
+        <select id="weapon">
+          <option value="espada">Espada</option>
+          <option value="machado">Machado</option>
+          <option value="">Mãos vazias</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="shield" checked /> Escudo</label>
+      <label><input type="checkbox" id="anchors" /> Encaixes</label>
+    </div>
+    <div class="controls">
+      <button id="combo" type="button" disabled>Reproduzir combo</button>
+      <button id="parry" type="button" disabled>Testar aparo</button>
+      <button id="reset" type="button" disabled>Reposicionar</button>
+      <output id="status">Carregando sprites…</output>
+    </div>
+  </main>
+  <script>
+    const pack = /* DADOS DO PACOTE */ null;
+    const { manifest } = pack;
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const directionSelect = document.querySelector('#direction');
+    const weapon = document.querySelector('#weapon');
+    const shield = document.querySelector('#shield');
+    const anchors = document.querySelector('#anchors');
+    const status = document.querySelector('#status');
+    const comboButton = document.querySelector('#combo');
+    const parryButton = document.querySelector('#parry');
+    const reset = document.querySelector('#reset');
+    const vector = {
+      east: [1, 0],
+      west: [-1, 0],
+      north: [0, -1],
+      south: [0, 1],
+    };
+    const keys = new Set();
+    const moveKeys = new Set([
+      'w',
+      'a',
+      's',
+      'd',
+      'arrowup',
+      'arrowdown',
+      'arrowleft',
+      'arrowright',
+      'shift',
+    ]);
+    const mapSize = { width: canvas.width, height: canvas.height };
+    const { width, height } = manifest.frameSize;
+    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+    const held = (...inputs) => inputs.some((key) => keys.has(key));
+    let x,
+      y,
+      direction,
+      action,
+      autoplay,
+      sprites,
+      last = 0,
+      gait = 'idle',
+      gaitAt = 0;
+    let lastLabel = '';
+
+    function reposition() {
+      x = 240;
+      y = 125;
+      direction = directionSelect.value;
+      action = null;
+      autoplay = false;
+    }
+
+    function start(id, now) {
+      action = { id, now, x, y, queued: false };
+    }
+
+    function attack(now) {
+      if (!sprites) return;
+      if (!action) start(manifest.combo[0], now);
+      else if (manifest.combo.includes(action.id) && now - action.now > 35)
+        action.queued = true;
+    }
+
+    function parry(now) {
+      if (!sprites || action) return;
+      start('parry', now);
+    }
+
+    function updateAction(now) {
+      while (action) {
+        const clip = manifest.clips[direction][action.id];
+        const elapsed = now - action.now;
+        const [dx, dy] = vector[direction];
+        const p = clamp((elapsed - clip.contact + 60) / 120, 0, 1);
+        const step = clip.advance * p * (2 - p);
+        x = clamp(action.x + dx * step, 43, mapSize.width - 43);
+        y = clamp(action.y + dy * step, 75, mapSize.height - 25);
+        if (elapsed < clip.duration) return;
+        const index = manifest.combo.indexOf(action.id);
+        const next = index < 0 ? undefined : manifest.combo[index + 1];
+        if (next && (autoplay || action.queued))
+          start(next, action.now + clip.duration);
+        else {
+          action = null;
+          autoplay = false;
+        }
+      }
+    }
+
+    function paintGround() {
+      ctx.fillStyle = '#2d3b2c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (let row = 0; row < canvas.height; row += 16) {
+        for (let col = 0; col < canvas.width; col += 16) {
+          if ((row * 11 + col * 3) % 7 < 3) {
+            ctx.fillStyle = '#344330';
+            ctx.fillRect(col, row, 16, 16);
+          }
+        }
+      }
+      ctx.strokeStyle = '#69694a';
+      ctx.strokeRect(21.5, 22.5, canvas.width - 43, canvas.height - 45);
+      ctx.fillStyle = '#202b24';
+      ctx.beginPath();
+      ctx.ellipse(Math.round(x), Math.round(y), 14, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function draw(frame) {
+      const layer = (key) =>
+        ctx.drawImage(
+          sprites[key],
+          frame.x,
+          frame.y,
+          width,
+          height,
+          0,
+          0,
+          width,
+          height,
+        );
+      ctx.save();
+      ctx.translate(
+        Math.round(x) - manifest.pivot.x,
+        Math.round(y) - manifest.pivot.y,
+      );
+      if (weapon.value && frame.attach.main.behind) layer(weapon.value);
+      if (shield.checked && frame.attach.off.behind) layer('escudo');
+      layer('corpo');
+      if (weapon.value && !frame.attach.main.behind) layer(weapon.value);
+      if (shield.checked && !frame.attach.off.behind) layer('escudo');
+      if (anchors.checked) {
+        for (const [at, color] of [
+          [frame.attach.main.at, '#ffd06a'],
+          [frame.attach.off.at, '#78d6f1'],
+          [frame.attach.head, '#dc94ec'],
+          [frame.attach.chest, '#a3f47f'],
+        ]) {
+          ctx.fillStyle = color;
+          ctx.fillRect(at[0] - 1, at[1] - 1, 3, 3);
+        }
+      }
+      ctx.restore();
+    }
+
+    function paintParry(clip, elapsed) {
+      if (action?.id !== 'parry' || Math.abs(elapsed - clip.contact) >= 45)
+        return;
+      const [dx, dy] = vector[direction];
+      const px = Math.round(x + dx * 30);
+      const py = Math.round(y + dy * 14 - 27);
+      ctx.fillStyle = '#b9e8ec';
+      ctx.fillRect(px - 1, py - 5, 2, 11);
+      ctx.fillRect(px - 5, py - 1, 11, 2);
+      ctx.fillStyle = '#f6f5de';
+      ctx.fillRect(px - 1, py - 1, 3, 3);
+    }
+
+    function tick(now) {
+      const dt = Math.min(50, now - last) / 1000;
+      last = now;
+      if (action) updateAction(now);
+      const dx =
+        Number(held('d', 'arrowright')) - Number(held('a', 'arrowleft'));
+      const dy = Number(held('s', 'arrowdown')) - Number(held('w', 'arrowup'));
+      const moving = !action && (dx !== 0 || dy !== 0);
+      const nextGait = moving ? (held('shift') ? 'run' : 'walk') : 'idle';
+      if (gait !== nextGait) {
+        gait = nextGait;
+        gaitAt = now;
+      }
+      if (moving) {
+        direction =
+          dx > 0 ? 'east' : dx < 0 ? 'west' : dy > 0 ? 'south' : 'north';
+        directionSelect.value = direction;
+        const travel = (dt * (gait === 'run' ? 156 : 87)) / Math.hypot(dx, dy);
+        x = clamp(x + dx * travel, 43, mapSize.width - 43);
+        y = clamp(y + dy * travel, 75, mapSize.height - 25);
+      }
+      const id = action?.id ?? gait;
+      const clip = manifest.clips[direction][id];
+      const elapsed = action
+        ? now - action.now
+        : (now - gaitAt) % clip.duration;
+      const index =
+        clip.frames.findLast((frame) => manifest.frames[frame].at <= elapsed) ??
+        clip.frames[0];
+      paintGround();
+      draw(manifest.frames[index]);
+      paintParry(clip, elapsed);
+      const phase = manifest.combo.indexOf(id);
+      const label =
+        phase >= 0
+          ? phase +
+            1 +
+            '/4 · ' +
+            clip.name +
+            (action.queued ? ' · próximo na fila' : '')
+          : clip.name;
+      if (label !== lastLabel) status.textContent = lastLabel = label;
+      if (canvas.dataset.clip !== id) canvas.dataset.clip = id;
+      if (canvas.dataset.direction !== direction)
+        canvas.dataset.direction = direction;
+      if (canvas.dataset.frame !== String(index))
+        canvas.dataset.frame = String(index);
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('keydown', (event) => {
+      if (
+        event.target instanceof HTMLSelectElement ||
+        event.target instanceof HTMLInputElement
+      )
+        return;
+      const key = event.key.toLowerCase();
+      if (event.target instanceof HTMLButtonElement && key === ' ') return;
+      if (moveKeys.has(key)) {
+        event.preventDefault();
+        keys.add(key);
+      } else if (key === ' ' || key === 'p') {
+        event.preventDefault();
+        if (!event.repeat) (key === ' ' ? attack : parry)(performance.now());
+      }
+    });
+    window.addEventListener('keyup', (event) =>
+      keys.delete(event.key.toLowerCase()),
+    );
+    window.addEventListener('blur', () => keys.clear());
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.button === 0) attack(performance.now());
+      if (event.button === 2) parry(performance.now());
+    });
+    canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    directionSelect.addEventListener('change', () => {
+      direction = directionSelect.value;
+      action = null;
+      autoplay = false;
+    });
+    comboButton.addEventListener('click', () => {
+      if (action) return;
+      autoplay = true;
+      start(manifest.combo[0], performance.now());
+    });
+    parryButton.addEventListener('click', () => parry(performance.now()));
+    reset.addEventListener('click', reposition);
+
+    reposition();
+    Promise.all(
+      Object.entries(pack.images).map(async ([key, data]) => {
+        const image = new Image();
+        image.src = data;
+        await image.decode();
+        return [key, image];
+      }),
+    )
+      .then((entries) => {
+        sprites = Object.fromEntries(entries);
+        comboButton.disabled = parryButton.disabled = reset.disabled = false;
+        requestAnimationFrame(tick);
+      })
+      .catch(() => {
+        status.textContent = 'Falha ao carregar os sprites.';
+      });
+  </script>
+</html>

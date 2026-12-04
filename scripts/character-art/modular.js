@@ -1,4 +1,4 @@
-window.buildModularSprites = async ({ sources, states, directions }) => {
+window.buildModularSprites = async ({ sources, states, directions, wood }) => {
   const size = 64;
   const assets = [
     'base-masculina',
@@ -20,6 +20,23 @@ window.buildModularSprites = async ({ sources, states, directions }) => {
   };
   const sheets = Object.fromEntries(
     assets.map((name) => [name, make(8 * size, 12 * size)]),
+  );
+  const daggerRect = { x: 32, y: 16, width: 16, height: 32 };
+  const daggerPivot = { x: 8, y: 24 };
+  const woodSheet = new Image();
+  woodSheet.src = wood;
+  await woodSheet.decode();
+  const dagger = make(daggerRect.width, daggerRect.height);
+  dagger.drawImage(
+    woodSheet,
+    daggerRect.x,
+    daggerRect.y,
+    daggerRect.width,
+    daggerRect.height,
+    0,
+    0,
+    daggerRect.width,
+    daggerRect.height,
   );
   const pixel = (ctx, x, y, color) => {
     ctx.fillStyle = color;
@@ -321,6 +338,14 @@ window.buildModularSprites = async ({ sources, states, directions }) => {
     directions: order,
     layers: Object.fromEntries(assets.map((name) => [name, `${name}.png`])),
     frames: { total: 72, columns: 8, rows: 12 },
+    equipment: {
+      'adaga-madeira': {
+        itemIds: ['wood_daggers', 'daggers'],
+        crop: 'adaga-madeira-recorte.png',
+        sourceRect: daggerRect,
+        pivot: daggerPivot,
+      },
+    },
     animations: {},
     layerOrder: ['base', 'roupa', 'cabelo', 'arma'],
     combinations: [
@@ -351,9 +376,18 @@ window.buildModularSprites = async ({ sources, states, directions }) => {
         const data = bodyPixels.data;
         const head = headAnchor(data);
         const grip = gripAnchor(data, grips[state][direction][frame], head);
+        const angle =
+          state === 'attack'
+            ? attacks[direction][frame]
+            : direction === 'Side'
+              ? -28 + (frame % 3) * 9
+              : direction === 'Up'
+                ? -78
+                : 58;
         animation.grips.push({
           x: mirror ? size - 1 - grip.x : grip.x,
           y: grip.y,
+          angle: (angle + 90) * (mirror ? -1 : 1),
         });
         const layers = Object.fromEntries(
           assets.map((name) => [name, make(size, size)]),
@@ -404,14 +438,6 @@ window.buildModularSprites = async ({ sources, states, directions }) => {
         drawGarment(data, layers['roupa-viajante'], chest, false);
         drawGarment(data, layers['armadura-couro'], chest, true);
         for (const name of Object.keys(weapons)) {
-          const angle =
-            state === 'attack'
-              ? attacks[direction][frame]
-              : direction === 'Side'
-                ? -28 + (frame % 3) * 9
-                : direction === 'Up'
-                  ? -78
-                  : 58;
           drawWeapon(layers[name], name, grip, angle);
         }
         for (const [name, ctx] of Object.entries(layers)) {
@@ -457,9 +483,11 @@ window.buildModularSprites = async ({ sources, states, directions }) => {
   }
   return {
     pngs: Object.fromEntries(
-      [...Object.entries(sheets), ['previa-combinacoes', preview]].map(
-        ([name, ctx]) => [name, ctx.canvas.toDataURL('image/png')],
-      ),
+      [
+        ...Object.entries(sheets),
+        ['adaga-madeira-recorte', dagger],
+        ['previa-combinacoes', preview],
+      ].map(([name, ctx]) => [name, ctx.canvas.toDataURL('image/png')]),
     ),
     manifest,
   };

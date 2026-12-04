@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Piloto 3D do Guerreiro | Aetheria Online</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      background: #161a19;
+      color: #f1e6d0;
+      font:
+        16px system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 730px;
+      padding: 0 16px 20px;
+      margin: 28px auto;
+    }
+    h1 {
+      margin: 0 0 16px;
+      font:
+        bold 28px Georgia,
+        serif;
+    }
+    figure {
+      margin: 0;
+    }
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+      border: 1px solid #746146;
+      box-sizing: border-box;
+    }
+    figcaption {
+      margin-top: 6px;
+      color: #d7c4a3;
+    }
+    .controls {
+      display: flex;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 15px;
+    }
+    button,
+    select {
+      color: inherit;
+      background: #352e25;
+      border: 1px solid #9c825b;
+      font: inherit;
+      padding: 7px 11px;
+      border-radius: 4px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #f1d28d;
+    }
+    input[type='range'] {
+      flex: 1;
+      min-width: 120px;
+    }
+    output {
+      color: #edc77e;
+    }
+  </style>
+  <main>
+    <h1>Piloto 3D do Guerreiro</h1>
+    <div class="panels">
+      <figure id="reference-panel">
+        <canvas
+          id="reference"
+          width="96"
+          height="96"
+          aria-label="Sprite original do Guerreiro"
+        ></canvas>
+        <figcaption>Referência 2D</figcaption>
+      </figure>
+      <figure>
+        <canvas
+          id="result"
+          width="96"
+          height="96"
+          aria-label="Guerreiro 3D renderizado em pixel art"
+        ></canvas>
+        <figcaption>Render 3D em pixel art</figcaption>
+      </figure>
+    </div>
+    <div class="controls">
+      <label
+        >Direção
+        <select id="direction">
+          <option value="east">Leste</option>
+          <option value="south">Sul</option>
+          <option value="west">Oeste</option>
+          <option value="north">Norte</option>
+        </select>
+      </label>
+      <label><input id="sword" type="checkbox" checked /> Espada</label>
+      <label><input id="shield" type="checkbox" checked /> Escudo</label>
+      <label><input id="anchors" type="checkbox" /> Encaixes</label>
+    </div>
+    <div class="controls">
+      <button type="button" id="play" disabled>Reproduzir corte + aparo</button>
+      <button type="button" id="cut" disabled>Ver contato do corte</button>
+      <button type="button" id="parry" disabled>Ver contato do aparo</button>
+    </div>
+    <div class="controls">
+      <label for="timeline">Quadro</label>
+      <input id="timeline" type="range" min="0" value="0" />
+      <output id="status">Carregando sprites…</output>
+    </div>
+  </main>
+  <script>
+    const pack = /* DADOS DO PILOTO */ null;
+    const select = (id) => document.getElementById(id);
+    const result = select('result');
+    const context = result.getContext('2d');
+    const reference = select('reference').getContext('2d');
+    const timeline = select('timeline');
+    const play = select('play');
+    const direction = select('direction');
+    const { manifest } = pack;
+    const { width, height } = manifest.frameSize;
+    let assets;
+    let start;
+    let running = false;
+    let frame = 0;
+    let generation = 0;
+
+    const framesForDirection = () => manifest.clips[direction.value];
+
+    function background(ctx) {
+      ctx.fillStyle = '#282f2e';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#353d38';
+      ctx.fillRect(0, manifest.pivot.y, width, height - manifest.pivot.y);
+      ctx.fillStyle = '#424a3d';
+      ctx.fillRect(0, manifest.pivot.y, width, 1);
+    }
+
+    function paint() {
+      if (!assets) return;
+      const { frames, cut, parry } = framesForDirection();
+      const pose = frames[frame];
+      background(context);
+      const draw = (key) =>
+        context.drawImage(
+          assets.images[key],
+          pose.x,
+          pose.y,
+          width,
+          height,
+          0,
+          0,
+          width,
+          height,
+        );
+      draw('corpo');
+      if (select('sword').checked) draw('espada');
+      if (select('shield').checked) draw('escudo');
+      if (select('anchors').checked) {
+        for (const [point, color] of [
+          [pose.attach.main, '#ffdc78'],
+          [pose.attach.off, '#8ae5ea'],
+        ]) {
+          context.fillStyle = color;
+          context.fillRect(point[0] - 1, point[1] - 1, 3, 3);
+        }
+      }
+      background(reference);
+      const original = assets.reference[direction.value];
+      if (original)
+        reference.drawImage(
+          original,
+          16,
+          direction.value === 'north' ? 12 : 10,
+        );
+      const event =
+        frame === cut.contact
+          ? 'Contato do corte'
+          : frame === parry.contact
+            ? 'Contato do aparo'
+            : frame === 0 || frame === frames.length - 1
+              ? 'Guarda'
+              : frame < parry.start
+                ? 'Corte'
+                : 'Aparo';
+      select('status').textContent =
+        frame + 1 + '/' + frames.length + ' · ' + event;
+      result.dataset.frame = String(frame);
+      result.dataset.direction = direction.value;
+      timeline.value = String(frame);
+    }
+
+    function stop() {
+      running = false;
+      generation++;
+      play.textContent =
+        frame === 0 || frame === Number(timeline.max)
+          ? 'Reproduzir corte + aparo'
+          : 'Continuar';
+    }
+
+    function step(now, request) {
+      if (request !== generation || !running) return;
+      const last = framesForDirection().frames.length - 1;
+      const next = Math.min(
+        last,
+        Math.floor(((now - start) * manifest.fps) / 1000),
+      );
+      if (next !== frame) {
+        frame = next;
+        paint();
+      }
+      if (frame === last) stop();
+      else requestAnimationFrame((time) => step(time, request));
+    }
+
+    function seek(index) {
+      frame = index;
+      stop();
+      paint();
+    }
+
+    play.addEventListener('click', () => {
+      if (running) {
+        stop();
+        return;
+      }
+      if (frame === Number(timeline.max)) frame = 0;
+      start = performance.now() - (frame * 1000) / manifest.fps;
+      running = true;
+      const request = ++generation;
+      play.textContent = 'Pausar';
+      paint();
+      requestAnimationFrame((now) => step(now, request));
+    });
+    select('cut').addEventListener('click', () =>
+      seek(framesForDirection().cut.contact),
+    );
+    select('parry').addEventListener('click', () =>
+      seek(framesForDirection().parry.contact),
+    );
+    timeline.addEventListener('input', () => seek(Number(timeline.value)));
+    for (const id of ['direction', 'sword', 'shield', 'anchors'])
+      select(id).addEventListener('change', paint);
+
+    async function load(urls) {
+      return Object.fromEntries(
+        await Promise.all(
+          Object.entries(urls).map(async ([key, url]) => {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            return [key, image];
+          }),
+        ),
+      );
+    }
+
+    Promise.all([load(pack.images), load(pack.reference)])
+      .then(([images, references]) => {
+        assets = { images, reference: references };
+        context.imageSmoothingEnabled = reference.imageSmoothingEnabled = false;
+        timeline.max = String(framesForDirection().frames.length - 1);
+        select('reference-panel').hidden = Object.keys(references).length === 0;
+        for (const id of ['play', 'cut', 'parry']) select(id).disabled = false;
+        paint();
+      })
+      .catch(() => {
+        select('status').textContent = 'Falha ao carregar as folhas.';
+      });
+  </script>
+</html>

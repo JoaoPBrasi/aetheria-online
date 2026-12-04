@@ -15,6 +15,11 @@ const states = {
 };
 const directions = { down: 'Down', right: 'Side', up: 'Up', left: 'Side' };
 const sources = {};
+const wood =
+  'data:image/png;base64,' +
+  (
+    await readFile(new URL('../art/sprites/wood-weapons.png', import.meta.url))
+  ).toString('base64');
 for (const [state, [action, suffix]] of Object.entries(states)) {
   sources[state] = {};
   for (const direction of new Set(Object.values(directions))) {
@@ -36,7 +41,7 @@ try {
   });
   const { pngs, manifest } = await page.evaluate(
     (options) => window.buildModularSprites(options),
-    { sources, states, directions },
+    { sources, states, directions, wood },
   );
   assert.equal(manifest.frames.total, 72);
   await mkdir(output, { recursive: true });
